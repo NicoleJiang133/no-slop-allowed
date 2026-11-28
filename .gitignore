@@ -19,3 +19,6 @@ outputs/*/run-*/
 outputs/live.json
 memory/scout_runs/
 outputs/logs/
+
+# cartoon avatars made from photos of real people: kept on this machine only
+ui/studio/faces/

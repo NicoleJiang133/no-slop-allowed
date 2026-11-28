@@ -142,6 +142,9 @@
     stranger: { sx: 10, y: 27, rx: 1.9, ry: 1.9 },
     facts: { sx: 7, y: 23, rx: 2.9, ry: 1.9, rect: 1, tilt: 10 },
   };
+  // A drawn portrait sits over the simple face when ui/studio/faces/<id>.png exists; where it does not, the
+  // image removes itself and the simple face shows. Add ?plain to the address to switch portraits off.
+  const PORTRAITS = typeof location === "undefined" || !new URLSearchParams(location.search).has("plain");
   function mark(id) {
     const f = FACES[id] || { sx: 7, y: 23, rx: 2.4, ry: 3 }, c = BY_ID[id];
     const eye = side => {
@@ -151,7 +154,7 @@
         : `<ellipse cx="${cx}" cy="${f.y}" rx="${rx}" ry="${ry}"${turn}/>`;
     };
     const body = c && c.group === "check" ? '<rect class="face-b" x="1" y="1" width="46" height="46" rx="15"/>' : '<circle class="face-b" cx="24" cy="24" r="23"/>';
-    return `<svg class="mk" viewBox="0 0 48 48" aria-hidden="true" style="--bd:-${(CREW.indexOf(c) * 1.3 + 0.4).toFixed(1)}s">${body}<g class="look"><g class="lids">${eye(-1)}${eye(1)}</g></g></svg>`;
+    return `<svg class="mk" viewBox="0 0 48 48" aria-hidden="true" style="--bd:-${(CREW.indexOf(c) * 1.3 + 0.4).toFixed(1)}s">${body}<g class="look"><g class="lids">${eye(-1)}${eye(1)}</g></g>${PORTRAITS ? `<image class="portrait" href="faces/${id}.png" x="1" y="1" width="46" height="46" onerror="this.remove()"/>` : ""}</svg>`;
   }
 
   const api = { CREW, BY_ID, agentOfStep, agentOfName, describe, mark };

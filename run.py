@@ -810,7 +810,8 @@ def page_as_product(trace: Trace, brief: dict, work: Path) -> dict | None:
         hosted = upload(s, shot)
     try:  # a page hidden behind a cookie banner or pop-up is not shown
         seen = ask(trace, "site_screenshot_check", """This is a screenshot of a product's own web page.
-Is the page clearly visible, with no cookie banner, pop-up or overlay covering it?
+Is the page clearly visible, with real content on it (not blank, not a loading screen, not an error page),
+and with no cookie banner, pop-up or overlay covering it?
 Return JSON: {"clean": bool, "what_covers_it": str}""", {"image": "site screenshot"}, judge=True, fast=True, images=[hosted])
         if seen.get("clean") is False:
             return None
@@ -832,10 +833,10 @@ def site_screenshot(url: str, dest: Path, size: tuple[int, int] = (1280, 1500)) 
     try:
         subprocess.run([CHROME, "--headless=new", "--disable-gpu", "--hide-scrollbars", f"--window-size={size[0]},{size[1]}",
                         "--virtual-time-budget=7000", f"--user-data-dir={tempfile.mkdtemp(prefix='shot-')}",
-                        f"--screenshot={dest}", url], capture_output=True, timeout=45)
+                        f"--screenshot={dest}", url], capture_output=True, timeout=70)
     except Exception:
         return None
-    return dest if dest.exists() and dest.stat().st_size > 30000 else None
+    return dest if dest.exists() and dest.stat().st_size > 6000 else None
 
 
 def pick_product_photo(trace: Trace, brief: dict, site: dict, work: Path) -> dict | None:
@@ -2342,7 +2343,8 @@ def end_card_frames(card: dict, size: tuple[int, int], folder: Path) -> int:
         return img
 
     def pill(d):
-        label = "  \u00b7  ".join(x for x in (str(card.get("cta") or "").strip().upper(), where.upper()) if x)
+        cta = str(card.get("cta") or "").strip().upper()
+        label = cta if cta and where.upper() in cta else "  \u00b7  ".join(x for x in (cta, where.upper()) if x)
         tw = sum(probe.textlength(ch, font=where_font) + where_px * 0.12 for ch in label)
         pad = where_px * 1.1
         x0, x1 = cx - tw / 2 - pad, cx + tw / 2 + pad
