@@ -31,7 +31,7 @@ Every line a character "says" must come from that step's real output in the trac
 | Pip, the scout | Research and brief enrichment | `research_website`, `brief_web_research`, `brief_enrich`, `brief_final` | Site pages and web findings, then an enriched brief where every claim has a source, with a customer profile and a confidence level (also at top-level `enriched_brief`) |
 | Radar, the trend scout | Attention research | `trend_research` | 4 to 6 patterns holding attention in this category now, each with a mechanic, an example, a source and how worn out it is (also at top-level `attention_patterns`) |
 | Tally, the checklist keeper | Checklist | `checklist_extract`, `checklist_merge` | Strategy (audience, insight, tone), format, and items tagged must / nice_to_have / must_avoid, each marked stated or inferred |
-| Quill, the writer | Stories | `story_loglines`, `story_expand_A/B/C`, `story_fix_*` | Three obvious ideas it rejected, then three stories, each through a different creative lens |
+| Quill, the writer | Stories | `story_write`, `story_fix_*` | Three obvious ideas it rejected, then three stories, each through a different creative lens |
 | Hue, the art director | Style bible | `style_bible`, `style_bible_checks` | Look, a one-line look, three palette colours, a cast of up to three with fixed descriptions |
 | Slate, the director | Shot list | `shot_list`, `shot_list_revise`, `shot_list_revise_after_judge` | 3 to 6 shots with seconds, visual and sound; narration lines; music prompt; end card |
 | Mimic, casting | Character sheets | `character_sheet_<name>` | A front and a three-quarter reference image for each cast member (image URLs are in the step's outputs) |
@@ -46,7 +46,7 @@ There are many judge calls in the pipeline. In the UI they are two characters, w
 | Judge | What it really is | Step names | Visits |
 |---|---|---|---|
 | Jev | Every text review by the judge model | `brief_verify` (strikes unsupported claims), `checklist_gaps`, `judge_story_A_r1` (and `_r2` after a fix), `tiebreak_1`, `tiebreak_2`, `shot_list_review` | Pip, Tally, Quill, Slate |
-| Iris | Every image and video review | `product_image_check`, `character_sheets_review`, `judge_video_v1`, `judge_frames_v1` | Mimic, Splice |
+| Iris | Every image and video review | `product_photo` (picks and describes the real product photo), `character_sheets_review`, `judge_video_v1`, `judge_frames_v1` | Mimic, Splice |
 
 Writers use one model family and judges another, on purpose. The model used is in each step's `model` field.
 
@@ -74,15 +74,20 @@ Top-level fields in a trace:
 - `steps`: finished steps, in order
 - `memory_read`: the lessons and earlier runs this run was given
 - `enriched_brief`: `entity`, `claims` (each with `source` and `quote`), `claims_struck`, `product`, `customer` (with `confidence`), `brand`, `unknowns`
-- `checklist`: `strategy`, `format`, `items`
+- `checklist`: `strategy` (includes `customer`, `audience_confidence` and `behavioural_goal`: the action we want from the viewer, with its evidence and confidence), `format`, `items`
+- `attention_patterns`: the trend scout's patterns, each with `mechanic`, `behavioural_mechanism`, `response`, `saturation`, `url`
 - `story_scores`: each story's `id`, `title`, `total`, `failed`, `rounds`
 - `chosen_story`, `style_bible`
-- `versions`: each cut's `version`, `file`, `engine`, `score`, `failed`, `defects`
+- `versions`: each cut's `version`, `file`, `engine`, `score`, `scores` (one per framework dimension), `below_floor`, `predicted_effect` (who it would move, who it loses, weakest component, suggested change), `failed`, `defects`
 - `chosen_version`, `final_score`, `lessons_written`, `output_video`
 
 Each step has `id`, `name`, `model`, `inputs`, `prompt`, `system_prompt` (LLM steps), `tool_calls`, `outputs`, `duration_ms`, and `error` if it failed. Judge steps put a `reasoning` and a `score` for each criterion in `outputs.criteria`, and a pass or fail with a reason for each checklist item in `outputs.checklist`.
 
 Please treat these field names as fixed. If you need a new field, ask Ahmed or Zafer rather than changing `run.py`, so the trace we submit stays valid.
+
+## The quality framework
+
+`quality_framework.json` at the repo root defines quality for every agent and judge, and the UI can read it directly. It has the 15-second timeline, ten named behavioural-science mechanisms with their sources, and ten scored dimensions in two tiers: baseline (no slop) and behavioural impact (does the film move the viewer toward the goal). Each story in the trace lists the `mechanisms` it uses. Showing the goal, the mechanisms in play and the per-dimension scores is the clearest way to show judges how we define good. A readable version is `docs/quality-framework.md`.
 
 ## What exists now
 

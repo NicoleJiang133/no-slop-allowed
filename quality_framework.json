@@ -1,69 +1,95 @@
 {
-  "about": "The single definition of quality. The director builds to it, every judge scores against it, and people can hand-score a film with it to check the judges. Edit this file to change what good means; no code change is needed.",
+  "about": "The single definition of quality. The writer and director build to it, every judge scores against it, and people can hand-score a film with it to check the judges. Edit this file to change what good means; no code change is needed.",
+  "principle": "The baseline is no slop. Above the baseline, a film is better the more likely it is to move its viewer toward the behavioural goal set at the start of the run. Judges predict that from the named mechanisms below and from what is actually on screen. Nothing here measures real conversions.",
   "format": {
     "aspect": "9:16",
     "duration_s": 15,
     "timeline": [
       {"window": "0-3s", "name": "hook", "job": "Stop the scroll. The most arresting image, motion or sound comes first, with no establishing shot and no slow build."},
-      {"window": "3-11s", "name": "development", "job": "One idea escalates. Something changes every 2 to 4 seconds, and every shot adds information the last one did not."},
-      {"window": "11-15s", "name": "payoff", "job": "The idea lands with a turn, a punchline or a reveal, and the viewer learns what the product is and what it is called."}
+      {"window": "3-11s", "name": "development", "job": "One idea escalates and makes the viewer want what the product gives. Something changes every 2 to 4 seconds."},
+      {"window": "11-15s", "name": "payoff", "job": "The idea peaks on the product, and the viewer leaves knowing its name and the one thing to do next."}
     ]
   },
   "pass_score": 3.8,
   "scale": "Score each dimension 1 to 5 using its anchors. Most competent work is a 3. A 5 is rare.",
+  "mechanisms": [
+    {"key": "curiosity_gap", "name": "Curiosity gap", "idea": "Open a question the viewer needs answered; people keep watching to close a gap in what they know.", "source": "Loewenstein, 1994"},
+    {"key": "distinctiveness", "name": "Distinctiveness", "idea": "The thing that differs from its surroundings is the thing that gets noticed and remembered.", "source": "von Restorff, 1933"},
+    {"key": "fluency", "name": "Processing fluency", "idea": "What is easy to take in is liked and believed more.", "source": "Reber, Schwarz and Winkielman, 2004"},
+    {"key": "high_arousal_emotion", "name": "High-arousal emotion", "idea": "Amusement, awe and surprise make people act and share; calm or sad content does not.", "source": "Berger and Milkman, 2012"},
+    {"key": "narrative_transportation", "name": "Narrative transportation", "idea": "A viewer absorbed in a story argues with it less and is persuaded more.", "source": "Green and Brock, 2000"},
+    {"key": "social_proof", "name": "Social proof", "idea": "People do what they see people like them doing.", "source": "Cialdini, 1984"},
+    {"key": "loss_aversion", "name": "Loss aversion", "idea": "A loss avoided weighs more than the same gain.", "source": "Kahneman and Tversky, 1979"},
+    {"key": "peak_end", "name": "Peak-end rule", "idea": "An experience is remembered by its most intense moment and by how it ends.", "source": "Kahneman, Fredrickson, Schreiber and Redelmeier, 1993"},
+    {"key": "motivation_ability_prompt", "name": "Motivation, ability, prompt", "idea": "People act when wanting to, being able to and being asked arrive together, so the next step must be obvious and easy at the moment they want it.", "source": "Fogg, 2009"},
+    {"key": "brand_linkage", "name": "Brand linkage", "idea": "A brand is chosen when it comes to mind, so the memorable moment has to be tied to the brand's own name and distinctive assets.", "source": "Sharp, 2010"}
+  ],
   "dimensions": [
     {
-      "key": "hook", "name": "Hook", "weight": 0.20, "window": "0-3s", "floor": 3,
-      "question": "Would a stranger scrolling past stop within the first three seconds?",
-      "look_for": ["something already happening in the first frame", "a question, tension or surprise that needs resolving", "sound that grabs from the first second"],
-      "anchors": {"1": "Opens on a slow establishing shot or a static product; nothing to wait for.", "3": "A clear subject in motion, but nothing surprising; easy to scroll past.", "5": "An arresting image or sound in the first second that makes you need to see what happens next."}
-    },
-    {
-      "key": "craft", "name": "Visual craft", "weight": 0.20, "window": "whole film", "floor": 3,
+      "key": "craft", "tier": "baseline", "name": "Visual craft", "weight": 0.15, "window": "whole film", "floor": 3, "mechanisms": [],
       "question": "Does every frame look made on purpose, with no AI artefacts?",
       "look_for": ["no warped faces, hands or objects, no flicker, no garbled text", "composed for a vertical frame with the subject in the central safe area", "one consistent look across all shots"],
       "anchors": {"1": "Obvious artefacts or a look that changes shot to shot; reads as AI slop.", "3": "Clean enough, but generic stock-footage lighting and framing.", "5": "A distinct, deliberate look held across every shot, with nothing that breaks the illusion."}
     },
     {
-      "key": "product_truth", "name": "Product and brand truth", "weight": 0.20, "window": "whole film, especially 11-15s", "floor": 3,
-      "question": "Is the product shown accurately, and could this film only be for this brand?",
-      "look_for": ["the product looks like the real product wherever it appears", "tone and world fit this brand, not its category in general", "by the end the viewer knows the name and what it is"],
-      "anchors": {"1": "The product is wrong, distorted or absent, or the film could be for any competitor.", "3": "The product is recognisable and named, but the film is generic for its category.", "5": "The product is accurate and central, and the idea would stop working for any other brand."}
+      "key": "product_truth", "tier": "baseline", "name": "Product truth", "weight": 0.15, "window": "wherever the product appears", "floor": 3, "mechanisms": [],
+      "question": "Does the product on screen look like the real product, and is anything claimed about it true to the brief?",
+      "look_for": ["shape, colours and markings match the real product", "the product is large enough in frame to be recognised", "no claim, price or feature the evidence does not support"],
+      "anchors": {"1": "The product is wrong, distorted or absent.", "3": "Recognisable, with small inaccuracies a customer might notice.", "5": "Accurate in every shot it appears in."}
     },
     {
-      "key": "clarity", "name": "One clear idea", "weight": 0.10, "window": "whole film",
+      "key": "clarity", "tier": "baseline", "name": "One clear idea", "weight": 0.05, "window": "whole film", "floor": 3, "mechanisms": ["fluency"],
       "question": "After one viewing, can a viewer say in one sentence what happened and what it was for?",
       "look_for": ["a single idea, not a montage of unrelated shots", "cause and effect between shots", "nothing that needs explaining"],
       "anchors": {"1": "Unrelated shots; no idea what it was about.", "3": "Understandable, but the point takes effort or a second viewing.", "5": "Instantly clear and retellable in a sentence."}
     },
     {
-      "key": "sound", "name": "Sound", "weight": 0.10, "window": "whole film",
-      "question": "Does the sound carry the film as much as the picture?",
+      "key": "sound", "tier": "baseline", "name": "Sound", "weight": 0.05, "window": "whole film", "mechanisms": [],
+      "question": "Is the sound clean, and does it carry the film as much as the picture?",
       "look_for": ["narration clear, well timed and in one voice", "music continuous with no dropouts or clashes", "sound effects matched to what is on screen"],
       "anchors": {"1": "Dropouts, clashing music, muffled or mistimed voice.", "3": "Clean but forgettable; the film would work the same muted.", "5": "The sound is part of the idea and makes the film better with headphones on."}
     },
     {
-      "key": "pacing_payoff", "name": "Pacing and payoff", "weight": 0.10, "window": "3-15s",
-      "question": "Is there no dead second, and does the ending land?",
-      "look_for": ["something changes every 2 to 4 seconds", "the ending is a turn, punchline or reveal, not a fade-out", "it rewards watching to the end or watching again"],
-      "anchors": {"1": "Drags or repeats; ends by simply stopping.", "3": "Moves along, and ends tidily with no real payoff.", "5": "Tight throughout, and the last beat makes the whole film click."}
+      "key": "consistency", "tier": "baseline", "name": "Subject consistency", "weight": 0.05, "window": "one frame per shot", "computed": true, "mechanisms": [],
+      "question": "Do recurring characters and the product match their reference images in every shot?",
+      "look_for": ["measured by comparing a frame from each shot with the reference images"],
+      "anchors": {"1": "No shot matches.", "3": "About half the shots match.", "5": "Every shot matches."}
     },
     {
-      "key": "originality", "name": "Originality", "weight": 0.05, "window": "whole film",
+      "key": "attention", "tier": "behaviour", "name": "Attention", "weight": 0.15, "window": "0-3s, then held to the end", "floor": 3, "mechanisms": ["curiosity_gap", "distinctiveness"],
+      "question": "Would a stranger scrolling past stop within three seconds and stay to the end?",
+      "look_for": ["something already happening in the first frame", "a question, tension or surprise that needs resolving", "no dead second: something changes every 2 to 4 seconds"],
+      "anchors": {"1": "Opens on a slow establishing shot or a static product; nothing to wait for.", "3": "A clear subject in motion but nothing surprising; easy to scroll past, or it sags in the middle.", "5": "An arresting image or sound in the first second opens a question the viewer has to see answered, and it never lets go."}
+    },
+    {
+      "key": "motivation", "tier": "behaviour", "name": "Motivation", "weight": 0.15, "window": "3-11s", "mechanisms": ["high_arousal_emotion", "narrative_transportation", "social_proof", "loss_aversion"],
+      "question": "Does the film make this customer want what the product gives them?",
+      "look_for": ["the benefit is shown or felt, not stated", "it connects to what this customer wants, as evidenced in the enriched brief", "it produces a feeling strong enough to act on"],
+      "anchors": {"1": "Shows the product but gives no reason to care.", "3": "The benefit is stated or implied, but not felt.", "5": "The viewer feels the want: the benefit is dramatised in a way this customer recognises from their own life."}
+    },
+    {
+      "key": "next_step", "tier": "behaviour", "name": "Next step", "weight": 0.10, "window": "11-15s", "mechanisms": ["motivation_ability_prompt"],
+      "question": "By the end, does the viewer know what it is, what it is called and the one thing to do next, and is that the behavioural goal?",
+      "look_for": ["the product and its name are unmistakable", "one next step, matching the goal, that takes little effort", "the ask arrives when the wanting is highest, not after it has faded"],
+      "anchors": {"1": "Ends without naming the product, or with no way to act.", "3": "Named, but the next step is vague or is not the goal.", "5": "Name plus one obvious, easy step that is the goal, landing at the film's peak."}
+    },
+    {
+      "key": "memory_brand", "tier": "behaviour", "name": "Memory and brand linkage", "weight": 0.10, "window": "the peak and the last 4s", "mechanisms": ["peak_end", "brand_linkage"],
+      "question": "Will the viewer remember the best moment, and remember which brand it was for?",
+      "look_for": ["one clear peak moment", "the peak is about the product, not beside it", "the ending is a turn, punchline or reveal fused with the brand's name and assets"],
+      "anchors": {"1": "The memorable part has nothing to do with the product, or the film just stops.", "3": "Memorable, but a competitor's name could be swapped in.", "5": "The peak is this product's own truth, and the ending welds it to the brand."}
+    },
+    {
+      "key": "originality", "tier": "behaviour", "name": "Originality", "weight": 0.05, "window": "whole film", "mechanisms": ["distinctiveness"],
       "question": "Would ten other teams given the same brief not have made this?",
       "look_for": ["not the category's standard advert", "not a worn-out social format", "a point of view"],
       "anchors": {"1": "The first idea anyone would have.", "3": "A familiar format done well.", "5": "An idea you have not seen before that still fits the brand."}
-    },
-    {
-      "key": "consistency", "name": "Subject consistency", "weight": 0.05, "window": "one frame per shot", "computed": true,
-      "question": "Do recurring characters and the product match their reference sheets in every shot?",
-      "look_for": ["measured by comparing a frame from each shot with the reference sheets"],
-      "anchors": {"1": "No shot matches.", "3": "About half the shots match.", "5": "Every shot matches."}
     }
   ],
   "gates": [
     "Every checklist must is met and every must-avoid is avoided.",
-    "No dimension with a floor scores below its floor (hook, visual craft, product and brand truth: 3).",
+    "No baseline dimension with a floor scores below 3 (visual craft, product truth, one clear idea): that is the no-slop line.",
+    "Attention scores at least 3.",
     "The weighted score is at least the pass score."
   ]
 }

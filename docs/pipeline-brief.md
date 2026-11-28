@@ -25,6 +25,10 @@ cp .env.example .env                                                 # add FAL_K
 
 Output lands in `outputs/<brief>/final.mp4` and `outputs/<brief>/traces.json`.
 
+## How quality is defined
+
+`quality_framework.json` is the single definition, read by the writer, the director and every judge. The baseline is no slop. Above it, a film scores higher the more likely it is to move the viewer toward the behavioural goal (buy, book a call, sign up), which the enrichment agent takes from the brief or from the site's own calls to action and the judge audits. Dimensions are scored 1 to 5 against written anchors and tied to named behavioural-science mechanisms. `docs/quality-framework.md` is the readable version; regenerate it with `python run.py --write-docs`. `python run.py --scoreboard` prints every run's score per dimension, for comparing the judge with a person's hand-scoring.
+
 ## The stages
 
 Each is a logged step in the trace. Writers use `anthropic/claude-opus-5.5`; judges use `google/gemini-3.1-pro-preview`. Both go through fal's `openrouter/router`, which requires `reasoning: true`.
