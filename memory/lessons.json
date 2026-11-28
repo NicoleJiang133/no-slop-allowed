@@ -10,5 +10,35 @@
   "brief": "01-ep-133",
   "run_id": "run-20261128-120221",
   "lesson": "For a brand defined by its industrial design like Teenage Engineering, the product must be composited or shot practically, never left to AI hallucination."
+ },
+ {
+  "scope": "craft",
+  "brief": "03-minor-figures",
+  "run_id": "run-20261128-121855",
+  "lesson": "Video models cannot reliably generate specific, complex brand illustrations from text prompts alone; packaging must be comped in or heavily controlled."
+ },
+ {
+  "scope": "craft",
+  "brief": "03-minor-figures",
+  "run_id": "run-20261128-121855",
+  "lesson": "AI struggles with the physics of layered liquids over time, often turning them into solid-looking stripes."
+ },
+ {
+  "scope": "craft",
+  "brief": "01-ep-133",
+  "run_id": "run-20261128-121855",
+  "lesson": "AI video models struggle with physical logic, often causing heavy props to float or behave weightlessly."
+ },
+ {
+  "scope": "craft",
+  "brief": "01-ep-133",
+  "run_id": "run-20261128-121855",
+  "lesson": "Avoid prompting for text in the scene, as models will generate distracting alien typography."
+ },
+ {
+  "scope": "brief",
+  "brief": "01-ep-133",
+  "run_id": "run-20261128-121855",
+  "lesson": "Hardware products must be accurately composited into the footage, as AI models will hallucinate incorrect designs based on context."
  }
 ]

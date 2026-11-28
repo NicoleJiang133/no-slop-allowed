@@ -45,6 +45,7 @@ import fal_client  # noqa: E402  (reads FAL_KEY from the environment)
 
 WRITER = os.getenv("LLM_MODEL", "anthropic/claude-opus-5.5")
 JUDGE = os.getenv("JUDGE_MODEL", "google/gemini-3.1-pro-preview")  # a different model family judges
+FAST = os.getenv("FAST_JUDGE_MODEL", "google/gemini-3.8-flash")    # same family, for mechanical audits
 TEXT_EP, VISION_EP, VIDEO_EP = "openrouter/router", "openrouter/router/vision", "openrouter/router/video"
 IMAGE_EP, EDIT_EP = "fal-ai/nano-banana-pro", "fal-ai/nano-banana-pro/edit"
 TTS_EP, MUSIC_EP = "fal-ai/elevenlabs/tts/multilingual-v2", "fal-ai/ace-step/prompt-to-audio"
@@ -111,7 +112,9 @@ You did not make the work in front of you. Write your reasoning before each scor
 Reply with one JSON object only: no prose, no markdown fences."""
 
 VIDEO_LIMITS = """What current AI video models render badly, so design around it:
-- legible on-screen text, logos, app or website screens
+- legible on-screen text, logos, app or website screens, and anything that naturally carries writing:
+  posters, signs, title cards, newspapers, labels
+- a product that is small in the frame: it loses its shape and detail unless it is large and near the camera
 - hands doing precise manipulation, crowds, fast multi-person choreography
 - real, recognisable people
 What they render well: one clear subject doing one clear action, strong lighting, deliberate camera moves,
@@ -258,7 +261,7 @@ def upload(step: dict, path: Path) -> str:
 
 def ffmpeg(step: dict, args: list[str]):
     p = subprocess.run(["ffmpeg", "-y", "-loglevel", "error", *args], capture_output=True, text=True)
-    step["tool_calls"].append({"tool": "ffmpeg", "arguments": {"args": args},
+    step["tool_calls"].append({"tool": "ffmpeg", "arguments": {"args": [a.replace(str(ROOT), ".") for a in args]},
                                "result": {"returncode": p.returncode, "stderr": p.stderr[-500:]}})
     if p.returncode != 0:
         raise RuntimeError(f"ffmpeg failed: {p.stderr[-500:]}")
@@ -296,15 +299,17 @@ def parse_json(text: str) -> dict:
 
 
 def ask(trace: Trace, name: str, prompt: str, inputs: dict | None = None, judge: bool = False,
-        images: list[str] | None = None, videos: list[str] | None = None, web: bool = False) -> dict:
+        images: list[str] | None = None, videos: list[str] | None = None, web: bool = False,
+        fast: bool = False) -> dict:
     """One LLM call that must return JSON. Tries the chosen model twice, then the other family."""
     model, other = (JUDGE, WRITER) if judge else (WRITER, JUDGE)
     system = JUDGE_SYS if judge else WRITER_SYS
     endpoint = VIDEO_EP if videos else VISION_EP if images else TEXT_EP
-    with trace.step(name, model=model, inputs=inputs or {}, prompt=prompt) as s:
+    order = (FAST, JUDGE, WRITER) if fast else (model, model, other)
+    with trace.step(name, model=order[0], inputs=inputs or {}, prompt=prompt) as s:
         s["system_prompt"] = system
         err = None
-        for m in (model, model, other):
+        for m in order:
             a = {"model": m, "system_prompt": system, "prompt": prompt, "max_tokens": 8000,
                  "reasoning": True}  # the current frontier models reject reasoning=False
             if images:
@@ -488,6 +493,47 @@ def trends_block(trends: dict) -> str:
                           for p in patterns], indent=1) + "\n\n")
 
 
+def pick_product_photo(trace: Trace, brief: dict, site: dict, work: Path) -> dict | None:
+    """Choose the site image that shows the real product and describe it from the pixels, so nothing
+    downstream has to imagine what the product looks like."""
+    candidates = site.get("images") or []
+    if not candidates:
+        return None
+    seen = ask(trace, "product_photo", f"""These {len(candidates)} images come from the brand's website, in order.
+
+BRIEF:
+{brief['raw']}
+
+If the brief promotes a physical product, pick the one image that shows that product most clearly and
+completely from its main face. A clean packshot beats a lifestyle photo. A shipping box, the back or
+underside, a banner, a logo, a collage, or a shot where the product is small does not count.
+Answer 0 if the brief promotes software, a service or a brand with no single product, or if no image
+is good enough.
+For the image you pick, write its appearance: exactly what is visible (shape, proportions, colours,
+materials, markings) in at most 250 characters. Describe only what you can see.
+
+Return JSON: {{"what_each_shows": [str, ...], "best": int, "appearance": str}}""",
+               {"images": candidates}, judge=True, images=candidates)
+    best = int(seen.get("best") or 0)
+    if not 1 <= best <= len(candidates):
+        return None
+    from PIL import Image
+    with trace.step("product_photo_prepare", inputs={"url": candidates[best - 1]}) as s:
+        im = Image.open(download(candidates[best - 1], work / "product_source")).convert("RGBA")
+        pixels = list(im.size)
+        if max(im.size) < 1024:  # generation models want a reasonably large reference
+            k = 1024 / max(im.size)
+            im = im.resize((round(im.width * k), round(im.height * k)), Image.LANCZOS)
+        cutout, flat = work / "product_cutout.png", work / "product_reference.png"
+        im.save(cutout)
+        backing = Image.new("RGBA", im.size, (236, 236, 236, 255))
+        backing.alpha_composite(im)
+        backing.convert("RGB").save(flat)
+        s["outputs"] = {"source_url": candidates[best - 1], "pixels": pixels, "url": upload(s, flat),
+                        "file": rel(flat), "cutout": rel(cutout), "appearance": seen.get("appearance")}
+        return s["outputs"]
+
+
 def enrich_brief(trace: Trace, brief: dict, site: dict, web: dict) -> dict:
     """Turn a thin brief into a full one using only evidence, then have the judge strike what is invented."""
     material = f"""BRIEF (from the client):
@@ -539,7 +585,7 @@ ENRICHED BRIEF:
 Return JSON:
 {{"claims": [{{"id": str, "supported": bool, "why": str}}], "entity_ok": bool,
  "customer_confidence": "high|medium|low", "customer_who_corrected": str or null, "notes": str}}""",
-                    {"claims": len(draft.get("claims") or [])}, judge=True)
+                    {"claims": len(draft.get("claims") or [])}, judge=True, fast=True)
     except Exception as e:  # unaudited claims are treated as low confidence, not as facts
         audit = {"error": str(e), "customer_confidence": "low"}
 
@@ -629,7 +675,7 @@ Change only what is wrong. Empty lists are a fine answer.
 Return JSON:
 {{"add": [{{"text": str, "tag": str, "source": "stated" or "inferred", "why": str}}],
  "retag": [{{"id": str, "tag": str, "why": str}}], "drop": [{{"id": str, "why": str}}]}}""",
-                   {"items": items}, judge=True)
+                   {"items": items}, judge=True, fast=True)
     except Exception as e:  # the first pass still stands on its own
         gaps = {"error": str(e)}
 
@@ -671,53 +717,33 @@ def gates(cl: dict) -> list[dict]:
 
 def write_stories(trace: Trace, brief: dict, cl: dict, lenses: list[str], mem: dict,
                   pool: ThreadPoolExecutor, trends: dict) -> list[dict]:
-    seeds = ask(trace, "story_loglines", f"""BRIEF:
+    out = ask(trace, "story_write", f"""BRIEF:
 {brief['raw']}
 
 STRATEGY: {json.dumps(cl['strategy'])}
-CHECKLIST: {json.dumps(cl['items'], indent=1)}
+CHECKLIST (every must has to be met, every must_avoid avoided): {json.dumps(gates(cl), indent=1)}
 
 {memory_block(mem)}{trends_block(trends)}First name the three most obvious films any team would make for this brief, and rule them out.
-Then write three loglines for a {cl['format']['duration_s']}-second film, one per creative lens below,
-each in a different visual world. Each must be about this product specifically: swap in a competitor
-and it should stop working.
+Then write three stories for a {cl['format']['duration_s']}-second film, one per creative lens below, each in a
+different visual world. Each must be about this product specifically: swap in a competitor and it
+should stop working.
 LENSES: {json.dumps(lenses)}
 
+{framework_text(False)}
+
+Each story has 4-6 beats that follow the framework's timeline: a hook, one escalating idea, and a
+payoff that makes the product the point. The product is large in frame whenever it appears.
 {VIDEO_LIMITS}
 
 Return JSON:
 {{"obvious_ideas_rejected": [str, str, str],
- "concepts": [{{"id": "A", "lens": str, "title": str, "logline": str}}, three in total]}}""",
-                {"lenses": lenses, "memory": mem})
-    concepts = (seeds.get("concepts") or [])[:3]
-
-    def expand(c):
-        story = ask(trace, f"story_expand_{c.get('id')}", f"""Expand this logline into a story for a {cl['format']['duration_s']}-second film.
-
-BRIEF:
-{brief['raw']}
-STRATEGY: {json.dumps(cl['strategy'])}
-CONCEPT: {json.dumps(c)}
-CHECKLIST (every must has to be met, every must_avoid avoided): {json.dumps(gates(cl), indent=1)}
-
-{framework_text(False)}
-
-4-6 beats that follow the framework's timeline: a hook, one escalating idea, a payoff that makes the
-product the point.
-{VIDEO_LIMITS}
-
-Return JSON:
-{{"title": str, "logline": str, "visual_world": str, "sound": str,
- "beats": [{{"beat": "hook|escalation|turn|reaction|payoff", "what_happens": str}}, ...],
- "closing_line": "the spoken or narrated last line, or null"}}""", {"concept": c})
-        return {**story, "id": c.get("id"), "lens": c.get("lens")}
-
-    stories = []
-    for job in [pool.submit(expand, c) for c in concepts]:
-        try:
-            stories.append(job.result())
-        except Exception:
-            pass
+ "stories": [{{"id": "A", "lens": str, "title": str, "logline": str, "visual_world": str, "sound": str,
+   "beats": [{{"beat": "hook|escalation|turn|reaction|payoff", "what_happens": str}}, ...],
+   "closing_line": "the spoken or narrated last line, or null"}}, three in total]}}""",
+              {"lenses": lenses, "memory": mem})
+    stories = [st for st in (out.get("stories") or [])[:3] if st.get("beats")]
+    for i, st in enumerate(stories):
+        st["id"] = st.get("id") or "ABC"[i]
     if not stories:
         raise RuntimeError("no story could be written")
     return stories
@@ -794,7 +820,7 @@ FIRST: {json.dumps(first, indent=1)}
 SECOND: {json.dumps(second, indent=1)}
 
 Return JSON: {{"reasoning": str, "winner": "first" or "second"}}""",
-                      {"first": first["id"], "second": second["id"]}, judge=True)
+                      {"first": first["id"], "second": second["id"]}, judge=True, fast=True)
             return first["id"] if out.get("winner") == "first" else second["id"]
 
         try:  # asked twice with the order swapped, to cancel position bias
@@ -810,7 +836,11 @@ Return JSON: {{"reasoning": str, "winner": "first" or "second"}}""",
 
 # ---------------------------------------------------------------- 4. style bible agent
 
-def write_style_bible(trace: Trace, brief: dict, cl: dict, story: dict, mem: dict) -> dict:
+def write_style_bible(trace: Trace, brief: dict, cl: dict, story: dict, mem: dict,
+                      photo: dict | None) -> dict:
+    real = (f"REAL PRODUCT APPEARANCE (described from the product's own photo): {photo['appearance']}\n"
+            "If the product is in the cast, its description is this text word for word. Do not restyle the "
+            "product to match the film: it looks like itself in every world.\n" if photo and photo.get("appearance") else "")
     style = ask(trace, "style_bible", f"""Write the style bible for this film. Every later prompt reuses your exact words, so be concrete.
 
 BRIEF:
@@ -818,7 +848,7 @@ BRIEF:
 STRATEGY: {json.dumps(cl['strategy'])}
 STORY (lens: {story.get('lens')}): {json.dumps(story, indent=1)}
 MUST AVOID: {json.dumps([i['text'] for i in cl['items'] if i['tag'] == 'must_avoid'])}
-
+{real}
 {memory_block(mem)}Rules:
 - The look comes from this story's lens and this brand. Do not default to glossy 3D animation or
   generic cinematic realism unless the story needs it.
@@ -938,7 +968,9 @@ CHECKLIST: {json.dumps(gates(cl), indent=1)}
 - narration: an off-screen narrator recorded separately. Each line has a start time. Leave the list
   empty if the film is stronger without words. Any line the checklist requires goes here, not on screen.
 - music_prompt: one instrumental track for the whole film (genre, tempo, instruments, mood), or null.
-- No on-screen text in any shot. The brand name appears on the end card.
+- No on-screen text in any shot, and nothing that carries writing. The brand name appears on the end card.
+- Whenever the product is on screen it fills at least a third of the frame height, in a medium or
+  close shot. At least one shot is about the product alone. Never show it as a small background prop.
 - Build to the framework below: shot 1 is the hook and starts mid-action, something changes every
   2 to 4 seconds, and the last shot is the payoff. Compose every shot for the {aspect} frame, with the
   subject in the central area.
@@ -1004,59 +1036,49 @@ Return the full corrected shot list as JSON:
 
 # ---------------------------------------------------------------- 6. character sheets
 
-def make_sheets(trace: Trace, style: dict, site: dict, work: Path, budget: Budget,
-                draft: bool, pool: ThreadPoolExecutor) -> tuple[list[dict], str | None]:
-    """One frontal image and one three-quarter reference per cast member: the shape Kling elements take.
-    Also returns the site photo chosen as the product reference, if any."""
+def make_sheets(trace: Trace, style: dict, photo: dict | None, work: Path, budget: Budget,
+                draft: bool, pool: ThreadPoolExecutor) -> list[dict]:
+    """A frontal image and a second angle per cast member: the shape Kling elements take.
+    The product's frontal image is its real photo whenever the photo is large enough."""
     cast = style.get("cast") or []
     if not cast:
-        return [], None
-    product_ref = None
-    candidates = site.get("images") or []
-    product = next((c for c in cast if c.get("kind") == "product"), None)
-    if candidates and product:
-        try:  # only use a site image if it really shows the product's main face
-            seen = ask(trace, "product_image_check",
-                       f"""These {len(candidates)} images come from the brand's website, in order.
-We need one clean visual reference for redrawing this product: {product['description']}
-Pick the image that shows the product's main face (the side a user looks at) most clearly and most
-completely. Packaging, the back or underside, a banner, a logo, a collage or a lifestyle shot where
-the product is small does not count. Answer 0 if none is good enough.
-Return JSON: {{"what_each_shows": [str, ...], "best": int}}""",
-                       {"images": candidates}, judge=True, images=candidates)
-            best = int(seen.get("best") or 0)
-            if 1 <= best <= len(candidates):
-                product_ref = candidates[best - 1]
-        except Exception:
-            pass
+        return []
 
     def one(i: int, c: dict, note: str = "") -> dict | None:
         slug = re.sub(r"[^a-z0-9]+", "_", c["name"].lower()).strip("_") or f"cast{i}"
+        kind = c.get("kind")
+        real = photo if kind == "product" else None
         pose = ("Standing in a neutral pose facing the camera, arms relaxed at the sides, face fully visible, "
-                "whole body in frame" if c.get("kind") == "character"
+                "whole body in frame" if kind == "character"
                 else "The whole object with its main face toward the camera")
-        base = (f"Reference sheet of one subject for a film. {c['description']} {pose}, centred on a plain "
-                f"seamless light grey studio background with soft even light. Nothing else in the frame: "
-                f"no room, no furniture, no other props, no text. "
+        clean = ("centred on a plain seamless light grey background with soft even light. Only the subject: "
+                 "no room, furniture, other props, borders, film frames, clapperboards, captions or any text.")
+        base = (f"A single clean studio photograph of one subject. {c['description']} {pose}, {clean} "
                 f"Rendered as: {style.get('medium') or style.get('look_line', '')}. {note}").strip()
-        with trace.step(f"character_sheet_{slug}", model=IMAGE_EP,
-                        inputs={"cast": c, "product_reference": product_ref if c.get("kind") == "product" else None,
-                                "note": note}, prompt=base) as s:
-            if c.get("kind") == "product" and product_ref:
-                res = fal_call(s, EDIT_EP, {"prompt": "Redraw this exact product faithfully: same shape, layout, "
-                                                      "colours and markings. " + base,
-                                            "image_urls": [product_ref], "aspect_ratio": "1:1"})
+        with trace.step(f"character_sheet_{slug}", model=EDIT_EP if real else IMAGE_EP,
+                        inputs={"cast": c, "product_photo": real["source_url"] if real else None, "note": note},
+                        prompt=None if real else base) as s:
+            if real and min(real["pixels"]) >= 400:
+                front = real["url"]  # the real photo itself: no redraw, no invention
+            elif real:
+                res = fal_call(s, EDIT_EP, {"prompt": "Reproduce this exact product as a sharp, high-resolution "
+                                                      "photograph. Keep every shape, colour, control and marking "
+                                                      "exactly as shown; add, remove and restyle nothing. " + clean,
+                                            "image_urls": [real["url"]], "aspect_ratio": "1:1"})
+                front = res["images"][0]["url"]
             else:
-                res = fal_call(s, IMAGE_EP, {"prompt": base, "aspect_ratio": "1:1"})
-            front = res["images"][0]["url"]
-            res = fal_call(s, EDIT_EP, {"prompt": "The same subject exactly, identical design, colours and "
-                                                  "proportions, seen from a three-quarter side angle on the same "
-                                                  "plain background. No text.",
-                                        "image_urls": [front], "aspect_ratio": "1:1"})
-            side = res["images"][0]["url"]
+                front = fal_call(s, IMAGE_EP, {"prompt": base, "aspect_ratio": "1:1"})["images"][0]["url"]
+            side = front
+            if kind in ("character", "product"):  # props need no second angle, and skipping it saves a call
+                res = fal_call(s, EDIT_EP, {"prompt": "The same subject exactly, identical design, colours, "
+                                                      "markings and proportions, seen from a three-quarter side "
+                                                      "angle. " + clean,
+                                            "image_urls": [front], "aspect_ratio": "1:1"})
+                side = res["images"][0]["url"]
             download(front, work / f"sheet_{slug}_front.png")
             download(side, work / f"sheet_{slug}_side.png")
-            s["outputs"] = {"name": c["name"], "frontal_image_url": front, "reference_image_urls": [side]}
+            s["outputs"] = {"name": c["name"], "kind": kind, "frontal_image_url": front,
+                            "reference_image_urls": [side], "from_real_photo": bool(real)}
             return s["outputs"]
 
     def gather(jobs):
@@ -1093,7 +1115,7 @@ Return JSON: {{"sheets": [{{"name": str, "pass": bool, "problem": str}}, ...]}}"
             sheets.update(gather(redo))  # one regeneration round, no second review
         except Exception:
             pass
-    return [sheets[i] for i in sorted(sheets)], product_ref
+    return [sheets[i] for i in sorted(sheets)]
 
 
 # ---------------------------------------------------------------- 7. video
@@ -1244,7 +1266,7 @@ def end_card_image(card: dict, size: tuple[int, int], dest: Path):
     rows = (0.46, 0.56)
     try:
         if card.get("image_path"):
-            photo = Image.open(card["image_path"]).convert("RGBA")
+            photo = Image.open(ROOT / card["image_path"]).convert("RGBA")
             photo.thumbnail((int(w * 0.5), int(h * 0.46)), Image.LANCZOS)
             if photo.getextrema()[3][0] == 255:  # no transparency: soften the rectangle's corners
                 mask = Image.new("L", photo.size, 0)
@@ -1425,11 +1447,20 @@ def run_brief(path: Path, args) -> Path:
         web_job = pool.submit(web_research, trace, brief)
         trends_job = pool.submit(trend_research, trace, brief)  # needed only once the stories are written
         site = research(trace, brief, pool)
+        photo_job = pool.submit(pick_product_photo, trace, brief, site, work)
         try:
             web = web_job.result()
         except Exception as e:
             web = {"findings": [], "error": str(e)}
         rich = enrich_brief(trace, brief, site, web)
+        try:
+            photo = photo_job.result()
+        except Exception as e:
+            log(slug, f"no usable product photo: {e}")
+            photo = None
+        if photo:  # what the product looks like comes from its photo, not from anyone's imagination
+            rich["product"] = {**(rich.get("product") or {}), "appearance": photo["appearance"],
+                               "appearance_source": photo["source_url"]}
         trace.data["enriched_brief"] = rich
         log(slug, f"brief enriched: {len(rich['claims'])} sourced claims, {len(rich['claims_struck'])} struck, "
                   f"customer confidence {rich['customer']['confidence']}")
@@ -1454,24 +1485,31 @@ def run_brief(path: Path, args) -> Path:
         log(slug, f"chosen: {story.get('title')} [{story.get('lens')}]")
 
         log(slug, "style bible")
-        style = write_style_bible(trace, brief, cl, story, mem)
+        style = write_style_bible(trace, brief, cl, story, mem, photo)
         trace.data["style_bible"] = style
 
         log(slug, "shot list and character sheets")
-        sheets_job = pool.submit(make_sheets, trace, style, site, work, budget, args.draft, pool)
+        sheets_job = pool.submit(make_sheets, trace, style, photo, work, budget, args.draft, pool)
         plan = write_shot_list(trace, brief, cl, story, style, mem, trends)
         if not plan.get("shots"):
             raise RuntimeError("the shot list came back empty")
         try:
-            elements, product_ref = sheets_job.result()
+            elements = sheets_job.result()
         except Exception as e:
             log(slug, f"character sheets failed, continuing from text alone: {e}")
-            elements, product_ref = [], None
-        if product_ref and isinstance(plan.get("end_card"), dict):
-            try:  # the end card shows the real product photo, so one frame of the film is exact
-                plan["end_card"]["image_path"] = str(download(product_ref, work / "product_reference"))
-            except Exception:
-                pass
+            elements = []
+        if isinstance(plan.get("end_card"), dict):
+            # The end card carries a true picture of the product: the real photo when it is big enough,
+            # otherwise the product's reference sheet.
+            sheet = next((work / f for f in sorted(os.listdir(work)) if f.endswith("_front.png")
+                          and any(e.get("kind") == "product" and
+                                  re.sub(r"[^a-z0-9]+", "_", e["name"].lower()).strip("_") in f for e in elements)), None)
+            if photo and min(photo["pixels"]) >= 300:
+                plan["end_card"]["image_path"] = photo["cutout"]
+            elif sheet:
+                plan["end_card"]["image_path"] = rel(sheet)
+            elif photo:
+                plan["end_card"]["image_path"] = photo["cutout"]
 
         music_job = (pool.submit(make_music, trace, plan["music_prompt"], fmt["duration_s"] + 5, work / "music.wav")
                      if plan.get("music_prompt") and not args.no_music else None)
@@ -1595,10 +1633,15 @@ def mock_llm(step: str) -> dict:
     if step == "checklist_gaps":
         return {"add": [{"text": "The viewer learns the product's name", "tag": "must", "source": "inferred", "why": "mock"}],
                 "retag": [{"id": "c3", "tag": "must", "why": "mock"}], "drop": []}
-    if step == "story_loglines":
+    if step == "story_write":
         return {"obvious_ideas_rejected": ["a", "b", "c"],
-                "concepts": [{"id": i, "lens": f"mock lens {i}", "title": f"Story {i}", "logline": "mock"} for i in "ABC"]}
-    if step.startswith(("story_expand_", "story_fix_")):
+                "stories": [{"id": i, "lens": f"mock lens {i}", "title": f"Story {i}", "logline": "mock",
+                             "visual_world": "mock", "sound": "mock", "closing_line": None,
+                             "beats": [{"beat": b, "what_happens": "mock"} for b in ("hook", "turn", "payoff")]}
+                            for i in "ABC"]}
+    if step == "product_photo":
+        return {"what_each_shows": ["mock"], "best": 1, "appearance": "mock carton, cream with purple line art"}
+    if step.startswith("story_fix_"):
         return {"title": f"Story {step[-1]}", "logline": "mock", "visual_world": "mock", "sound": "mock",
                 "beats": [{"beat": b, "what_happens": "mock"} for b in ("hook", "turn", "payoff")], "closing_line": None}
     if step.startswith("judge_story_"):
@@ -1622,8 +1665,6 @@ def mock_llm(step: str) -> dict:
     if step == "shot_list_review":
         return {"must_coverage": [{"id": "c1", "covered": True, "why": "mock"}],
                 "issues": [{"shot": 2, "problem": "close-up hands", "fix": "make it a medium shot"}], "hook": 4}
-    if step == "product_image_check":
-        return {"what_each_shows": ["mock"], "best": 0}
     if step == "character_sheets_review":
         return {"sheets": [{"name": "Mia", "pass": False, "problem": "hair differs between views"},
                            {"name": "Loop Cup", "pass": True, "problem": ""}]}

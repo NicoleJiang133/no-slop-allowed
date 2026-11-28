@@ -108,7 +108,7 @@ const cut = (s, n = 110) => { s = String(s ?? ""); return s.length > n ? s.slice
 
 // The crew. `match` decides which trace steps belong to a desk; judges visit the desk they review.
 const CREW = [
-  { id: "scout", name: "Pip", role: "Scout: researches the brand and rebuilds the brief from evidence", colour: "#ffb59e", tool: "🔍", match: /^(research_|brief_(web_research|enrich|final))/ },
+  { id: "scout", name: "Pip", role: "Scout: researches the brand and rebuilds the brief from evidence", colour: "#ffb59e", tool: "🔍", match: /^(research_|brief_(web_research|enrich|final)|product_photo_prepare)/ },
   { id: "radar", name: "Radar", role: "Trend scout: what is holding attention right now", colour: "#c5f27a", tool: "📡", match: /^trend_research/ },
   { id: "tally", name: "Tally", role: "Checklist keeper: what the film must and must not do", colour: "#ffd97a", tool: "📋", match: /^checklist_(extract|merge)/ },
   { id: "quill", name: "Quill", role: "Writer: three stories through three lenses", colour: "#b6e3a8", tool: "✍️", match: /^story_/ },
@@ -121,7 +121,7 @@ const CREW = [
 ];
 const JUDGES = [
   { id: "jev", visits: [[/^brief_verify/, "scout"], [/^checklist_gaps/, "tally"], [/^(judge_story_|tiebreak_)/, "quill"], [/^shot_list_review/, "slate"]] },
-  { id: "iris", visits: [[/^(product_image_check|character_sheets_review)/, "mimic"], [/^(judge_video_|judge_frames_)/, "splice"]] },
+  { id: "iris", visits: [[/^product_photo$/, "scout"], [/^character_sheets_review/, "mimic"], [/^(judge_video_|judge_frames_)/, "splice"]] },
 ];
 
 el("desks").innerHTML = CREW.map(c => `
@@ -153,7 +153,7 @@ const SAY = {
       (g ? ` Jev added ${(g.add || []).length}, retagged ${(g.retag || []).length}, dropped ${(g.drop || []).length}.` : "");
   },
   quill: t => {
-    const titles = all(t.steps, /^story_expand_/).map(s => s.outputs?.title).filter(Boolean);
+    const titles = (last(t.steps, /^story_write/)?.outputs?.stories || all(t.steps, /^story_expand_/).map(s => s.outputs)).map(s => s?.title).filter(Boolean);
     const fixes = all(t.steps, /^story_fix_/).length;
     const picked = t.chosen_story && last(t.steps, /^style_bible$/) ? ` Jev picked <b>${esc(t.chosen_story.title)}</b>.` : "";
     return titles.length ? `${titles.map(x => "“" + esc(cut(x, 40)) + "”").join(", ")}.${fixes ? ` ${fixes} sent back for a fix.` : ""}${picked}` : "";
