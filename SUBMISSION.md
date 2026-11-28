@@ -10,18 +10,19 @@ Fill this in before the submission deadline and submit your fork link through th
 
 ## How it works
 
-`run.py` takes a brief file and runs these agents with no human input. Writers and judges are different model families.
+`run.py` takes a brief file and runs fourteen agents with no human input. Three kinds of model, all on fal: a writer model, an LLM judge from a different family, and Jev, a decision model that rules on every gate with a probability.
 
-1. **Research**: reads the brief and scrapes the product's homepage.
-2. **Checklist**: one model extracts what the brief states and infers what it leaves unsaid (tagged must, nice to have, must avoid); a second model hunts for gaps and wrong tags; code merges and adds default must-avoids for known AI-video failure modes.
-3. **Three stories**: written through creative lenses drawn at random from the ones this brief has not used, after ruling out the three most obvious ideas.
-4. **Judge**: each story is scored alone, reasoning before score, against the checklist and four criteria. A failed must gets one code-written fix round. Near-ties go to a head-to-head asked twice with the order swapped.
-5. **Style bible**: look, palette and a cast of up to three recurring subjects with fixed descriptions, reused word for word downstream.
-6. **Shot list** (judge review plus code checks on timing and prompt length) and **character sheets** (vision-checked reference images) run in parallel.
-7. **Video**: one multi-shot Kling 4 generation using the sheets as elements, falling back to Kling 3, then to stitched Veo shots.
-8. **Sound and assembly**: narration, one music bed and an end card are added with ffmpeg.
-9. **Final judge**: a video model watches the cut with sound and a vision model compares frames to the sheets. A failing cut is revised and regenerated once if time allows; the best-scoring version ships.
-10. **Memory**: each run writes its score, defects and lessons to `memory/`, and every later run reads them, so repeat runs differ and avoid earlier mistakes.
+1. **Research and brief enrichment**: reads the brief and the brand's own site, then rebuilds the thin brief with a source for every claim, the customer, and the action the client wants from a viewer. Jev strikes anything unsupported.
+2. **Viral scout**: ahead of time, watches the most- and least-viewed real short videos in a category and records what separates them. Runs read that library.
+3. **Checklist**: what the film must do and must avoid; Jev tags every item.
+4. **Three stories**: Jev rules out styles that clash with the brand; three writers then work in parallel, one style each.
+5. **Gate and pick**: Jev checks each story against the checklist and scores it.
+6. **The room**: the researcher, the scout and a "stranger" each tell the writer what is wrong; the writer answers and rewrites. Up to two fix rounds.
+7. **Style bible, shot list and reference images**: one location, one look, a typeface; a prompt checker rejects wording known to produce AI-looking video before anything is generated.
+8. **Video**: one multi-shot Kling 4 generation using the real product photo as its reference, with Kling 3 and stitched Veo shots as fallbacks.
+9. **Sound and assembly**: fact-checked narration, one music bed and an end card, with the narration re-timed to where the cuts actually fall.
+10. **Final judges**: a stranger with no context watches the cut; a critic scores it against `quality_framework.json`, which is grounded in published behavioural research. A failing cut is revised and regenerated once if time allows.
+11. **Memory**: scores, defects, lessons and human feedback are saved and read by every later run.
 
 ## How to run
 

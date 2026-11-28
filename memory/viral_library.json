@@ -1043,5 +1043,102 @@
   ],
   "caveats": "View counts here are heavily skewed by the massive built-in audiences of broadcast channels like CBC News and major brands like Specsavers. A local clinic's video with 20 views is a failure of distribution, not just creative. However, the creative failure is still obvious: the low-performing work relies on lazy, cheap production methods (AI, stock, slides) while the high-performing work invests in genuine human emotion and documentary realism.",
   "updated_at": "2026-11-28T13:46:29Z"
+ },
+ "startup-launches": {
+  "category": "Startup and small-brand product launch videos",
+  "queries": [
+   "startup product launch (TikTok search, logged-in browser)"
+  ],
+  "videos": [],
+  "do": [],
+  "avoid": [],
+  "caveats": null,
+  "updated_at": "2026-11-28T14:09:35Z",
+  "social": {
+   "collected_at": "2026-11-28T14:09:35Z",
+   "method": "TikTok search for 'startup product launch', browsed in a logged-in Chrome session, read-only. 32 results; like counts and captions read from the page and cover frames looked at. Videos were not played, so nothing here is about sound. Many results are advice about launching, not launches; those are noted as such.",
+   "sources": [
+    {
+     "platform": "tiktok",
+     "what": "Search 'startup product launch', 32 videos, like counts",
+     "url": "https://www.tiktok.com/search/video?q=startup%20product%20launch",
+     "median": 2500,
+     "top": [
+      {
+       "count": 228100,
+       "what": "A fragrance founder thanking supporters at launch: a real person, direct to camera, with the real product"
+      },
+      {
+       "count": 100900,
+       "what": "'Can't wait for the upcoming...': a small team packing real orders in a room, behind the scenes"
+      },
+      {
+       "count": 26800,
+       "what": "'shop now': the real product shown plainly with a direct call to action"
+      },
+      {
+       "count": 16800,
+       "what": "A laptop screen showing the actual product being built"
+      },
+      {
+       "count": 14300,
+       "what": "'COMING SOON' with a date: a hand holding the real product, close"
+      }
+     ],
+     "bottom": [
+      {
+       "count": 16,
+       "what": "'Made this launch video in...': an abstract animated logo on a blue background, no product, no person"
+      },
+      {
+       "count": 45,
+       "what": "'The steps we take to bring...': advice to camera with a notes graphic"
+      },
+      {
+       "count": 54,
+       "what": "'STEAL MY 6-WEEK...': launch-strategy advice"
+      },
+      {
+       "count": 160,
+       "what": "'How to guarantee a viral launch': advice to camera"
+      },
+      {
+       "count": 240,
+       "what": "'product launch vid for my startup': slide-style text on a white screen"
+      }
+     ]
+    }
+   ],
+   "do": [
+    {
+     "rule": "Show the real, physical product itself, close and plain: in a hand, on a table, being packed or used.",
+     "aspect": "product",
+     "evidence": "The most-liked actual launches (228K, 101K, 27K, 14K likes) all show the real product in a real place."
+    },
+    {
+     "rule": "Make it feel like it was made by the people behind the product, not by an agency: plain, direct, specific.",
+     "aspect": "story",
+     "evidence": "A founder's thank-you (228K) and a team packing orders (101K) are the two most-liked results."
+    },
+    {
+     "rule": "End with a direct, concrete ask ('shop now', a date, where to get it).",
+     "aspect": "ending",
+     "evidence": "'shop now' (27K) and 'COMING SOON 05/06/25' (14K) are both in the top five."
+    }
+   ],
+   "avoid": [
+    {
+     "rule": "A polished abstract launch animation: a logo, gradients or motion graphics with no product and no person.",
+     "aspect": "visuals",
+     "evidence": "An animated-logo 'launch video' is the least-liked result of all, with 16 likes."
+    },
+    {
+     "rule": "Slide-style text on a blank screen explaining what the product is.",
+     "aspect": "visuals",
+     "evidence": "A text-on-white 'product launch vid for my startup' got 240 likes."
+    }
+   ],
+   "caveats": "Likes are not sales, and account size differs a lot between these videos. The clearest pattern is the bottom of the list: the most 'produced' and abstract launch videos did worst. That is a warning for any generated video: it must look like the real product in a real place, not like a generic advert."
+  }
  }
 }

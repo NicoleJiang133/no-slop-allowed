@@ -113,7 +113,7 @@ DEFAULT_MUST = [
 DEFAULT_AVOID = [
     "Close-up hands doing precise manipulation",
     "Text, logos, app or website screens generated inside the footage (the real product's own printed packaging is expected; captions are added afterwards, accurately)",
-    "A person as the moving subject: no acting, gesturing, walking or facial reactions; if someone appears they are still or only partly in frame",
+    "Vague or exaggerated acting: a person's action that is not one clear, plainly described physical movement",
     "Crowds or fast multi-person choreography",
     "Real recognisable people, or other companies' brands",
 ]
@@ -1070,54 +1070,82 @@ def gates(cl: dict) -> list[dict]:
 
 # ---------------------------------------------------------------- 2-3. stories and judge
 
+def pick_lenses(trace: Trace, brief: dict, cl: dict, used: set, seed: int) -> list[str]:
+    """Siar #1: only styles that suit this brand are in the draw. Jev rules on each style; the three
+    are then drawn at random from the ones that fit and that this brief has not used before."""
+    fits = list(LENSES)
+    try:
+        ans = decide(trace, "styles_fit", {"brief": brief["raw"], "tone": (cl.get("strategy") or {}).get("tone"),
+                                           "customer": (cl.get("strategy") or {}).get("customer")},
+                     {f"s{i}": {"type": "choice", "instructions": f"Would this treatment suit a short promotional film for this brand and this customer? Treatment: {l}",
+                                "criteria": {"fits": "It suits the brand's tone, product and customer.",
+                                             "clashes": "It would feel wrong for this brand: too silly, too dark, too flippant or off-tone for the product or the customer."}}
+                      for i, l in enumerate(LENSES)})
+        fits = [l for i, l in enumerate(LENSES) if (ans.get(f"s{i}") or {}).get("choice") != "clashes"] or list(LENSES)
+    except Exception:
+        pass
+    fresh = [l for l in fits if l not in used]
+    pool_ = fresh if len(fresh) >= 3 else fits if len(fits) >= 3 else list(LENSES)
+    return random.Random(seed).sample(pool_, 3)
+
+
 def write_stories(trace: Trace, brief: dict, cl: dict, lenses: list[str], mem: dict,
                   pool: ThreadPoolExecutor, trends: dict) -> list[dict]:
-    out = ask(trace, "story_write", f"""BRIEF:
+    """Siar #2: three writers at the same time, one style each, so the three ideas are independent."""
+    def write(ident: str, lens: str) -> dict:
+        out = ask(trace, f"story_write_{ident}", f"""BRIEF:
 {brief['raw']}
 
 STRATEGY: {json.dumps(cl['strategy'])}
 CHECKLIST (every must has to be met, every must_avoid avoided): {json.dumps(gates(cl), indent=1)}
 
-{memory_block(mem)}{trends_block(trends)}Write three stories for a {cl['format']['duration_s']}-second vertical film.
-Short-form video is watched cold, by a stranger who gives it three seconds. Every story obeys these rules:
+{memory_block(mem)}{trends_block(trends)}Write one story for a {cl['format']['duration_s']}-second vertical film.
+Short-form video is watched cold, by a stranger who gives it three seconds. The story obeys these rules:
 1. One line a child could repeat: this person, in this moment, uses this product, and this happens.
-2. It is built on a real moment this customer has, taken from the strategy's evidence, and told
-   through the product and the things around it, not through an actor. No metaphor that needs
-   explaining, no pun or wordplay, and nothing the viewer has to decode.
+2. It is built on a real moment this customer has, taken from the strategy's evidence. No metaphor
+   that needs explaining, no pun or wordplay, and nothing the viewer has to decode.
 3. The hook (0-3s) starts mid-action and already shows the product or the exact problem it solves.
    No scene-setting. A stranger knows what this is about within three seconds.
 4. The real product is clearly on screen by second 5, is shown doing its job in the middle, and is
    the last thing seen.
 5. Something changes every 2 to 4 seconds, and the ending is a turn or punchline about the product.
-The creative lens is a treatment: how the story is shot, paced and felt. It never replaces rules 1 to 5.
-Write one story per lens: {json.dumps(lenses)}
+6. People may act, but each action is one clear physical action described precisely: what they do,
+   with what, and at what pace ("slowly lifts the cup to her lips with both hands"). Never vague or
+   exaggerated acting ("reacts with delight", "looks amazed").
+Your treatment is: {lens}
+The treatment is how the story is shot, paced and felt. It never replaces the rules above.
 Avoid only the single most generic version of this advert. Making the product the hero is not generic.
 
 {goal_text(cl)}
-Each story deliberately uses one or two of the framework's behavioural mechanisms to move this
-customer toward the goal: say which, and in which beat. Use social proof or any claim only if the
-strategy's evidence supports it.
+Use one or two of the framework's behavioural mechanisms deliberately to move this customer toward
+the goal: say which, and in which beat. Use social proof or any claim only if the strategy's evidence
+supports it.
 
 {framework_text(False)}
 
 {VIDEO_LIMITS}
 
 Return JSON:
-{{"most_generic_version_avoided": str,
- "stories": [{{"id": "A", "lens": str, "title": str,
-   "one_line": "this person, in this moment, uses this product, and this happens",
-   "customer_moment": "the real moment it is built on, and the evidence for it",
-   "logline": str, "visual_world": str, "sound": str,
-   "hook": {{"visual": str, "sound": str,
-     "hook_text": "six words or fewer, shown on screen for the first three seconds, saying what this is about"}},
-   "beats": [{{"beat": "hook|escalation|turn|reaction|payoff", "what_happens": str}}, ...],
-   "product_on_screen_from_s": number,
-   "mechanisms": [{{"mechanism": "a key from the framework", "how": str}}, ...],
-   "closing_line": "the spoken or narrated last line, or null"}}, three in total]}}""",
-              {"lenses": lenses, "memory": mem})
-    stories = [st for st in (out.get("stories") or [])[:3] if st.get("beats")]
-    for i, st in enumerate(stories):
-        st["id"] = st.get("id") or "ABC"[i]
+{{"most_generic_version_avoided": str, "title": str,
+ "one_line": "this person, in this moment, uses this product, and this happens",
+ "customer_moment": "the real moment it is built on, and the evidence for it",
+ "logline": str, "visual_world": str, "sound": str,
+ "hook": {{"visual": str, "sound": str,
+   "hook_text": "six words or fewer, shown on screen for the first three seconds, saying what this is about"}},
+ "beats": [{{"beat": "hook|escalation|turn|reaction|payoff", "what_happens": str}}, ...],
+ "product_on_screen_from_s": number,
+ "mechanisms": [{{"mechanism": "a key from the framework", "how": str}}, ...],
+ "closing_line": "the spoken or narrated last line, or null"}}""", {"lens": lens})
+        return {**out, "id": ident, "lens": lens}
+
+    stories = []
+    for job in [pool.submit(write, "ABC"[n], lens) for n, lens in enumerate(lenses[:3])]:
+        try:
+            st = job.result()
+            if st.get("beats"):
+                stories.append(st)
+        except Exception:
+            pass
     if not stories:
         raise RuntimeError("no story could be written")
     return stories
@@ -1203,6 +1231,42 @@ Return JSON: {{"replies": [{{"to": "Pip" or "Radar" or "the stranger" or "Jev", 
             return {**story, **out["story"], "id": story["id"], "lens": story.get("lens")}
     except Exception:
         pass
+    return story
+
+
+def gate_story(trace: Trace, brief: dict, cl: dict, story: dict, rnd: int) -> list[dict]:
+    """Jev rules on every checklist item for one story. Returns the items it fails."""
+    keep = ("one_line", "customer_moment", "hook", "beats", "closing_line", "product_on_screen_from_s")
+    ans = decide(trace, f"gate_story_{story['id']}_r{rnd}", {"brief": brief["raw"], "story": {k: story.get(k) for k in keep}},
+                 {i["id"]: (yes_no(f"Is this true of the story as written? {i['text']}") if i["tag"] == "must"
+                            else yes_no(f"Does the story contain or depend on this? {i['text']}")) for i in gates(cl)})
+    return [i for i in gates(cl) if i["id"] in ans and
+            (not is_yes(ans, i["id"]) if i["tag"] == "must" else is_yes(ans, i["id"], False))]
+
+
+def settle_story(trace: Trace, brief: dict, cl: dict, story: dict) -> dict:
+    """Siar #4: after the room's rewrite the story is judged again; a failure is fixed and judged once
+    more. With the room's rewrite that is two fix rounds: judge, fix, judge, fix, judge."""
+    for rnd in (2, 3):
+        try:
+            failed = gate_story(trace, brief, cl, story, rnd)
+        except Exception:
+            return story
+        story["gate_failed"] = [f["text"] for f in failed]
+        if not failed or rnd == 3:
+            return story
+        feedback = "; ".join(f"{'Missing' if f['tag'] == 'must' else 'Must not include'}: {f['text']}" for f in failed)
+        say(trace, "Jev", "Quill", feedback, "the rewritten story still fails the checklist")
+        try:
+            fixed = ask(trace, f"story_fix_{story['id']}_r{rnd}", f"""STORY: {json.dumps({k: v for k, v in story.items() if k != 'gate_failed'}, indent=1)}
+
+Fix only these and keep everything else: {feedback}
+
+Return the corrected story as JSON with the same fields.""", {"feedback": feedback})
+            if fixed.get("beats"):
+                story = {**story, **fixed, "id": story["id"], "lens": story.get("lens")}
+        except Exception:
+            return story
     return story
 
 
@@ -1418,18 +1482,22 @@ MUST AVOID: {json.dumps([i['text'] for i in cl['items'] if i['tag'] == 'must_avo
 - look_line: the same look in at most 140 characters. It is appended to every shot prompt.
 - location: the one place the whole film happens, in two concrete sentences: what is there and
   where each thing sits, so every shot can share it.
+- type: how the little on-screen text is set, chosen to suit this film's look: a face from
+  {list(FACES)}, upper or sentence case, and one colour that reads clearly over the footage.
 - medium: the rendering medium alone in at most 60 characters, with no setting or location
   (for example "live-action 35mm film photograph" or "hand-cut paper collage").
 - palette: three hex colours taken from the brand where it has them.
 - cast: at most three recurring things that must look identical in every shot: characters, the product,
   key props. Give each a short unique name and a fixed physical description of at most 200 characters.
   kind is "character", "product" or "prop" (or "person" for a real subject who supplied their photo).
+  A character is a whole person, never a body part; at most one character.
   Other people are invented, never real ones.
   If the product is physical, it is in the cast with kind "product" and described as the real product
   looks, including its real packaging and printing. It is never made blank or generic. If the product is software or a service, do not put a screen in the cast.
 
 Return JSON:
 {{"look": str, "look_line": str, "location": str, "medium": str, "palette": [hex, hex, hex],
+ "type": {{"face": str, "case": "upper" or "sentence", "colour": hex}},
  "cast": [{{"name": str, "kind": str, "description": str}}, ...], "avoid": [str, ...]}}""",
                 {"story": story.get("title"), "lens": story.get("lens")})
     with trace.step("style_bible_checks", inputs={"style": style}) as s:  # code checks
@@ -1481,15 +1549,15 @@ SLOP_PATTERNS = [
     (r"\b(plate|composit\w*|comped|hard cut|cut to|iris|title card|intertitle|poster|sign|banner|caption\w*|subtitle\w*|overlay|text|logo|label\w*|screen|ui)\b",
      "it uses editing words or names something that carries writing; the model either ignores it or draws gibberish lettering"),
     (r"\b(then|before|after which|and then|as soon as|while)\b", "it chains more than one action; a shot of a few seconds can render one action cleanly"),
-    (r"\b(fingers?|grips?|grabs?|holds?|holding|clutch\w*|pinch\w*|typing|taps? (?:the|a) (?:pad|key|button))\b",
-     "it puts hands on an object; hands holding or pressing things came out malformed"),
+    (r"\b(?:macro|extreme close-?up|close-?up) (?:of|on) (?:(?:a|the|her|his|their) )?(?:[\w-]+ ){0,2}(hands?|fingers?|fingertips?)\b|\b(typing|fiddl\w*|fumbl\w*)\b",
+     "it puts hands in close-up or asks for fiddly finger work; keep hand actions simple and seen from a medium distance"),
     (r"\b(premium|cinematic|stunning|beautiful|epic|gorgeous|aesthetic|high[- ]quality|luxur\w+|sleek)\b",
      "it praises instead of describing; the model cannot draw 'premium'. Name the light, texture and framing"),
     (r"\b(push-?in|zoom\w*|orbit\w*|dolly|pan\w*|whip|tracking|pull\w* back|handheld)\b", None),  # judged with the product below
-    (r"\b(grin\w*|eyes widen|jaw drops?|gasp\w*|scream\w*|danc\w*|jig|jump\w*|flops?|slump\w*|bows?|waves?|nods?|"
-     r"sips?|drinks?|laughs?|smiles?|stares?|shrugs?|walks?|strides?|sits? down|stands? up|react\w*)\b",
-     "it has a person acting or reacting; two human reviewers said the human movement in our films looks fake. "
-     "Keep people still or out of frame and let the product carry the shot"),
+    (r"\b(react\w*|emot\w*|celebrat\w*|eyes widen|jaw drops?|gasp\w*|scream\w*|overjoyed|amazed|astonish\w*|"
+     r"delight\w*|ecstatic|thrilled|shocked|stunned|excited(?:ly)?|flops?|collaps\w*|jig|danc\w*)\b",
+     "it asks for vague or exaggerated acting; that is what looked fake in our films. Describe one plain "
+     "physical action instead: what the person does, with what, and at what pace"),
     (r"\b(macro|extreme close-?up|close-?up) (?:of|on) (?:the |its )?(?:[\w-]+ ){0,3}(labels?|buttons?|display|grille?|grill|dial|keys?|pads?|printing|lettering)\b",
      "it goes close enough that the product's small markings must be legible; they came out as smudged gibberish. Keep the whole product in frame"),
 ]
@@ -1513,12 +1581,6 @@ def prompt_lint(plan: dict, style: dict) -> list[str]:
                                "printed packaging warps when the camera moves. Lock the camera off.")
                 continue
             out.append(f"Shot {sh.get('n')} says \"{hit.group(0)}\": {why}.")
-        try:
-            if int(sh.get("sec", 0)) < 3:
-                out.append(f"Shot {sh.get('n')} is {sh.get('sec')}s; under 3 seconds the model rushes the action. "
-                           "Use fewer, longer shots.")
-        except (TypeError, ValueError):
-            pass
         if len(visual) > 200:
             out.append(f"Shot {sh.get('n')}'s visual is {len(visual)} characters; say one thing plainly in under 200.")
     return out
@@ -1579,8 +1641,8 @@ def plan_problems(plan: dict, style: dict, duration: int) -> list[str]:
     total = sum(int(s.get("sec", 0) or 0) for s in shots)
     if total != duration:
         out.append(f"Shot seconds add up to {total}; they must add up to exactly {duration}.")
-    if not 3 <= len(shots) <= 5:
-        out.append(f"There are {len(shots)} shots; use 3 to 5, each at least 3 seconds.")
+    if not 3 <= len(shots) <= 6:
+        out.append(f"There are {len(shots)} shots; use 3 to 6.")
     out += prompt_lint(plan, style)
     overhead = len(style.get("look_line", "")) + 60
     for s in shots:
@@ -1603,8 +1665,8 @@ def plan_problems(plan: dict, style: dict, duration: int) -> list[str]:
 
 def force_fit(plan: dict, duration: int):
     """Last resort after the revise round: make the plan valid in code."""
-    shots = (plan.get("shots") or [])[:5]
-    secs = [max(3, int(round(float(s.get("sec") or 3)))) for s in shots]
+    shots = (plan.get("shots") or [])[:6]
+    secs = [max(1, int(round(float(s.get("sec") or 3)))) for s in shots]  # Kling 4's own minimum is 1 second
     while shots and sum(secs) != duration:
         over = sum(secs) > duration
         i = secs.index(max(secs)) if over else secs.index(min(secs))
@@ -1650,13 +1712,14 @@ CHECKLIST: {json.dumps(gates(cl), indent=1)}
   the hook_text are added afterwards as accurate on-screen text, so the film works with the sound off.
 - When the product's printing is visible the camera is locked off: no push-in, zoom or orbit on the
   pack, because moving the camera warps printed text. Movement comes from what happens around it.
-- People are the weakest part of generated footage: two people who watched our films said the human
-  movement looked fake. So the film is carried by the product and what it does: pours, steam,
-  textures, light, the result on the table. If a person appears they are still or only partly in
-  frame (a shoulder, a figure in soft focus), never acting, reacting or handling things.
+- People may act. Each shot gives a person one clear physical action, described so it can only be
+  drawn one way: what they do, with what, and at what pace ("slowly lifts the cup to her lips with
+  both hands"; "sets the carton down on the counter and lets go"). Seen from a medium distance, at
+  natural speed. Never vague or exaggerated acting ("reacts happily", "eyes widen"), which is what
+  looked fake in our earlier films.
 - Keep the whole product in frame. Never go so close that its small printed labels have to be legible.
-- 3 to 5 shots, whole seconds, each at least 3 seconds, adding up to exactly {duration}. Frame is {aspect}.
-  Merge story beats so each shot is long enough to render one action cleanly.
+- 3 to 6 shots in whole seconds, adding up to exactly {duration}. Frame is {aspect}. Each shot is as
+  long as its one action needs: a glance can be one second, a pour needs three or four.
 - You are writing for a video model, not an editor. Each visual is one plain sentence of what the
   camera sees: one subject, one action, where, and the framing. Never write what is absent ("no jug",
   "without text"), never use editing words (cut, plate, composite, card), and never chain actions
@@ -1771,9 +1834,10 @@ def make_sheets(trace: Trace, style: dict, photo: dict | None, work: Path, budge
     # In real runs, props given as references came back fused, floating or mismatched, and every
     # extra reference made the others less stable. The product and one person are what must not change.
     products = [c for c in everyone if c.get("kind") == "product"][:1]
-    # Invented characters get no reference image: people stay still or out of frame, and a practice
-    # plan cast "a parent's hand" as a character. Only a real person who supplied their photo does.
-    people = [c for c in everyone if c.get("kind") == "person"][:1] if (photo or {}).get("subject") == "person" else []
+    # One person gets a reference so they stay the same from shot to shot: a real person who supplied
+    # a photo, or the film's one invented character. A body part is not a character.
+    people = [c for c in everyone if c.get("kind") in ("person", "character")
+              and not re.search(r"(?i)\b(hands?|fingers?|arms?|feet|foot|eyes?|legs?|shoulders?)\b", c["name"])][:1]
     cast = products + people
     if not cast:
         return []
@@ -1966,6 +2030,36 @@ def concat(step: dict, parts: list[Path], out: Path, work: Path):
 
 # ---------------------------------------------------------------- 8. sound, end card, assembly
 
+def detect_cuts(video: Path) -> list[float]:
+    """Where the hard cuts actually are in a generated video, in seconds."""
+    p = subprocess.run(["ffmpeg", "-hide_banner", "-i", str(video), "-filter:v", "select='gt(scene,0.32)',showinfo",
+                        "-f", "null", "-"], capture_output=True, text=True)
+    return sorted(float(m) for m in re.findall(r"pts_time:([0-9.]+)", p.stderr))
+
+
+def sync_narration(trace: Trace, tag: str, video: Path, plan: dict, narration: list[tuple[float, Path]]):
+    """Siar #7: sound made separately can drift from the picture. The plan says when each shot starts;
+    this measures when each cut really happens and moves each narration line by the same amount."""
+    with trace.step(f"sync_narration_{tag}", inputs={"video": rel(video)}) as s:
+        planned, t = [], 0
+        for sh in plan["shots"]:
+            planned.append(t)
+            t += int(sh["sec"])
+        actual = detect_cuts(video)
+        shifts, moved = {}, []
+        for k, start in enumerate(planned[1:], 1):
+            near = [c for c in actual if abs(c - start) <= 1.5]
+            if near:
+                shifts[k] = min(near, key=lambda c: abs(c - start)) - start
+        for at, path in narration:
+            k = max(i for i, st in enumerate(planned) if st <= at + 0.01)
+            moved.append((max(0.0, at + shifts.get(k, 0.0)), path))
+        s["outputs"] = {"planned_cuts": planned[1:], "detected_cuts": [round(c, 2) for c in actual],
+                        "shift_per_shot_s": {str(k): round(v, 2) for k, v in shifts.items()},
+                        "largest_drift_s": round(max((abs(v) for v in shifts.values()), default=0.0), 2)}
+        return moved
+
+
 def make_narration(trace: Trace, plan: dict, work: Path, tag: str) -> list[tuple[float, Path]]:
     out = []
     for i, line in enumerate(plan.get("narration") or []):
@@ -2027,6 +2121,7 @@ def end_card_image(card: dict, size: tuple[int, int], dest: Path):
             rows = (0.70, 0.79)
     except Exception:
         pass
+    font = lambda n: face((card.get("type") or {}).get("face"), n)  # noqa: E731  the film's own typeface
     for text, y, px in ((str(card.get("line1") or ""), rows[0], int(unit * (0.13 if rows[0] < 0.5 else 0.09))),
                         (str(card.get("line2") or ""), rows[1], int(unit * 0.05)),
                         (str(card.get("line3") or ""), 0.91, int(unit * 0.04))):
@@ -2038,20 +2133,42 @@ def end_card_image(card: dict, size: tuple[int, int], dest: Path):
     img.save(dest)
 
 
-def caption_image(text: str, size: tuple[int, int], kind: str, dest: Path):
-    from PIL import Image, ImageDraw, ImageFont
+# Typefaces the art director can choose from, so on-screen text is set in a face picked for the film
+# and not in one default caption font. Each has fallbacks for machines without it.
+FACES = {
+    "grotesque": [("/System/Library/Fonts/HelveticaNeue.ttc", 10), ("/System/Library/Fonts/Supplemental/Arial Bold.ttf", 0)],
+    "geometric": [("/System/Library/Fonts/Supplemental/Futura.ttc", 0), ("/System/Library/Fonts/Avenir Next.ttc", 2)],
+    "humanist": [("/System/Library/Fonts/Avenir Next.ttc", 2), ("/System/Library/Fonts/Supplemental/GillSans.ttc", 4)],
+    "condensed": [("/System/Library/Fonts/Avenir Next Condensed.ttc", 2), ("/System/Library/Fonts/HelveticaNeue.ttc", 4)],
+    "serif": [("/System/Library/Fonts/Supplemental/Baskerville.ttc", 4), ("/System/Library/Fonts/Supplemental/Georgia Bold.ttf", 0)],
+    "display serif": [("/System/Library/Fonts/Supplemental/Didot.ttc", 2), ("/System/Library/Fonts/Supplemental/Baskerville.ttc", 1)],
+    "typewriter": [("/System/Library/Fonts/Supplemental/AmericanTypewriter.ttc", 3), ("/System/Library/Fonts/Supplemental/Courier New Bold.ttf", 0)],
+}
+
+
+def face(name: str | None, px: int):
+    from PIL import ImageFont
+    for f, idx in FACES.get(str(name or "").lower(), []) + FACES["grotesque"] + [("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", 0)]:
+        try:
+            return ImageFont.truetype(f, px, index=idx)
+        except OSError:
+            continue
+    return ImageFont.load_default(px)
+
+
+def caption_image(text: str, size: tuple[int, int], kind: str, dest: Path, type_: dict | None = None):
+    """One line of on-screen text, set in the film's own typeface and colour, with a soft shadow for
+    legibility instead of a heavy outline."""
+    from PIL import Image, ImageDraw, ImageFilter
+    type_ = type_ or {}
     w, h = size
-    px = int(min(w, h) * (0.085 if kind == "hook" else 0.058))
+    px = int(min(w, h) * (0.075 if kind == "hook" else 0.05))
+    if type_.get("case") == "upper":
+        text, px = text.upper(), int(px * 0.86)
+    colour = type_.get("colour") if re.fullmatch(r"#[0-9a-fA-F]{6}", str(type_.get("colour"))) else "#ffffff"
 
     def font(n):
-        for f, idx in (("/System/Library/Fonts/Supplemental/Arial Bold.ttf", 0), ("/Library/Fonts/Arial Bold.ttf", 0),
-                       ("/System/Library/Fonts/HelveticaNeue.ttc", 1),
-                       ("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", 0)):
-            try:
-                return ImageFont.truetype(f, n, index=idx)
-            except OSError:
-                continue
-        return ImageFont.load_default(n)
+        return face(type_.get("face"), n)
 
     f = font(px)
     img = Image.new("RGBA", size, (0, 0, 0, 0))
@@ -2065,10 +2182,17 @@ def caption_image(text: str, size: tuple[int, int], kind: str, dest: Path):
         else:
             line = trial
     lines.append(line)
-    y = h * (0.17 if kind == "hook" else 0.61)
+    y0 = h * (0.16 if kind == "hook" else 0.61)
+    shadow = Image.new("RGBA", size, (0, 0, 0, 0))
+    sd, y = ImageDraw.Draw(shadow), y0
     for ln in lines[:3]:
-        draw.text((w / 2, y), ln, font=f, fill="white", anchor="mm", stroke_width=max(2, px // 9), stroke_fill="black")
-        y += px * 1.25
+        sd.text((w / 2, y + px * 0.04), ln, font=f, fill=(0, 0, 0, 150), anchor="mm")
+        y += px * 1.22
+    img = shadow.filter(ImageFilter.GaussianBlur(px * 0.12))
+    draw, y = ImageDraw.Draw(img), y0
+    for ln in lines[:3]:
+        draw.text((w / 2, y), ln, font=f, fill=colour, anchor="mm")
+        y += px * 1.22
     img.save(dest)
 
 
@@ -2095,7 +2219,7 @@ def assemble(trace: Trace, tag: str, video: Path, narration: list[tuple[float, P
                 ins, chain, last = ["-i", str(cut)], [], "0:v"
                 for n, c in enumerate(captions, 1):
                     png = work / f"{tag}_caption_{n}.png"
-                    caption_image(c["text"], size, c.get("kind", "caption"), png)
+                    caption_image(c["text"], size, c.get("kind", "caption"), png, c.get("type"))
                     ins += ["-i", str(png)]
                     chain.append(f"[{last}][{n}:v]overlay=0:0:enable='between(t,{c['start']:.2f},{c['end']:.2f})'[v{n}]")
                     last = f"v{n}"
@@ -2180,6 +2304,9 @@ decode, a product that arrives late or looks wrong, or an opening unrelated to t
 Rate low, medium or high, and say what on screen makes you say so and which mechanism is behind it.
 These are predictions from published patterns, not measurements, and never a number of views.
 {json.dumps([{k: r[k] for k in ("key", "name", "driven_by", "evidence")} for r in FRAMEWORK.get("responses", [])], indent=1)}
+text_design: look at the words added on top of the film (the opening line and the end card). Do they
+look designed for this film, in typeface, size, colour and placement, or like a default template stuck
+on afterwards? Say which, and why.
 predicted_effect: your honest prediction, not a measurement. Who this film would move toward the goal
 and who it would lose, the single weakest component for that goal, and the one change that would most
 raise the chance of the goal.
@@ -2192,6 +2319,7 @@ Return JSON:
 {{"checklist": [{{"id": str, "pass": bool, "why": str}}],
  "criteria": {{{", ".join(f'"{d["key"]}": {{"reasoning": str, "score": int}}' for d in JUDGED)}}},
  "predicted_response": {{{", ".join(f'"{r["key"]}": {{"level": "low|medium|high", "why": str}}' for r in FRAMEWORK.get("responses", []))}}},
+ "text_design": {{"looks_designed": bool, "why": str}},
  "predicted_effect": {{"works_on": str, "loses": str, "weakest_component": str, "change": str}},
  "defects": [{{"shot": int or null, "problem": str, "fix": str}}],
  "lessons": [{{"scope": "craft" or "brief", "lesson": str}}]}}""",
@@ -2294,6 +2422,7 @@ Return JSON: {{"shots": [{{"shot": int, "ok": bool, "problem": str, "text_seen":
         say(trace, "Iris", "Slate", f"{d.get('problem')} {d.get('fix')}", f"{tag}, shot {d.get('shot')}")
     return {"score": score, "scores": scores, "below_floor": below, "failed": failed, "defects": defects,
             "predicted_effect": effect, "predicted_response": v.get("predicted_response") or {},
+            "text_design": v.get("text_design") or {},
             "cold_viewer": stranger,
             "lessons": v.get("lessons") or [], "passed": score >= PASS_SCORE and not failed and not below}
 
@@ -2316,7 +2445,7 @@ def run_brief(path: Path, args) -> Path:
     seed = args.seed if args.seed is not None else random.SystemRandom().randrange(1 << 30)
     used = {r.get("lens") for r in mem["past"]}
     fresh = [l for l in LENSES if l not in used]
-    lenses = random.Random(seed).sample(fresh if len(fresh) >= 3 else LENSES, 3)
+    lenses = random.Random(seed).sample(fresh if len(fresh) >= 3 else LENSES, 3)  # replaced below once the brand is known
     trace = Trace(run_dir / "traces.json", rel(path),
                   {"run_id": run_id, "seed": seed,
                    "config": {"writer": WRITER, "judge": JUDGE, "video": args.video, "draft": args.draft,
@@ -2364,9 +2493,7 @@ def run_brief(path: Path, args) -> Path:
             for it in cl["items"]:
                 if it["text"].startswith("Real recognisable people"):
                     it["text"] = "Any real person other than the subject who supplied their photo, or other companies' brands"
-                if it["text"].startswith("A person as the moving subject"):
-                    it["text"] = ("Big movement from the person: they are shown calm and mostly still, in simple poses, "
-                                  "with no acting, fast gestures or exaggerated expressions")
+                pass
         if args.aspect:
             cl["format"]["aspect"] = args.aspect
         if args.duration:
@@ -2375,6 +2502,8 @@ def run_brief(path: Path, args) -> Path:
         trace.data["checklist"] = cl
 
         log(slug, "three stories, judged one at a time")
+        lenses = pick_lenses(trace, brief, cl, used, seed)
+        trace.data["lenses"] = lenses
         try:
             trends = trends_job.result(timeout=60)
         except Exception as e:
@@ -2384,6 +2513,7 @@ def run_brief(path: Path, args) -> Path:
         story, board = choose_story(trace, brief, cl, stories, mem, pool)
         log(slug, f"chosen: {story.get('title')} [{story.get('lens')}]; the room is reading it")
         story = story_room(trace, brief, rich, cl, story, trends, pool)
+        story = settle_story(trace, brief, cl, story)
         trace.data["story_scores"], trace.data["chosen_story"] = board, story
 
         log(slug, "style bible")
@@ -2424,6 +2554,8 @@ def run_brief(path: Path, args) -> Path:
         except Exception as e:
             log(slug, f"character sheets failed, continuing from text alone: {e}")
             elements = []
+        if isinstance(plan.get("end_card"), dict):
+            plan["end_card"]["type"] = style.get("type")
         if isinstance(plan.get("end_card"), dict) and brief["url"]:
             plan["end_card"]["line3"] = urlparse(brief["url"]).netloc.removeprefix("www.")
         if isinstance(plan.get("end_card"), dict):
@@ -2457,16 +2589,24 @@ def run_brief(path: Path, args) -> Path:
                     music_job = None
             final = run_dir / f"final_{tag}.mp4"
             narration = narration_job.result()
+            try:
+                narration = sync_narration(trace, tag, video, plan, narration)
+            except Exception as e:
+                log(slug, f"could not measure the cuts, narration left as planned: {e}")
             captions = []
-            if plan.get("hook_text"):
+            if plan.get("hook_text") and not args.no_text and not plan.get("text_removed"):
                 captions.append({"text": str(plan["hook_text"]), "start": 0.15, "end": 3.0, "kind": "hook"})
+            for c in captions:
+                c["type"] = style.get("type")
             body_end = fmt["duration_s"] - 0.1  # the end card has its own text; captions stop before it
-            for (at, path), line in zip(narration, plan.get("narration") or []):
+            # Siar #8: little text, placed with care. Narration is spoken; it is written on screen only
+            # when asked for with --captions.
+            for (at, path), line in zip(narration, (plan.get("narration") or []) if args.captions else []):
                 try:
                     end = min(at + probe(path)["duration"] + 0.3, body_end)
                     shown = re.sub(r"(?i)\s+dot\s+(com|co|io|ai|org|net)\b", r".\1", line["text"])
                     if end - at > 0.8:
-                        captions.append({"text": shown, "start": at, "end": end, "kind": "caption"})
+                        captions.append({"text": shown, "start": at, "end": end, "kind": "caption", "type": style.get("type")})
                 except Exception:
                     pass
             captions = [c for c in captions if c["start"] < body_end]
@@ -2483,6 +2623,13 @@ def run_brief(path: Path, args) -> Path:
                              "failed": verdict["failed"] if verdict else [],
                              "defects": verdict["defects"] if verdict else []})
             trace.data["versions"] = versions
+            if verdict and (verdict.get("text_design") or {}).get("looks_designed") is False and captions:
+                # Siar #8: text that reads as a template is taken off. Re-cutting is local and free.
+                plan["text_removed"] = True
+                say(trace, "Iris", "Splice", f"The opening text looks stuck on: {verdict['text_design'].get('why')} Removed.", tag)
+                assemble(trace, f"{tag}_no_text", video, narration, music,
+                         None if args.no_endcard else plan.get("end_card"), size, work, final, [])
+                versions[-1]["text_removed"] = True
             if verdict:
                 lessons += verdict["lessons"]
                 log(slug, f"{tag} scored {verdict['score']}" + ("" if verdict["passed"] else " (below the bar)"))
@@ -2628,6 +2775,10 @@ def mock_llm(step: str) -> dict:
                 "story_in_one_sentence": "mock", "is_the_product_itself_shown_clearly": not first,
                 "second_i_would_have_scrolled_away": None, "confusing_or_wrong": ["mock confusion"] if first else [],
                 "would_i_act": {"answer": not first, "why": "mock"}}
+    if step.startswith("story_write_"):
+        return {"most_generic_version_avoided": "mock", "title": f"Story {step[-1]}", "logline": "mock", "one_line": "mock",
+                "hook": {"visual": "mock", "sound": "mock", "hook_text": "Coffee first."}, "visual_world": "mock", "sound": "mock",
+                "closing_line": None, "beats": [{"beat": b, "what_happens": "mock"} for b in ("hook", "turn", "payoff")]}
     if step == "story_write":
         return {"most_generic_version_avoided": "mock",
                 "stories": [{"id": i, "lens": f"mock lens {i}", "title": f"Story {i}", "logline": "mock", "one_line": "mock",
@@ -2854,6 +3005,8 @@ def main():
     ap.add_argument("--draft", action="store_true", help="cheap test run: 720p, no sheet or video regeneration")
     ap.add_argument("--seed", type=int, default=None, help="fix the creative lenses drawn for this run")
     ap.add_argument("--no-music", action="store_true")
+    ap.add_argument("--captions", action="store_true", help="also write the narration on screen (off by default: little text)")
+    ap.add_argument("--no-text", action="store_true", help="no hook line on the film; the end card still names the product")
     ap.add_argument("--no-endcard", action="store_true")
     ap.add_argument("--mock", action="store_true", help="no API calls; fake LLM, images, video and audio")
     args = ap.parse_args()
