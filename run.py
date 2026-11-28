@@ -1865,13 +1865,13 @@ def make_video(trace: Trace, tag: str, plan: dict, style: dict, elements: list[d
         common = {"duration": total, "aspect_ratio": aspect, "resolution": "720p" if args.draft else "1080p"}
         endpoint = KLING4_T2V
         used = " ".join(str(sh.get("visual", "")) for sh in shots).lower()
-        elements = [e for e in elements if e["name"].lower() in used]
-        if elements:
+        refs = [e for e in elements if e["name"].lower() in used]  # only the references the shots use
+        if refs:
             endpoint = KLING4_REF
             common["elements"] = [{"frontal_image_url": e["frontal_image_url"],
-                                   "reference_image_urls": e["reference_image_urls"]} for e in elements]
-        whole = film_prompt(plan, style, elements, fmt)
-        per_shot = [{"prompt": shot_text(s, style, elements, SHOT_PROMPT_LIMIT), "duration": s["sec"]} for s in shots]
+                                   "reference_image_urls": e["reference_image_urls"]} for e in refs]
+        whole = film_prompt(plan, style, refs, fmt)
+        per_shot = [{"prompt": shot_text(s, style, refs, SHOT_PROMPT_LIMIT), "duration": s["sec"]} for s in shots]
         forms = [("blocks", {"prompt": whole}, whole), ("shots", {"multi_prompt": per_shot}, json.dumps(per_shot))]
         if args.kling_form == "shots":
             forms.reverse()
@@ -1889,7 +1889,7 @@ def make_video(trace: Trace, tag: str, plan: dict, style: dict, elements: list[d
         raise err
 
     def kling3():
-        body = {"multi_prompt": [{"prompt": shot_text(s, style, [], None), "duration": str(s["sec"])} for s in shots],
+        body = {"multi_prompt": [{"prompt": shot_text(s, style, [], SHOT_PROMPT_LIMIT), "duration": str(s["sec"])} for s in shots],
                 "duration": str(total), "aspect_ratio": aspect, "generate_audio": True}
         with trace.step(f"generate_video_{tag}_kling3", model=KLING3_T2V, inputs={"shots": len(shots)},
                         prompt=json.dumps(body["multi_prompt"])) as s:
@@ -1932,7 +1932,8 @@ def make_video(trace: Trace, tag: str, plan: dict, style: dict, elements: list[d
             return dest, name
         except Exception as e:
             err = e
-            log(slug, f"{name} failed ({type(e).__name__}: {str(e)[:160]}); trying the next engine")
+            log(slug, f"ENGINE FAILED: {name} ({type(e).__name__}: {str(e)[:160]}); trying the next engine")
+            trace.data.setdefault("engine_failures", []).append({"engine": name, "error": f"{type(e).__name__}: {str(e)[:300]}"})
     raise RuntimeError(f"no video engine worked: {err}")
 
 
