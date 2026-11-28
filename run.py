@@ -776,6 +776,48 @@ def trends_block(trends: dict) -> str:
             + extra + "Use the mechanics that serve the idea. Do not copy any video.\n\n")
 
 
+def page_as_product(trace: Trace, brief: dict, work: Path) -> dict | None:
+    """No usable product picture on the site: use a real screenshot of the product's own page."""
+    if not brief.get("url"):
+        return None
+    with trace.step("site_screenshot", inputs={"url": brief["url"]}) as s:
+        shot = site_screenshot(brief["url"], work / "site_screenshot.png")
+        s["tool_calls"].append({"tool": "chrome_headless_screenshot", "arguments": {"url": brief["url"]},
+                                "result": {"file": rel(shot) if shot else None}})
+        if not shot:
+            s["outputs"] = {"note": "no screenshot could be taken"}
+            return None
+        hosted = upload(s, shot)
+    try:  # a page hidden behind a cookie banner or pop-up is not shown
+        seen = ask(trace, "site_screenshot_check", """This is a screenshot of a product's own web page.
+Is the page clearly visible, with no cookie banner, pop-up or overlay covering it?
+Return JSON: {"clean": bool, "what_covers_it": str}""", {"image": "site screenshot"}, judge=True, fast=True, images=[hosted])
+        if seen.get("clean") is False:
+            return None
+    except Exception:
+        return None
+    with trace.step("site_screenshot_use", inputs={"url": brief["url"]}) as s:
+        s["outputs"] = {"source_url": brief["url"], "pixels": [1280, 1500], "url": hosted, "file": rel(shot),
+                        "cutout": rel(shot), "appearance": None, "subject": "screen"}
+        return s["outputs"]
+
+
+CHROME = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
+def site_screenshot(url: str, dest: Path, size: tuple[int, int] = (1280, 1500)) -> Path | None:
+    """A real picture of the product's own page, taken with the Chrome already on this machine. For
+    software there is no object to photograph, and a generated screen is always wrong; this is real."""
+    import tempfile
+    if MOCK or not Path(CHROME).exists():
+        return None
+    try:
+        subprocess.run([CHROME, "--headless=new", "--disable-gpu", "--hide-scrollbars", f"--window-size={size[0]},{size[1]}",
+                        "--virtual-time-budget=7000", f"--user-data-dir={tempfile.mkdtemp(prefix='shot-')}",
+                        f"--screenshot={dest}", url], capture_output=True, timeout=45)
+    except Exception:
+        return None
+    return dest if dest.exists() and dest.stat().st_size > 30000 else None
+
+
 def pick_product_photo(trace: Trace, brief: dict, site: dict, work: Path) -> dict | None:
     """Choose the site image that shows the real product and describe it from the pixels, so nothing
     downstream has to imagine what the product looks like."""
@@ -804,7 +846,7 @@ Return JSON: {{"appearance": str}}""", {"image": "supplied"}, judge=True, fast=T
         return out
     candidates = site.get("images") or []
     if not candidates:
-        return None
+        return page_as_product(trace, brief, work)
     seen = ask(trace, "product_photo", f"""These {len(candidates)} images come from the brand's website, in order.
 
 BRIEF:
@@ -823,7 +865,7 @@ Return JSON: {{"what_each_shows": [str, ...], "best": int, "kind": "product" or 
                {"images": candidates}, judge=True, fast=True, images=candidates)
     best = int(seen.get("best") or 0)
     if not 1 <= best <= len(candidates):
-        return None
+        return page_as_product(trace, brief, work)
     from PIL import Image
     with trace.step("product_photo_prepare", inputs={"url": candidates[best - 1]}) as s:
         chosen = candidates[best - 1]
@@ -2113,6 +2155,48 @@ def make_music(trace: Trace, prompt: str, seconds: float, dest: Path) -> Path:
 
 
 END_CARD_SECONDS = 3.2
+SCREEN_SECONDS = 3.0
+
+
+def screen_frames(card: dict, size: tuple[int, int], folder: Path) -> int:
+    """Three seconds of the real product: its own page as a window on the brand colour, easing forward.
+    Real pixels, so every word on it is right."""
+    from PIL import Image, ImageDraw, ImageFilter
+    w, h = size
+    unit = min(w, h)
+    def rgb(v, fb):
+        v = v if isinstance(v, str) and re.fullmatch(r"#[0-9a-fA-F]{6}", v) else fb
+        return tuple(int(v[k:k + 2], 16) for k in (1, 3, 5))
+    bg = rgb(card.get("bg"), "#111111")
+    shot = Image.open(ROOT / card["screen_path"]).convert("RGB")
+    full_w = int(w * 0.9)
+    shot = shot.resize((full_w, round(shot.height * full_w / shot.width)), Image.LANCZOS)
+    shot = shot.crop((0, 0, full_w, min(shot.height, int(h * 0.74))))
+    mask = Image.new("L", shot.size, 0)
+    ImageDraw.Draw(mask).rounded_rectangle([0, 0, *shot.size], radius=int(unit * 0.03), fill=255)
+    window = shot.convert("RGBA")
+    window.putalpha(mask)
+    shadow = Image.new("RGBA", window.size, (0, 0, 0, 0))
+    shadow.putalpha(mask.point(lambda v: int(v * 0.5)))
+    shadow = shadow.filter(ImageFilter.GaussianBlur(unit * 0.03))
+    folder.mkdir(parents=True, exist_ok=True)
+    frames = int(SCREEN_SECONDS * 24)
+    for n in range(frames):
+        t = n / (frames - 1)
+        ease = 1 - (1 - t) ** 3
+        scale = 0.9 + 0.1 * ease
+        a = min(1.0, n / 8)
+        win = window.resize((round(window.width * scale), round(window.height * scale)), Image.BILINEAR)
+        sh = shadow.resize(win.size, Image.BILINEAR)
+        if a < 1:
+            win.putalpha(win.getchannel("A").point(lambda v: int(v * a)))
+            sh.putalpha(sh.getchannel("A").point(lambda v: int(v * a)))
+        frame = Image.new("RGBA", size, bg + (255,))
+        x, y = (w - win.width) // 2, (h - win.height) // 2
+        frame.alpha_composite(sh, (x, y + int(unit * 0.03)))
+        frame.alpha_composite(win, (x, y))
+        frame.convert("RGB").save(folder / f"f{n:03d}.jpg", quality=94)
+    return frames
 CUTOUT_EP = "fal-ai/birefnet/v2"
 
 
@@ -2386,6 +2470,15 @@ def assemble(trace: Trace, tag: str, video: Path, narration: list[tuple[float, P
                                                "captions": captions,
                                                "music": rel(music) if music else None, "end_card": card}) as s:
         parts = [normalise(s, video, work / f"{tag}_body.mp4", size)]
+        if card and card.get("screen_path"):
+            try:  # software: the real page, before the end frame
+                folder, clip = work / "screen", work / f"{tag}_screen.mp4"
+                screen_frames(card, size, folder)
+                ffmpeg(s, ["-framerate", "24", "-i", str(folder / "f%03d.jpg"), "-f", "lavfi", "-t", str(SCREEN_SECONDS),
+                           "-i", "anullsrc=r=48000:cl=stereo", "-vf", "fps=24", "-shortest", *ENC, str(clip)])
+                parts.append(clip)
+            except Exception as e:
+                s["screen_error"] = f"{type(e).__name__}: {e}"
         if card:
             try:
                 folder, clip = work / "end_card", work / f"{tag}_end_card.mp4"
@@ -2745,7 +2838,7 @@ def run_brief(path: Path, args) -> Path:
         if isinstance(plan.get("end_card"), dict):
             plan["end_card"]["palette"] = style.get("palette")
             if (photo or {}).get("subject") == "screen":
-                plan["end_card"]["image_kind"] = "screen"
+                plan["end_card"]["screen_path"] = photo["cutout"]  # shown as its own three seconds; the end frame carries the name
             source = (photo or {}).get("url") if photo and min(photo["pixels"]) >= 300 and photo.get("subject") != "screen" else None
             plan["end_card"]["image_real"] = bool(source)
             source = source or next((e["frontal_image_url"] for e in elements if e.get("kind") == "product"), None)
@@ -2764,7 +2857,9 @@ def run_brief(path: Path, args) -> Path:
             sheet = next((work / f for f in sorted(os.listdir(work)) if f.endswith("_front.png")
                           and any(e.get("kind") == "product" and
                                   re.sub(r"[^a-z0-9]+", "_", e["name"].lower()).strip("_") in f for e in elements)), None)
-            if photo and min(photo["pixels"]) >= 300:
+            if photo and photo.get("subject") == "screen":
+                pass
+            elif photo and min(photo["pixels"]) >= 300:
                 plan["end_card"]["image_path"] = photo["cutout"]
             elif sheet:
                 plan["end_card"]["image_path"] = rel(sheet)
@@ -3008,6 +3103,8 @@ def mock_llm(step: str) -> dict:
                              "visual_world": "mock", "sound": "mock", "closing_line": None,
                              "beats": [{"beat": b, "what_happens": "mock"} for b in ("hook", "turn", "payoff")]}
                             for i in "ABC"]}
+    if step == "site_screenshot_check":
+        return {"clean": True, "what_covers_it": ""}
     if step == "subject_photo_describe":
         return {"appearance": "mock person: short dark hair, navy jumper"}
     if step == "product_photo":
