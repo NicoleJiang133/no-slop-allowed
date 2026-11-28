@@ -427,5 +427,621 @@
    ],
    "caveats": "Counts are reach or likes, not sales. The brand's three most-viewed Reels are party clips with no product in frame: they got attention but may not have sold oat milk, which matches published findings that attention and brand effect often part ways. One recent Reel (935 views) was left out as too new to compare."
   }
+ },
+ "13-hand-crank-pasta-machine": {
+  "category": "Manual Pasta Makers",
+  "queries": [
+   "Sfoglia Works pasta roller #shorts",
+   "Marcato Atlas 150 pasta machine #shorts",
+   "how to use manual pasta machine #shorts",
+   "hand crank pasta roller fresh pasta #shorts"
+  ],
+  "videos": [
+   {
+    "id": "vjNbZrMmvL8",
+    "url": "https://www.youtube.com/watch?v=vjNbZrMmvL8",
+    "title": "Marcato Ampia 150",
+    "channel": "Marcato Pasta Machines",
+    "seconds": 60,
+    "views": 135690,
+    "tier": "most_viewed",
+    "breakdown": {
+     "is_promotional": true,
+     "what_is_promoted": "Marcato Ampia 150 pasta machine",
+     "hook_0_3s": "A static brand logo ('Marcato IS MADE IN ITALY') cuts to a plain text title card reading 'Ampia 150' while upbeat Italian accordion music begins.",
+     "structure": "After the static title cards, a chef in whites flours dough and feeds it through the roller; close-ups show the dial being turned to progressively thinner settings as the pasta sheet lengthens; the crank handle is moved to the cutting slots to produce fettuccine and then spaghetti, which are transferred onto a drying rack with a rod; concludes with a static end card showing the website and social handles.",
+     "cuts": 24,
+     "sound": "Continuous light Italian-style accordion and acoustic guitar instrumental music playing over quiet background kitchen handling sounds; no voiceover.",
+     "visual_style": "Bright, clean, studio-lit instructional product demonstration on a blonde wood countertop with white cabinetry.",
+     "product_first_seen_at_s": 3.0,
+     "ending": "A shot of spaghetti hanging on a clear drying rack cuts to a white screen displaying 'www.marcato.it' with social media icons, resolving to the Marcato logo.",
+     "call_to_action": "www.marcato.it",
+     "mechanisms": [
+      "fluency",
+      "brand_linkage"
+     ],
+     "scores": {
+      "attention": 1,
+      "motivation": 3,
+      "next_step": 2,
+      "memory_brand": 3,
+      "originality": 1
+     }
+    }
+   },
+   {
+    "id": "efOwsEGSLrQ",
+    "url": "https://www.youtube.com/watch?v=efOwsEGSLrQ",
+    "title": "Electric Dough Sheeter Farina for Croissant Pastry Pasta Pizza Fondant",
+    "channel": "FARINA METAL",
+    "seconds": 57,
+    "views": 118786,
+    "tier": "most_viewed",
+    "breakdown": {
+     "is_promotional": true,
+     "what_is_promoted": "Electric dough sheeter / pasta roller by Farina Metal",
+     "hook_0_3s": "A person sprinkles flour on an electric dough roller, adjusts the side gauge lever, and close-up rollers rotate to upbeat acoustic music.",
+     "structure": "Demonstration of assembling components, powering on via button and foot pedal, feeding dough through sequential thickness settings, culminating in a wide display of thinly rolled dough and a final brand graphic.",
+     "cuts": 15,
+     "sound": "Upbeat acoustic folk-pop track with guitar and whistle; no voiceover or diegetic machinery sounds.",
+     "visual_style": "Brightly lit, handheld documentary-style product demonstration shot in a kitchen setting.",
+     "product_first_seen_at_s": 0.0,
+     "ending": "An animated white wireframe line drawing of the dough roller appears against a black background alongside cursive text reading 'Farina metal'.",
+     "call_to_action": null,
+     "mechanisms": [
+      "upfront_clarity",
+      "fluency"
+     ],
+     "scores": {
+      "attention": 2,
+      "motivation": 3,
+      "next_step": 2,
+      "memory_brand": 2,
+      "originality": 2
+     }
+    }
+   },
+   {
+    "id": "-wxoMDSueRA",
+    "url": "https://www.youtube.com/watch?v=-wxoMDSueRA",
+    "title": "Manual Noodle Press Machine",
+    "channel": "WiseChoice Zone",
+    "seconds": 43,
+    "views": 95403,
+    "tier": "most_viewed",
+    "breakdown": {
+     "is_promotional": true,
+     "what_is_promoted": "Multipurpose manual noodle press machine",
+     "hook_0_3s": "Hands assembling discs and loading dough into a stainless steel press over a checkered tablecloth with text overlay.",
+     "structure": "Demonstrations of pressing various noodle shapes, followed by juicing watermelon, washing parts in a sink, assembling another unit, pressing darker noodles, showing cooked dishes, and ending with a logo bumper.",
+     "cuts": 13,
+     "sound": "Generic upbeat electronic dance track throughout; no voiceover or sound effects.",
+     "visual_style": "Standard dropshipping product montage with amateur indoor lighting and lower-third informational text.",
+     "product_first_seen_at_s": 0.0,
+     "ending": "Beauty shots of completed noodle dishes cut abruptly to a minimal animated brand logo on a white background.",
+     "call_to_action": null,
+     "mechanisms": [
+      "fluency",
+      "upfront_clarity"
+     ],
+     "score_reasoning": "Standard dropshipping clip with clear utility but zero narrative pull, derivative editing, weak branding, and an absent next step.",
+     "scores": {
+      "attention": 3,
+      "motivation": 3,
+      "next_step": 2,
+      "memory_brand": 2,
+      "originality": 2
+     }
+    }
+   },
+   {
+    "id": "H1JpUsQhsP4",
+    "url": "https://www.youtube.com/watch?v=H1JpUsQhsP4",
+    "title": "How to use the ProCook Pasta Maker | Making fresh pasta easy",
+    "channel": "ProCook",
+    "seconds": 37,
+    "views": 75621,
+    "tier": "most_viewed",
+    "breakdown": {
+     "is_promotional": true,
+     "what_is_promoted": "ProCook Pasta Maker",
+     "hook_0_3s": "Hands clamp a chrome pasta machine to a kitchen worktop accompanied by upbeat acoustic music and text overlay.",
+     "structure": "Chronological walkthrough: inserting handle, setting dial, rolling dough, fitting cutter attachment, slicing noodles into a bowl, and closing title card.",
+     "cuts": 10,
+     "sound": "Upbeat acoustic corporate stock music throughout with a swoosh sound effect on the final logo card; no voiceover.",
+     "visual_style": "Bright, sterile studio product demo with text overlays on clean kitchen surfaces.",
+     "product_first_seen_at_s": 0.0,
+     "ending": "Noodles fall into a ceramic bowl followed by a black end screen showing ProCook icons and website URL.",
+     "call_to_action": "procook.com",
+     "mechanisms": [
+      "fluency",
+      "upfront_clarity"
+     ],
+     "scores": {
+      "attention": 2,
+      "motivation": 3,
+      "next_step": 3,
+      "memory_brand": 2,
+      "originality": 2
+     }
+    }
+   },
+   {
+    "id": "s1M4-PuRpyA",
+    "url": "https://www.youtube.com/watch?v=s1M4-PuRpyA",
+    "title": "G3FERRARI Sfoglia Prof Electric Pasta Maker - 70 W - Product overview",
+    "channel": "AgriEuro International",
+    "seconds": 28,
+    "views": 486,
+    "tier": "least_viewed",
+    "breakdown": {
+     "is_promotional": true,
+     "what_is_promoted": "G3 Ferrari pasta machine and AgriEuro spare parts service",
+     "hook_0_3s": "AgriEuro animated logo appearing over grass with upbeat acoustic music.",
+     "structure": "Product packaging displayed, bare machine shown with manual on turntable, brief screen recording of spare parts ordering system, cut back to machine, animated subscription outro.",
+     "cuts": 5,
+     "sound": "Generic upbeat corporate acoustic pop track throughout; no voiceover or foley.",
+     "visual_style": "Basic white-background e-commerce product capture with 2D animated branding.",
+     "product_first_seen_at_s": 5,
+     "ending": "Cartoon landscape featuring silhouette mowing grass with logo and subscribe CTA.",
+     "call_to_action": "Follow us and subscribe to our channel",
+     "mechanisms": [
+      "brand_linkage",
+      "fluency"
+     ],
+     "scores": {
+      "attention": 2,
+      "motivation": 2,
+      "next_step": 3,
+      "memory_brand": 3,
+      "originality": 2
+     }
+    }
+   },
+   {
+    "id": "dWrs3o-EUSU",
+    "url": "https://www.youtube.com/watch?v=dWrs3o-EUSU",
+    "title": "G3FERRARI Sfoglia Easy Pasta Maker - Assembly tutorial",
+    "channel": "AgriEuro International",
+    "seconds": 49,
+    "views": 441,
+    "tier": "least_viewed",
+    "breakdown": {
+     "is_promotional": true,
+     "what_is_promoted": "G3 Ferrari pasta maker available via AgriEuro",
+     "hook_0_3s": "AgriEuro logo and web address animate above cartoon grass accompanied by upbeat background music.",
+     "structure": "Logo intro transitions to product packaging, stop-motion unboxing displays components, a graphic promotes spare parts availability, gloved hands demonstrate assembly and handle turning, concluding with branded outro animation.",
+     "cuts": 4,
+     "sound": "Continuous upbeat acoustic-pop track; no voiceover, dialogue, or sound effects.",
+     "visual_style": "Plain white studio product demonstration combined with 2D vector graphic branding.",
+     "product_first_seen_at_s": 5,
+     "ending": "Animated landscaper mows grass beneath AgriEuro logo with subscribe prompt.",
+     "call_to_action": "Follow us and subscribe to our channel",
+     "mechanisms": [
+      "fluency",
+      "brand_linkage"
+     ],
+     "scores": {
+      "attention": 2,
+      "motivation": 2,
+      "next_step": 3,
+      "memory_brand": 3,
+      "originality": 2
+     }
+    }
+   },
+   {
+    "id": "_fuxHp0mdfQ",
+    "url": "https://www.youtube.com/watch?v=_fuxHp0mdfQ",
+    "title": "Recensione del Ariete Pastamatic 1593 - Macchina per pasta fatta in casa elettrica - Sfogliatrice el",
+    "channel": "RecensioneSprint",
+    "seconds": 9,
+    "views": 374,
+    "tier": "least_viewed",
+    "breakdown": {
+     "is_promotional": true,
+     "what_is_promoted": "Electric pasta maker review / Wowvaluto.org review platform",
+     "hook_0_3s": "A man in a domestic kitchen touches fresh pasta noodles extruding from an electric pasta maker while a loud mechanical hum sounds.",
+     "structure": "Single continuous take showing noodles being extruded onto a board while the man adjusts ingredients on the counter, with overlaid text directing viewers to the full review.",
+     "cuts": 0,
+     "sound": "Loud, high-pitched mechanical motor whine from the pasta machine; no voiceover or background music.",
+     "visual_style": "Unpolished, vertical user-generated home video with static graphic watermarks.",
+     "product_first_seen_at_s": 0.0,
+     "ending": "Camera remains focused on the pasta extrusion process as the mechanical whirring continues.",
+     "call_to_action": "Guarda la recensione completa nella descrizione e nei commenti",
+     "mechanisms": [
+      "social_proof",
+      "upfront_clarity"
+     ],
+     "scores": {
+      "attention": 2,
+      "motivation": 3,
+      "next_step": 3,
+      "memory_brand": 2,
+      "originality": 2
+     }
+    }
+   },
+   {
+    "id": "izMdjT42hlI",
+    "url": "https://www.youtube.com/watch?v=izMdjT42hlI",
+    "title": "REVIEW (2026): Shule Pasta Maker SPM-001. Features.",
+    "channel": "Comparative Reviews",
+    "seconds": 47,
+    "views": 104,
+    "tier": "least_viewed",
+    "breakdown": {
+     "is_promotional": true,
+     "what_is_promoted": "Shule Pasta Maker SPM001",
+     "hook_0_3s": "A static product packshot on white with green text reading 'Durable Build' while a synthetic voiceover introduces the model.",
+     "structure": "Sequenced Amazon listing graphics and lifestyle stills illustrating settings, operation, blade attachments, and cleaning.",
+     "cuts": 3,
+     "sound": "Monotone synthetic text-to-speech narration outlining features; no background music or foley effects.",
+     "visual_style": "Basic automated slideshow of e-commerce catalog photos with sliding text overlays.",
+     "product_first_seen_at_s": 0.0,
+     "ending": "A technical spec diagram showing clamp measurements and handle materials as the voiceover finishes maintenance advice.",
+     "call_to_action": "Amazon link in comments and description",
+     "mechanisms": [
+      "upfront_clarity",
+      "fluency"
+     ],
+     "scores": {
+      "attention": 2,
+      "motivation": 3,
+      "next_step": 3,
+      "memory_brand": 2,
+      "originality": 2
+     }
+    }
+   }
+  ],
+  "do": [
+   {
+    "rule": "Demonstrate the product processing real dough in a kitchen environment.",
+    "aspect": "product",
+    "mechanism": "simulation",
+    "seen_in": [
+     "vjNbZrMmvL8",
+     "efOwsEGSLrQ",
+     "-wxoMDSueRA",
+     "H1JpUsQhsP4"
+    ],
+    "evidence": "All the most viewed videos show human hands actively feeding dough through the rollers and cutting pasta on actual kitchen surfaces, giving clear visual proof of utility."
+   }
+  ],
+  "avoid": [
+   {
+    "rule": "Do not shoot the machine on a sterile white e-commerce background.",
+    "aspect": "visuals",
+    "seen_in": [
+     "s1M4-PuRpyA",
+     "dWrs3o-EUSU",
+     "izMdjT42hlI"
+    ],
+    "evidence": "Three of the least viewed videos display the pasta maker either in a blank white studio void, during a clinical unboxing, or via static catalog packshots, removing the appetizing context of food preparation."
+   },
+   {
+    "rule": "Do not use abrasive raw audio or robotic voiceovers.",
+    "aspect": "sound",
+    "seen_in": [
+     "_fuxHp0mdfQ",
+     "izMdjT42hlI"
+    ],
+    "evidence": "While top videos use pleasant acoustic or electronic instrumental tracks to mask kitchen sounds, the least viewed tier features unedited loud motor whines or monotone synthetic text-to-speech narration."
+   }
+  ],
+  "caveats": "View count disparities are heavily influenced by the subscriber base of established brands versus small generic resellers. The presence of high-quality kitchen lighting cannot replace organic audience reach, but it correlates strongly with higher engagement.",
+  "updated_at": "2026-11-28T13:44:35Z"
+ },
+ "10-target-audiology": {
+  "category": "Private Audiology and Hearing Care Services",
+  "queries": [
+   "private audiology clinic Leeds hearing test #shorts",
+   "Boots Hearingcare hearing test appointment #shorts",
+   "signs an elderly parent needs hearing aids #shorts",
+   "home visit hearing test private audiologist #shorts"
+  ],
+  "videos": [
+   {
+    "id": "Ot6Y2bn-TdY",
+    "url": "https://www.youtube.com/watch?v=Ot6Y2bn-TdY",
+    "title": "Deaf child hears for the first time",
+    "channel": "CBC News: The National",
+    "seconds": 29,
+    "views": 877047,
+    "tier": "most_viewed",
+    "breakdown": {
+     "is_promotional": false,
+     "what_is_promoted": "None (broadcast news report)",
+     "hook_0_3s": "Anchor VO begins over footage of a young boy with a head implant holding a card in a clinic.",
+     "structure": "The boy hears audio for the first time, gasps in wonder as his father says 'Daddy loves you', then interacts with his father while the VO details the brainstem implant surgery.",
+     "cuts": 1,
+     "sound": "Broadcast news anchor voiceover over real clinic room audio; no music or sound design.",
+     "visual_style": "Unpolished archival camcorder news footage with standard broadcast lower-third graphics.",
+     "product_first_seen_at_s": 0.0,
+     "ending": "The father gestures to his mouth while communicating with the boy, who looks down toward his lap.",
+     "call_to_action": null,
+     "mechanisms": [
+      "high_arousal_emotion",
+      "peak_end",
+      "narrative_transportation"
+     ],
+     "scores": {
+      "attention": 3,
+      "motivation": 2,
+      "next_step": 2,
+      "memory_brand": 2,
+      "originality": 3
+     }
+    }
+   },
+   {
+    "id": "D-RsQDnzarQ",
+    "url": "https://www.youtube.com/watch?v=D-RsQDnzarQ",
+    "title": "Earwax Microsuction 3D",
+    "channel": "Ear Doctor ",
+    "seconds": 25,
+    "views": 78776,
+    "tier": "most_viewed",
+    "breakdown": {
+     "is_promotional": true,
+     "what_is_promoted": "Microsuction earwax removal service at The Manchester Hearing Aid & Earwax Removal Clinic",
+     "hook_0_3s": "Logo on white screen fades into a 3D cutaway animation of an ear canal packed with wax over acoustic guitar music.",
+     "structure": "A suction probe appears, enters the ear canal, and vacuums out wax deposits until clear; zooms out to show anatomy, then cuts to the exterior clinic sign.",
+     "cuts": 4,
+     "sound": "Upbeat acoustic corporate background music with subtle suction sound effects during wax removal; no voiceover.",
+     "visual_style": "Clean 3D medical anatomical animation transitioning to realistic exterior signage mockup.",
+     "product_first_seen_at_s": 5,
+     "ending": "Static camera angle on the clinic's exterior hanging circular sign on a storefront as the music fades out.",
+     "call_to_action": null,
+     "mechanisms": [
+      "upfront_clarity",
+      "fluency"
+     ],
+     "scores": {
+      "attention": 3,
+      "motivation": 3,
+      "next_step": 2,
+      "memory_brand": 3,
+      "originality": 2
+     }
+    }
+   },
+   {
+    "id": "oeU_mn8Fe0Y",
+    "url": "https://www.youtube.com/watch?v=oeU_mn8Fe0Y",
+    "title": "Time to suggest a hearing test? | Specsavers",
+    "channel": "SpecsaversOfficial",
+    "seconds": 37,
+    "views": 62843,
+    "tier": "most_viewed",
+    "breakdown": {
+     "is_promotional": true,
+     "what_is_promoted": "Specsavers hearing tests and hearing loss support",
+     "hook_0_3s": "A plain purple screen with white text asking 'Time to suggest a hearing test?' cuts to a wide studio film set with cameras, lights, and crew around a family on a sofa.",
+     "structure": "Begins with title card and wide production setup; cuts into close-up interview footage of an adult son describing his father's hearing issues; shifts to the mother explaining how the father felt left out at family gatherings; ends with family laughter and a purple title card displaying the brand logo and web address.",
+     "cuts": 10,
+     "sound": "Natural dialogue from family members describing hearing struggles; faint studio ambient room noise; upbeat acoustic guitar music enters towards the conclusion under laughter.",
+     "visual_style": "Documentary-style studio shoot with high-key white background, revealing production rigging and cameras, mixed with clean talking-head coverage.",
+     "product_first_seen_at_s": 6.0,
+     "ending": "A solid purple screen displays the green Specsavers logo with white text directing viewers to visit specsavers.co.uk/hearing.",
+     "call_to_action": "For more information on spotting hearing loss in a friend or relative visit specsavers.co.uk/hearing",
+     "mechanisms": [
+      "upfront_clarity",
+      "social_proof",
+      "motivation_ability_prompt"
+     ],
+     "scores": {
+      "attention": 2,
+      "motivation": 3,
+      "next_step": 3,
+      "memory_brand": 3,
+      "originality": 2
+     }
+    }
+   },
+   {
+    "id": "T0mseBMDepw",
+    "url": "https://www.youtube.com/watch?v=T0mseBMDepw",
+    "title": "Man Utd Legend Peter Schmeichel: My Hearing Loss Story & Challenging Stigma | Boots Hearingcare",
+    "channel": "Boots Hearingcare",
+    "seconds": 39,
+    "views": 51951,
+    "tier": "most_viewed",
+    "breakdown": {
+     "is_promotional": true,
+     "what_is_promoted": "Boots Hearingcare hearing check and hearing aids",
+     "hook_0_3s": "Blurred footage of stadium crowds with text about hearing loss, cutting to Peter Schmeichel taking a photo with a fan over gentle piano music.",
+     "structure": "Peter Schmeichel addresses the camera outside the stadium explaining his delay in addressing hearing loss, sits down in the stands with two older fans to discuss the benefits of early intervention, followed by a statistical card and final brand slate.",
+     "cuts": 14,
+     "sound": "Gentle acoustic piano bed with subtle stadium ambience and direct speech audio from Schmeichel and interviewees.",
+     "visual_style": "Polished documentary testimonial style with natural stadium daylight and standard interview framing.",
+     "product_first_seen_at_s": 15.0,
+     "ending": "Navy blue end card displaying the Boots Hearingcare logo and prompt to book a free hearing check online.",
+     "call_to_action": "Book a free hearing check at www.bootshearingcare.com",
+     "mechanisms": [
+      "social_proof",
+      "loss_aversion",
+      "motivation_ability_prompt",
+      "brand_linkage"
+     ],
+     "scores": {
+      "attention": 2,
+      "motivation": 3,
+      "next_step": 3,
+      "memory_brand": 3,
+      "originality": 2
+     }
+    }
+   },
+   {
+    "id": "UdTjiCLp8KE",
+    "url": "https://www.youtube.com/watch?v=UdTjiCLp8KE",
+    "title": "Free Online Hearing Test Link in Description",
+    "channel": "ENT Ear, Nose & Throat Associates Fort Wayne IN",
+    "seconds": 57,
+    "views": 20,
+    "tier": "least_viewed",
+    "breakdown": {
+     "is_promotional": true,
+     "what_is_promoted": "Free online hearing test on ENTHearingCenter.com",
+     "hook_0_3s": "Host Lee Kelso introduces a 'pretty cool' online feature over a branded radio show overlay.",
+     "structure": "Host asks guests about the online hearing test; the guest details part one (frequency tone test with headphones) and part two (lifestyle questions), explaining the score outcome.",
+     "cuts": 0,
+     "sound": "Natural studio vocal dialogue between host and specialist with no music or sound design.",
+     "visual_style": "Static multi-box broadcast/webcast studio recording with lower-third graphic overlays.",
+     "product_first_seen_at_s": 0.0,
+     "ending": "Guest concludes that the test indicates if hearing is fine or needs further evaluation.",
+     "call_to_action": "Hearing test: www.ENTHearingCenter.com",
+     "mechanisms": [
+      "upfront_clarity",
+      "fluency",
+      "motivation_ability_prompt",
+      "brand_linkage"
+     ],
+     "scores": {
+      "attention": 2,
+      "motivation": 3,
+      "next_step": 3,
+      "memory_brand": 2,
+      "originality": 2
+     }
+    }
+   },
+   {
+    "id": "nxZUOcpo6ks",
+    "url": "https://www.youtube.com/watch?v=nxZUOcpo6ks",
+    "title": "Tap Here to Discover the Connection Between Hearing Loss and Memory",
+    "channel": "Microsuction Ear Wax Removal Network",
+    "seconds": 59,
+    "views": 12,
+    "tier": "least_viewed",
+    "breakdown": {
+     "is_promotional": true,
+     "what_is_promoted": "Booking a comprehensive hearing assessment",
+     "hook_0_3s": "An animated doctor in a clinic addresses the camera, saying, 'What feels like forgetting may actually start with...'",
+     "structure": "Hook links memory loss to hearing; infographic connects hearing issues to dementia risk; animation shows a hearing test in progress; graphic lists assessment steps; couple converses comfortably with a hearing aid; doctor returns with advice on booking an appointment.",
+     "cuts": 11,
+     "sound": "Clear, professional male voiceover delivering educational health guidance over soft, ambient acoustic background music.",
+     "visual_style": "Pastel-hued 3D stylised character animation combined with clean medical infographic slides.",
+     "product_first_seen_at_s": 15,
+     "ending": "Doctor speaks to camera advising the viewer to book a hearing check and bring a companion.",
+     "call_to_action": "Book a hearing check and bring someone who knows you well",
+     "mechanisms": [
+      "curiosity_gap",
+      "loss_aversion",
+      "fluency"
+     ],
+     "scores": {
+      "attention": 2,
+      "motivation": 3,
+      "next_step": 3,
+      "memory_brand": 2,
+      "originality": 2
+     }
+    }
+   },
+   {
+    "id": "tLnBwU77paI",
+    "url": "https://www.youtube.com/watch?v=tLnBwU77paI",
+    "title": "Click Here for Safe Ear Wax Removal in East Finchley and Avoid Common DIY Mistakes",
+    "channel": "Microsuction Ear Wax Removal Network",
+    "seconds": 45,
+    "views": 7,
+    "tier": "least_viewed",
+    "breakdown": {
+     "is_promotional": true,
+     "what_is_promoted": "Professional microsuction earwax removal at Hearing First East Finchley",
+     "hook_0_3s": "A man in a blue shirt addresses camera directly saying cotton buds push wax deeper.",
+     "structure": "Explains risks of cotton buds and online DIY tools; introduces Hearing First East Finchley; describes benefits of professional microsuction.",
+     "cuts": 0,
+     "sound": "Clear synthetic voiceover paired with a subtle corporate ambient music bed.",
+     "visual_style": "Single-shot AI-generated talking head against a blurred office backdrop.",
+     "product_first_seen_at_s": null,
+     "ending": "Presenter concludes describing direct visual guidance with a subtle smile.",
+     "call_to_action": null,
+     "mechanisms": [
+      "loss_aversion",
+      "fluency"
+     ],
+     "scores": {
+      "attention": 2,
+      "motivation": 3,
+      "next_step": 2,
+      "memory_brand": 2,
+      "originality": 2
+     }
+    }
+   },
+   {
+    "id": "GpTQi6WZTf8",
+    "url": "https://www.youtube.com/watch?v=GpTQi6WZTf8",
+    "title": "Tap Here to Learn How to Prepare for Earwax Removal Safely",
+    "channel": "Microsuction Ear Wax Removal Network",
+    "seconds": 45,
+    "views": 4,
+    "tier": "least_viewed",
+    "breakdown": {
+     "is_promotional": true,
+     "what_is_promoted": "Hearing First Barnet earwax removal appointment and preparation guide",
+     "hook_0_3s": "A smiling healthcare professional stands in a clinic hallway while voiceover addresses earwax removal booking.",
+     "structure": "Doctor introduces preparation necessity; blue slide details step 1 wax softening; doctor advises using Earol spray; slide outlines benefits; doctor warns against inserting objects; final slide presents full examination offer with booking prompt.",
+     "cuts": 5,
+     "sound": "Calm female corporate voiceover accompanied by light, upbeat background synth and acoustic music.",
+     "visual_style": "Generic corporate medical stock footage alternating with flat blue informational graphic slides.",
+     "product_first_seen_at_s": 1.0,
+     "ending": "Static blue slide reading 'FULL EXAMINATION INCLUDED' with a 'Book Now' button graphic and voiceover prompt.",
+     "call_to_action": "Click the link to book your appointment",
+     "mechanisms": [
+      "upfront_clarity",
+      "fluency",
+      "motivation_ability_prompt"
+     ],
+     "scores": {
+      "attention": 2,
+      "motivation": 3,
+      "next_step": 3,
+      "memory_brand": 2,
+      "originality": 2
+     }
+    }
+   }
+  ],
+  "do": [
+   {
+    "rule": "Anchor the narrative in unscripted, natural dialogue from real subjects experiencing or discussing hearing loss.",
+    "aspect": "sound",
+    "mechanism": "social_proof",
+    "seen_in": [
+     "Ot6Y2bn-TdY",
+     "oeU_mn8Fe0Y",
+     "T0mseBMDepw"
+    ],
+    "evidence": "CBC shows real in-room audio of a father and son; Specsavers uses a documentary-style family interview; Boots features unscripted conversations with a celebrity and fans. Authentic human voices build trust far better than polished copy."
+   }
+  ],
+  "avoid": [
+   {
+    "rule": "Never rely on synthetic, AI-generated, or generic corporate voiceovers reading clinical scripts.",
+    "aspect": "sound",
+    "seen_in": [
+     "nxZUOcpo6ks",
+     "tLnBwU77paI",
+     "GpTQi6WZTf8"
+    ],
+    "evidence": "Three of the least viewed videos use disconnected, professional or synthetic voiceovers to deliver educational information. It feels cheap, impersonal, and immediately signals to the viewer that this is a low-effort ad."
+   },
+   {
+    "rule": "Avoid cutting to flat graphic slides or text-heavy infographics to explain the service.",
+    "aspect": "visuals",
+    "seen_in": [
+     "nxZUOcpo6ks",
+     "GpTQi6WZTf8"
+    ],
+    "evidence": "Least-viewed videos interrupt their visual flow by throwing up blue slides or flat infographics to explain memory loss or appointment preparation. If you need a slide to explain it, your film has failed."
+   }
+  ],
+  "caveats": "View counts here are heavily skewed by the massive built-in audiences of broadcast channels like CBC News and major brands like Specsavers. A local clinic's video with 20 views is a failure of distribution, not just creative. However, the creative failure is still obvious: the low-performing work relies on lazy, cheap production methods (AI, stock, slides) while the high-performing work invests in genuine human emotion and documentary realism.",
+  "updated_at": "2026-11-28T13:46:29Z"
  }
 }

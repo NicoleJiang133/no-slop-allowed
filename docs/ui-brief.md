@@ -91,6 +91,21 @@ Please treat these field names as fixed. If you need a new field, ask Ahmed or Z
 
 `quality_framework.json` at the repo root defines quality for every agent and judge, and the UI can read it directly. It has the 15-second timeline, ten named behavioural-science mechanisms with their sources, and ten scored dimensions in two tiers: baseline (no slop) and behavioural impact (does the film move the viewer toward the goal). Each story in the trace lists the `mechanisms` it uses. Showing the goal, the mechanisms in play and the per-dimension scores is the clearest way to show judges how we define good. A readable version is `docs/quality-framework.md`.
 
+## Starting a run from the page
+
+`serve.py` is the link between the front end and the pipeline. Start it with `python serve.py` and open http://127.0.0.1:8036/ui/ . It serves the UI and the output files, and adds a small API. Every run it starts is the same command a person would type in the terminal.
+
+| Call | Body | Returns |
+|---|---|---|
+| `GET /api/briefs` | | `[{"slug", "name", "has_url"}]` |
+| `POST /api/run` | `{"url", "prompt", "mode"}` or `{"brief": slug, "mode"}`. `mode` is `"plan"` (cents, no video), `"draft"` (720p) or `"full"` (1080p) | `{"slug", "command"}` |
+| `POST /api/feedback` | `{"brief": slug, "text"}` | `{"ok": true}` |
+| `GET /api/log?slug=...` | | the last lines of that run's log, as text |
+
+Progress is not pushed. Poll `outputs/live.json` (brief name to the path of its live trace) and then that trace file, about once a second. A plan-only run puts the exact video prompt in the trace's `video_prompt` and the prompt checker's warnings in `prompt_lint`.
+
+The prototype page already has a working form (website, prompt, "See the plan", "Make a draft video") wired to this API.
+
 ## What exists now
 
 `ui/index.html` is a working prototype: one file, plain JavaScript, no build step. It polls the trace every 1.2 seconds, lights up each desk as its step runs, moves Jev and Iris to the desk they are reviewing, shows the final video with its score, the story scores, the checklist, the notebook and a step log. A "Replay this run" button plays a finished run back step by step.

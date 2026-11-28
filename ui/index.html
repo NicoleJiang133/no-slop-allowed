@@ -71,6 +71,14 @@
   #log { font: 12px/1.5 ui-monospace, Menlo, monospace; color: var(--dim); max-height: 190px; overflow: auto; }
   #log .err { color: var(--bad); }
   #empty { padding: 60px; text-align: center; color: var(--dim); }
+  #make { display: flex; gap: 10px; padding: 12px 22px 0; flex-wrap: wrap; align-items: center; }
+  #make input { background: var(--desk); color: var(--ink); border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; font: inherit; }
+  #url { width: 240px; } #prompt { flex: 1; min-width: 280px; }
+  .dim { color: var(--dim); }
+  pre { white-space: pre-wrap; font: 12px/1.5 ui-monospace, Menlo, monospace; color: var(--ink); margin: 0; }
+  #lint li { color: var(--work); font-size: 13px; }
+  #talk { max-height: 260px; overflow: auto; font-size: 13px; } #talk b { color: var(--work); }
+  #talk div { margin-bottom: 6px; }
 </style>
 </head>
 <body>
@@ -80,6 +88,14 @@
   <button id="replay">Replay this run</button>
   <div id="status"></div>
 </header>
+<section id="make">
+  <input id="url" placeholder="Website, e.g. minorfigures.com" aria-label="Website">
+  <input id="prompt" placeholder="What to promote and what you want from the viewer" aria-label="Prompt">
+  <button id="go-plan" title="Research, story and the exact video prompt. Costs cents. No video.">See the plan</button>
+  <button id="go-draft" title="A 720p video. About 12 minutes and $3-4.">Make a draft video</button>
+  <button id="go-brief" title="Run the brief selected above as a draft.">Run selected brief</button>
+  <span id="made" class="dim"></span>
+</section>
 <main>
   <div>
   <div id="floor">
@@ -89,6 +105,9 @@
     <div class="judge" id="iris"><div class="blob" style="background:var(--eye)"></div><span class="tool">👁️</span><div class="tag">Iris</div></div>
     <div id="empty" hidden>No run found yet. Start one with <code>python run.py briefs/01-ep-133.md</code>.</div>
   </div>
+  <section class="panel" id="planpanel" hidden><h3>The prompt the video model gets</h3>
+    <pre id="videoprompt"></pre><ul id="lint"></ul></section>
+  <section class="panel"><h3>The agents talking</h3><div id="talk"></div></section>
   <section class="panel"><h3>Log</h3><div id="log"></div></section>
   </div>
   <aside>
@@ -229,6 +248,11 @@ function render(t) {
     ? `<ul>${before.map(l => `<li>${esc(cut(l, 140))}</li>`).join("")}${after.map(l => `<li class="win">New: ${esc(cut(l, 140))}</li>`).join("")}</ul>
        ${(t.memory_read?.past || []).length ? `<div style="color:var(--dim)">Earlier runs of this brief: ${t.memory_read.past.map(r => `${esc(cut(r.title, 30))} (${r.score ?? "–"})`).join(", ")}</div>` : ""}`
     : `<div style="color:var(--dim)">First run: nothing learned yet.</div>`;
+  el("planpanel").hidden = !t.video_prompt;
+  el("videoprompt").textContent = t.video_prompt || "";
+  el("lint").innerHTML = (t.prompt_lint || []).map(w => `<li>${esc(w)}</li>`).join("");
+  el("talk").innerHTML = (t.conversation || []).map(c => `<div><b>${esc(c.from)}</b> to ${esc(c.to)}: ${esc(cut(c.message, 300))}</div>`).join("")
+    || `<span class="dim">Nobody has spoken yet.</span>`;
   el("log").innerHTML = t.steps.slice(-14).map(s =>
     `<div class="${s.error ? "err" : ""}">${esc(s.id)} ${esc(s.name)} ${(s.duration_ms / 1000).toFixed(1)}s${s.error ? " ✗" : ""}</div>`).join("") +
     running.map(n => `<div style="color:var(--work)">… ${esc(n)}</div>`).join("");
@@ -258,6 +282,7 @@ async function loadBriefs() {
   const sel = el("brief"), keep = sel.value;
   sel.innerHTML = Object.keys(runs).map(k => `<option value="${esc(runs[k])}">${esc(k)}</option>`).join("");
   if (keep && [...sel.options].some(o => o.value === keep)) sel.value = keep;
+  if (want) { const o = [...sel.options].find(o => o.textContent === want); if (o) { sel.value = o.value; want = null; } }
   el("empty").hidden = sel.options.length > 0;
   el("desks").hidden = !sel.options.length;
 }
@@ -279,6 +304,21 @@ el("replay").onclick = async () => {
   }
   replaying = false;
 };
+async function start(body) {
+  el("made").textContent = "Starting…";
+  try {
+    const r = await fetch("/api/run", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    const j = await r.json();
+    if (!r.ok) throw new Error(j.error || r.status);
+    el("made").textContent = `Running: ${j.command}`;
+    want = j.slug;
+  } catch (e) { el("made").textContent = `Could not start: ${e.message}. Is serve.py running?`; }
+}
+let want = null;
+const typed = () => ({ url: el("url").value, prompt: el("prompt").value });
+el("go-plan").onclick = () => start({ ...typed(), mode: "plan" });
+el("go-draft").onclick = () => start({ ...typed(), mode: "draft" });
+el("go-brief").onclick = () => { const name = el("brief").selectedOptions[0]?.textContent; if (name) start({ brief: name, mode: "draft" }); };
 el("brief").onchange = tick;
 addEventListener("resize", () => current && render(current));
 tick(); timer = setInterval(tick, 1200);

@@ -298,6 +298,11 @@ def memory_block(mem: dict) -> str:
 
 # ---------------------------------------------------------------- tools
 
+# Measured on our account: fal allows 2 requests at a time. Anything more waits in its queue, so
+# sending more only hides the wait. Raise FAL_CONCURRENCY if fal raises the account's limit.
+IN_FLIGHT = threading.BoundedSemaphore(int(os.getenv("FAL_CONCURRENCY", "2")))
+
+
 def fal_call(step: dict, endpoint: str, arguments: dict) -> dict:
     call = {"tool": f"fal:{endpoint}", "arguments": arguments, "result": None}
     step["tool_calls"].append(call)
@@ -306,7 +311,13 @@ def fal_call(step: dict, endpoint: str, arguments: dict) -> dict:
         if MOCK:
             result = mock_fal(endpoint, arguments, step["name"])
         else:
-            result = fal_client.subscribe(endpoint, arguments=arguments)
+            # A burst of slow calls (eight video watches at once) was making one-second decisions wait
+            # two minutes in fal's queue. Decisions skip the cap; everything else takes a slot.
+            if endpoint == DECIDE_EP:
+                result = fal_client.subscribe(endpoint, arguments=arguments)
+            else:
+                with IN_FLIGHT:
+                    result = fal_client.subscribe(endpoint, arguments=arguments)
     except Exception as e:
         call["result"] = {"error": f"{type(e).__name__}: {e}"}
         raise
@@ -576,6 +587,7 @@ Return JSON:
 # counts are public and the model can open them by link.
 
 LIBRARY_LOCK = threading.Lock()
+SCOUT_LIVE = False  # studying a category takes minutes of video-watching; it is done ahead of time by --scout
 
 
 def library_path() -> Path:
@@ -702,6 +714,13 @@ def viral_patterns(trace: Trace, brief: dict, pool: ThreadPoolExecutor) -> dict:
                 s["outputs"] = {"category": entry.get("category"), "videos_watched": len(entry.get("videos") or []),
                                 "do": entry.get("do"), "avoid": entry.get("avoid")}
             return entry
+    if not SCOUT_LIVE:
+        general = library_read().get("_general") or {}
+        with trace.step("viral_library_read", inputs={"key": "_general", "note": "this brief has not been studied; "
+                        "using what recurs across every category the scout has studied"}) as s:
+            s["outputs"] = {"category": general.get("category"), "do": general.get("do"), "avoid": general.get("avoid")}
+        return {"category": general.get("category") or "not studied", "videos": [], "do": [], "avoid": [],
+                "updated_at": now()}
     entry = scout(trace, brief["raw"], pool)
     library_write(brief["slug"], entry)
     entry = library_read().get(brief["slug"], entry)
@@ -2646,6 +2665,17 @@ def scout_forever(briefs: list[Path], every: float, once: bool):
             except Exception as e:
                 log(brief["slug"], f"scout failed: {type(e).__name__}: {str(e)[:200]}")
         try:  # after each round, state what holds across every category studied so far
+            scout_summary(folder)
+        except Exception as e:
+            log("scout", f"cross-category summary failed: {type(e).__name__}: {str(e)[:160]}")
+        if once:
+            return
+        time.sleep(every * 60)
+
+
+def scout_summary(folder: Path):
+    if True:
+        if True:
             lib = library_read()
             cats = {k: {"category": v.get("category"), "do": v.get("do"), "avoid": v.get("avoid"),
                         "social_do": (v.get("social") or {}).get("do"), "social_avoid": (v.get("social") or {}).get("avoid")}
@@ -2667,11 +2697,6 @@ Return JSON: {{"do": [{{"rule": str, "aspect": str, "categories": int}}, ...],
                                            "caveats": "Recurring patterns across categories. Views are reach, not sales.",
                                            "updated_at": now()})
                 log("scout", f"across {len(cats)} categories: {len(g.get('do') or [])} do, {len(g.get('avoid') or [])} avoid")
-        except Exception as e:
-            log("scout", f"cross-category summary failed: {type(e).__name__}: {str(e)[:160]}")
-        if once:
-            return
-        time.sleep(every * 60)
 
 
 def write_framework_doc():
@@ -2746,8 +2771,12 @@ def main():
                     help="record what a person thought of a film; later runs and judges are held to it")
     ap.add_argument("--scout", action="store_true",
                     help="run the viral scout continuously over every brief in briefs/, refreshing the library")
+    ap.add_argument("--scout-live", action="store_true",
+                    help="study the brief's category during the run (slower); by default runs use the library")
     ap.add_argument("--every", type=float, default=30, help="with --scout: minutes between refresh rounds")
     ap.add_argument("--once", action="store_true", help="with --scout: one round, then exit")
+    ap.add_argument("--scout-summary", action="store_true",
+                    help="write the cross-category lesson from what the scout has already studied, then exit")
     ap.add_argument("--video", choices=["auto", "kling4", "kling3", "veo"], default=os.getenv("VIDEO_ENGINE", "auto"),
                     help="auto tries Kling 4 (multi-shot with reference sheets), then Kling 3, then stitched Veo shots")
     ap.add_argument("--kling-form", choices=["blocks", "shots"], default="blocks",
@@ -2764,9 +2793,16 @@ def main():
     ap.add_argument("--mock", action="store_true", help="no API calls; fake LLM, images, video and audio")
     args = ap.parse_args()
     MOCK = args.mock
+    global SCOUT_LIVE
+    SCOUT_LIVE = args.scout_live or MOCK
     if args.feedback:
         Memory(ROOT / "outputs" / ".mock" / "memory" if MOCK else ROOT / "memory").add_human(*args.feedback)
         print("recorded")
+        return
+    if args.scout_summary:
+        folder = library_path().parent / "scout_runs"
+        folder.mkdir(parents=True, exist_ok=True)
+        scout_summary(folder)
         return
     if args.scout:
         scout_forever(args.briefs or sorted((ROOT / "briefs").glob("*.md")), args.every, args.once)
