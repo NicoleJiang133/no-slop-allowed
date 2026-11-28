@@ -111,7 +111,7 @@ DEFAULT_MUST = [
     "Every word seen or heard is correct: the real brand and product name, nothing garbled, no claim the evidence does not support",
     "Every shot shows something new about the experience of using the product; no shot only holds on the product standing still",
     "It is one continuous moment: the time of day, the light and the product's position do not change between shots",
-    "The last image matches the first, so the film loops",
+    "The last shot of the film itself, before the closing frame, ends on the same image the film opened on",
 ]
 
 DEFAULT_AVOID = [
@@ -2255,6 +2255,8 @@ def end_card_frames(card: dict, size: tuple[int, int], folder: Path) -> int:
     soft = tuple(round(f * 0.66 + b * 0.34) for f, b in zip(fg, bg))
     kind = (card.get("type") or {}).get("face")
     name, what, where = (str(card.get(k) or "").strip() for k in ("line1", "line2", "line3"))
+    if where:  # the address belongs in the pill only, never repeated in the descriptor
+        what = re.sub(r"\s*(?:https?://)?(?:www\.)?" + re.escape(re.sub(r"^(?:https?://)?(?:www\.)?", "", where, flags=re.I)) + r"\S*", "", what, flags=re.I).strip(" .,·-")
     cx, cy = w // 2, int(h * 0.40)
     R = int(unit * 0.36)            # disc radius
     ring_r = int(unit * 0.435)      # ring of type

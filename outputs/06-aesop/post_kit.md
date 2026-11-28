@@ -2,15 +2,15 @@
 
 ## Caption
 
-One amber bottle, one sink, first wash to last. When it runs out, the glass keeps its glow. Take the minute. See the range at aesop.com
+The phone can wait. The hands come first. Aesop hand wash, in amber glass. Find it at aesop.com.
 
-#Aesop #AmberGlass #HandCare #HandWashRitual #SkincareRitual #MinimalPackaging #SinkSide
+#Aesop #AesopHandWash #AmberGlass #HandCare #HandWashRitual #EveningRitual #SkincareRitual
 
 ## Other openings to test
 
-- "Watch this amber glow disappear" (loss_aversion)
-- "What an empty bottle does next" (curiosity_gap)
-- "Aesop's amber glass, first to last" (brand_linkage)
+- "Let it ring. Wash your hands." (narrative_transportation)
+- "Aesop, amber glass, by the sink." (brand_linkage)
+- "Who's calling? She doesn't check." (curiosity_gap)
 
 ## Film it yourself
 
@@ -18,17 +18,16 @@ The same idea, shot on a phone with the real product and a real person.
 
 | Shot | Film | Say or caption |
 |---|---|---|
-| 1 | Phone propped and locked off at a sink near a window in morning light. A full amber Aesop bottle sits large in the foreground. A real person washes their hands slightly out of focus behind it, and the tap is running. Hold for 3 seconds as the light catches the glass. | Caption: 'One Aesop bottle, first to last.' Then a small caption: 'First minute.' |
-| 2 | Same spot and same angle, ideally later in the day. Swap in a bottle you already have that is about half full. Hands lather slowly behind it and never touch it. | Caption: 'Halfway.' |
-| 3 | Same angle in dim evening light. Use a nearly empty bottle. Turn the tap off and let the last drips fall. No hands in shot, and record the real sound. | Caption: 'Last minute.' |
-| 4 | Move an empty bottle onto the windowsill behind the sink so the sun shines through it from behind. Film the amber light it throws on the wall for 3 seconds, without moving the phone. | No words. Let the room sound play. |
-| 5 | Place a full Aesop bottle back in the original sink spot, with the empty one still glowing on the sill behind it. End on the full bottle. | Say: 'Aesop. Take the minute.' Caption: 'Hand care in amber glass. aesop.com' |
+| 1 | Prop the phone you're filming with near the basin, close on the sill or basin edge. Keep the real Aesop hand wash bottle and a second phone lying face-down in frame. Ring the second phone from a third device so it buzzes on the surface, then press the pump once with a flat palm. Shoot in window light if you have it. | On-screen caption: 'Aesop hand wash.' No voiceover. Keep the real buzz and pump sound. |
+| 2 | Step back to a chest-to-basin framing. The person lathers their palms under the running tap at an unhurried pace, eyes down on the basin. The bottle and buzzing phone stay visible behind them. | No words. Let the buzz and the water carry it. |
+| 3 | Same framing. The phone keeps buzzing and they don't look at it. They rinse, the buzzing stops, they turn the tap off and dry their hands on a towel with one slow breath out. | Optional small caption: 'It can wait.' Otherwise silence. |
+| 4 | Back to the opening angle on the sill. A dried hand rests flat beside the amber bottle for a beat, the phone silent and face-down, then the hand slides out of frame. Hold on the bottle for a second. | On-screen caption in the upper third: 'Aesop. Hand wash in amber glass. aesop.com' |
 
 ## Why it should work
 
-- Brand linkage: the amber glass bottle, the brand's most recognisable asset, is in every frame, and the name appears in the first two seconds, so viewers who stop early still know whose film it was.
-- Peak-end: the glow on the wall fades across the middle, then the empty bottle becomes the brightest light in the film, so the strongest moment and the final moment both belong to the product.
-- The scout found nothing usable on the website, so the story is built only on what the brief confirms: amber glass, minimal packaging, hand care, and a customer who buys for ritual as much as for results.
+- The buzzing phone asks one simple question in the first second, whether she'll answer, and narrative transportation keeps people watching through three buzzes to find out.
+- The amber bottle is in use in the first frame and sharp in the last, with 'Aesop hand wash' on screen from the start, so the brand linkage is built into the story and does not depend on an end slate.
+- The scout found the most-viewed videos show the real product in use by real people with natural sound, while the least-viewed rely on flat text and synthetic voiceover, so this film has no narration and stays at the basin.
 
 ## Predicted response
 
@@ -36,13 +35,13 @@ A prediction from published patterns, not a measurement.
 
 | Response | Level | Why |
 |---|---|---|
-| watch to end | low | The lack of visible change in the main subject (the bottle doesn't empty) makes the progression feel stagnant. |
-| likes | medium | The lighting and overall aesthetic are pleasing to fans of the brand's minimal visual identity. |
-| shares | low | The film is calming rather than highly arousing; it lacks the surprise or strong emotion that drives sharing. |
-| clicks | medium | The product is unmistakable and the end card is clear, though the lack of a compelling narrative might reduce intent. |
-| remember brand | high | The brand's primary distinctive asset (the amber bottle with the specific label) dominates every second of the film. |
+| watch to end | low | The slow pace and lack of a compelling hook or escalating tension make it easy to scroll past. |
+| likes | low | It lacks entertainment value, humor, or surprise. It is emotionally flat. |
+| shares | low | No high-arousal emotion or novel information worth passing on to others. |
+| clicks | low | The call to action is just a URL button on the end card, without a compelling reason given to visit. |
+| remember brand | medium | The distinctive amber bottle and large logo are shown prominently, aiding brand recall, though the ad itself is forgettable. |
 
 ## Test next
 
-- Run the film with each of the three alternative hooks as the opening text and compare 3-second hold rate to see which mechanism stops people best.
-- Post the phone-filmed real-hands version alongside the produced film and compare completion rate and saves to see whether real people with the real product outperform the polished cut for this audience.
+- Run the same cut with each alternative opening line in place of 'Aesop hand wash.' and compare 3-second hold rate to see which hook keeps people past the first buzz.
+- Post the phone-filmed version and the produced film a few days apart with the same caption, then compare completion rate and taps through to aesop.com to learn whether the real-person version outperforms the polished one for this audience.

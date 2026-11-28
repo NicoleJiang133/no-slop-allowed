@@ -44,6 +44,24 @@ def brief_from(url: str, prompt: str) -> Path:
     return path
 
 
+def brief_from_text(text: str) -> Path:
+    """The whole brief as one paste: a name, maybe a website, a couple of sentences. Saved as it came,
+    so the pipeline reads exactly what the person gave."""
+    text = text.replace("\r\n", "\n").strip()
+    lines = [l.strip() for l in text.split("\n") if l.strip()]
+    link = re.search(r"https?://[^\s)>\]]+|\b(?:www\.)?[a-z0-9-]+(?:\.[a-z0-9-]+)*\.(?:com|co|io|ai|app|org|net|uk|dev|shop|store|studio|xyz|me|us|de|fr)\b[^\s)>\]]*", text, re.I)
+    host = urlparse(link.group(0) if link and link.group(0).startswith("http") else "https://" + link.group(0)).netloc.removeprefix("www.") if link else ""
+    first = lines[0].lstrip("# ").strip() if lines else ""
+    named = bool(lines) and (lines[0].startswith("#") or (len(lines) > 1 and len(first) <= 60 and not first.endswith(".") and not (link and link.group(0) in first)))
+    title = first if named else (host.split(".")[0].replace("-", " ").title() if host else " ".join(text.split()[:5]) or "Brief")
+    title = re.sub(r"^(?:brief|name|product|company)\s*[:\-]\s*", "", title, flags=re.I).strip() or "Brief"
+    slug = re.sub(r"[^a-z0-9]+", "-", title.lower()).strip("-")[:40] or "brief"
+    body = "\n".join(text.split("\n")[1:]).strip() if named else text
+    path = ROOT / "briefs" / f"{slug}.md"
+    path.write_text(f"# {title}\n\n{body}\n")
+    return path
+
+
 class Handler(SimpleHTTPRequestHandler):
     def __init__(self, *a, **k):
         super().__init__(*a, directory=str(ROOT), **k)
@@ -104,13 +122,15 @@ class Handler(SimpleHTTPRequestHandler):
             return self.reply(400, {"error": "send JSON"})
         path = urlparse(self.path).path
         if path == "/api/run":
-            mode = body.get("mode", "plan")
+            mode = body.get("mode", "draft")
             if mode not in MODES:
                 return self.reply(400, {"error": f"mode must be one of {list(MODES)}"})
             if body.get("brief"):
                 brief = ROOT / "briefs" / (re.sub(r"[^a-zA-Z0-9_-]", "", body["brief"]) + ".md")
                 if not brief.is_file():
                     return self.reply(404, {"error": "no such brief"})
+            elif str(body.get("text") or "").strip():
+                brief = brief_from_text(str(body["text"]))
             elif body.get("url") or body.get("prompt"):
                 brief = brief_from(str(body.get("url") or ""), str(body.get("prompt") or ""))
             else:
