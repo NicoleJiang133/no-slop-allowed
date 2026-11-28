@@ -20,6 +20,7 @@
     <span class="bar-meta" id="run-meta"></span>
   </div>
   <div class="bar-actions">
+    <button class="btn btn-quiet" id="steps-btn" hidden title="Every step, message and decision">All steps</button>
     <button class="btn btn-quiet" id="replay-btn" hidden>Replay</button>
     <button class="btn btn-quiet" id="new-btn" hidden>New</button>
     <button class="icon-btn" id="runs-btn" hidden aria-label="Earlier runs" title="Earlier runs">
@@ -32,13 +33,14 @@
 
 <!-- ============================== landing: the crew in a ring, the brief in the middle -->
 <main class="home" id="home">
-  <h1 class="sr">ANZ Studio: a brief in, a finished video out</h1>
+  <h1 class="home-line" id="home-line">Paste a brief. Fourteen agents make the film.</h1>
   <div class="loop" id="ring-home">
     <form class="centre is-compose" id="composer" autocomplete="off">
       <label class="sr" for="brief-field">Your brief</label>
-      <textarea id="brief-field" rows="3" placeholder="Your brief or website"></textarea>
+      <textarea id="brief-field" rows="2" placeholder="Paste your brief, website included"></textarea>
       <div class="composer-row">
-        <button type="button" class="mic" data-rec="brief-field" aria-label="Record the brief" title="Record the brief">
+        <span class="lvl" aria-hidden="true"><i></i></span>
+        <button type="button" class="mic" data-rec="brief-field" aria-label="Record the brief" title="Say the brief">
           <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.500 11.500a6.500 6.500 0 0 0 13 0M12 18v3"/></svg>
         </button>
         <button type="submit" class="go" id="start-btn" aria-label="Send" title="Send">
@@ -56,20 +58,21 @@
     <div class="replay" id="replay-bar" hidden></div>
     <div class="loop" id="ring-run"><div class="centre" id="centre"></div></div>
     <div class="under" id="under"></div>
+    <div class="vbar" id="vbar" hidden></div>
+  </section>
+
+  <aside class="side" aria-label="Every step">
+    <div class="tabs" id="tabs" role="tablist"></div>
+    <section class="tabpane" id="tabpane"></section>
     <form class="say" id="say" autocomplete="off">
       <label class="sr" for="say-field">What you thought of this film</label>
-      <textarea id="say-field" rows="1" placeholder="What did you think?" title="Your note goes in the notebook. Every later run reads it first, and it outranks the judges."></textarea>
+      <textarea id="say-field" rows="1" placeholder="What did you think of the film?" title="Your note goes in the notebook. Every later run reads it first, and it outranks the judges."></textarea>
       <button type="button" class="mic" data-rec="say-field" aria-label="Record your feedback" title="Record your feedback">
         <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.500 11.500a6.500 6.500 0 0 0 13 0M12 18v3"/></svg>
       </button>
       <button type="submit" class="btn btn-go" id="say-btn" title="Your note goes in the notebook. Every later run reads it first.">Add to notebook</button>
       <p class="say-status" id="say-status" role="status"></p>
     </form>
-  </section>
-
-  <aside class="side" aria-label="Every step">
-    <div class="tabs" id="tabs" role="tablist"></div>
-    <section class="tabpane" id="tabpane"></section>
   </aside>
 
   <aside class="drawer" id="drawer" hidden aria-label="Agent detail"></aside>

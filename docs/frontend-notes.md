@@ -81,6 +81,23 @@ appears in the trace-driven counts but belongs to no agent. To check a trace wit
 - **Faces** are drawn in `crew.js` (`FACES`). The Gawa folder had no agent artwork to reuse.
 - **Old traces.** A gate step whose `model` is not Jev is credited to Iris. Missing fields say so.
 
+## Fourth pass (round 4)
+
+- **No orbit line, loose cluster.** `JIT` in `app.js` gives each agent its own distance and size; faces drift a
+  few pixels (`drift` in `studio.css`), blink, and follow the pointer (`aimAll`). On the landing view they look
+  at the brief box and lean in when it has focus, nod once on paste, and swell with the live microphone level.
+- **Job labels everywhere.** `crew.js` names each agent by its job (Researcher ... Decision gate, Critic, Cold
+  viewer, Fact-checker). The ids are still the pipeline's names, which is how `conversation` is matched.
+- **One box.** Send posts `{"text": <box, verbatim>, "mode": "draft"}`. Enter sends, Shift+Enter adds a line.
+- **Speech bubbles** (`bubbleFeed`, `paintBubbles`): each agent's latest action beside its face for about six
+  seconds, three at most. A message uses the trace's own words; a step uses its plain description or result;
+  the decision gate's bubble is the ruling with its probability.
+- **"All steps N"** in the top bar opens the list; it is closed by default. The feedback box is inside its
+  Notebook tab.
+- **Versions.** On a finished run the bottom bar offers "Make another version for" Shares, Clicks, Likes,
+  Watch to end, posting `{"brief": <base slug>, "mode": "draft", "goal"}`. `/api/versions` feeds the switcher and
+  the "Built for ... Predicted: ..." line under the film; if it errors, both are hidden.
+
 ## What was checked, and how
 
 - `node --check` on the three scripts; `trace.js` run in Node over every trace in `outputs/` and the mock.

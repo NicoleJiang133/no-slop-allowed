@@ -49,7 +49,7 @@
     view: "home", live: {}, liveOk: null, names: {}, briefs: [], apiDown: false, fw: null,
     mode: store.get("studio.mode", DEFAULT_MODE), stored: null, runInfo: {},
     slug: null, path: null, text: "", trace: null, stale: null, missing: false, pending: null, log: "",
-    briefText: {}, replay: null, rpTimer: null, sel: null, tab: "log", cutPick: null, jump: true,
+    briefText: {}, replay: null, rpTimer: null, sel: null, tab: "log", panel: false, versions: null, cutPick: null, jump: true,
     open: new Set(), bad: new Set(), sent: {}, ticks: 0,
   };
   if (!MODES[S.mode]) S.mode = DEFAULT_MODE;
@@ -131,7 +131,7 @@
     ticking = true;
     try {
       try { S.live = obj(await getJSON(`${ROOT}/live.json`)); S.liveOk = true; } catch (e) { S.liveOk = false; }
-      if (S.view === "studio") await loadTrace(); else await loadRunInfo();
+      if (S.view === "studio") { await loadTrace(); if (S.ticks % 8 === 0) await loadVersions(); } else await loadRunInfo();
       S.ticks++;
       render();
     } finally { ticking = false; }
@@ -148,7 +148,7 @@
     const prompt = (text.slice(0, m.index) + " " + text.slice(m.index + url.length)).replace(/\s+/g, " ").replace(/\s+([.,;:!?])/g, "$1").trim();
     return { url, prompt };
   }
-  function grow(ta) { ta.style.height = "auto"; ta.style.height = Math.min(ta.scrollHeight, 260) + "px"; }
+  function grow(ta) { ta.style.height = "auto"; ta.style.height = Math.min(ta.scrollHeight, 230) + "px"; }
 
   async function start(body, typed) {
     const status = $("composer-status");
@@ -177,6 +177,7 @@
       b.classList.toggle("is-busy", mine && Rec.state === "sending");
       b.disabled = Rec.state === "sending" || (Rec.state === "recording" && !mine);
     });
+    document.body.classList.toggle("is-rec", Rec.state === "recording");
     if (msg != null && Rec.field) recStatus().textContent = msg;
   }
   async function recToggle(fieldId) {
@@ -185,7 +186,7 @@
     Rec.field = fieldId;
     if (!navigator.mediaDevices || !window.MediaRecorder) { recPaint("This browser cannot record. Type instead."); return; }
     try { Rec.stream = await navigator.mediaDevices.getUserMedia({ audio: true }); }
-    catch (e) { recPaint("The microphone is blocked. Allow it in the browser, or type instead."); return; }
+    catch (e) { recPaint(e && e.name === "NotFoundError" ? "No microphone was found. Type or paste instead." : "The microphone is blocked. Allow it in the browser's address bar, or type instead."); return; }
     const kind = ["audio/webm", "audio/mp4", "audio/wav"].find(k => MediaRecorder.isTypeSupported(k));
     Rec.mr = new MediaRecorder(Rec.stream, kind ? { mimeType: kind } : undefined);
     Rec.chunks = [];
@@ -193,6 +194,20 @@
     Rec.mr.onstop = recSend;
     Rec.mr.start();
     Rec.state = "recording"; Rec.t0 = Date.now();
+    try { // the live level drives the meter and the crew's reaction
+      const AC = window.AudioContext || window.webkitAudioContext;
+      Rec.ac = new AC();
+      const an = Rec.ac.createAnalyser(), buf = new Uint8Array(256);
+      an.fftSize = 256; Rec.ac.createMediaStreamSource(Rec.stream).connect(an);
+      const level = () => {
+        if (Rec.state !== "recording") { document.documentElement.style.setProperty("--lvl", "0"); return; }
+        an.getByteTimeDomainData(buf);
+        let sum = 0; for (const v of buf) sum += ((v - 128) / 128) ** 2;
+        document.documentElement.style.setProperty("--lvl", Math.min(1, Math.sqrt(sum / buf.length) * 4).toFixed(2));
+        requestAnimationFrame(level);
+      };
+      level();
+    } catch (e) { /* no level meter in this browser; recording still works */ }
     const say = () => recPaint(`Recording ${span((Date.now() - Rec.t0) / 1000)}`);
     say(); Rec.timer = setInterval(say, 1000);
   }
@@ -201,17 +216,18 @@
     Rec.stream.getTracks().forEach(t => t.stop());
     const type = ((Rec.mr.mimeType || (Rec.chunks[0] && Rec.chunks[0].type) || "audio/webm").split(";")[0]) || "audio/webm";
     const blob = new Blob(Rec.chunks, { type });
+    if (Rec.ac) { try { Rec.ac.close(); } catch (e) { /* already closed */ } Rec.ac = null; }
+    if (blob.size < 1000) { Rec.state = "idle"; recPaint("Nothing was recorded. Press the microphone, speak for a second or two, then press it again."); if (S.view === "home") renderHome(); return; }
     Rec.state = "sending"; recPaint("Transcribing");
     try {
       const j = await api("/api/transcribe" + (MOCK_SPEECH ? "?mock=1" : ""), { method: "POST", headers: { "Content-Type": type }, body: blob });
       const text = String(obj(j).text || "").trim();
-      if (!text) throw new Error("no words were heard");
+      if (!text) { Rec.state = "idle"; recPaint("No words were heard. Try again a little closer to the microphone."); return; }
       const f = $(Rec.field);
       f.value = (f.value.trim() ? f.value.trim() + " " : "") + text;
-      if (f.id === "say-field") grow(f);
-      f.focus(); f.dispatchEvent(new Event("input"));
+      grow(f); f.focus(); f.dispatchEvent(new Event("input"));
       Rec.state = "idle"; recPaint(MOCK_SPEECH ? "Mock transcript" : "");
-    } catch (e) { Rec.state = "idle"; recPaint(`Could not transcribe: ${e.message}. Type instead, or try again.`); }
+    } catch (e) { Rec.state = "idle"; recPaint(/no audio/.test(e.message) ? "Nothing was recorded. Try again and speak for a second or two." : `Could not turn that into text (${e.message}). Try again, or type instead.`); }
   }
 
   /* ---------------------------------------------------------------- small pieces of HTML */
@@ -265,7 +281,10 @@
   const ANG = {};
   CREW.forEach((c, i) => { ANG[c.id] = i < 10 ? -90 + 23 * i : 159 + 23 * (i - 10); });
   const R_RING = 430, R_IN = 388, R_WIRE = 332;
-  const pt = (id, r) => { const a = ANG[id] * Math.PI / 180; return [500 + r * Math.cos(a), 500 + r * Math.sin(a)]; };
+  // Not a perfect circle: each agent has its own distance, angle offset and size, fixed per agent.
+  const JIT = { pip: [14, -3, 1.1], radar: [-30, 4, 0.92], tally: [30, -2, 1], quill: [-14, 3, 1.14], hue: [34, -4, 0.94], slate: [-32, 2, 1.06], mimic: [20, 5, 0.9],
+                lens: [-20, -3, 1.1], echo: [32, 2, 0.96], splice: [-26, -5, 1.04], jev: [8, 4, 1.14], iris: [-34, -2, 0.98], stranger: [26, 3, 0.9], facts: [-12, -4, 1.02] };
+  const pt = (id, r, loose) => { const j = JIT[id], a = (ANG[id] + (loose ? j[1] * 0.3 : 0)) * Math.PI / 180, rr = r + (loose ? j[0] : 0); return [500 + rr * Math.cos(a), 500 + rr * Math.sin(a)]; };
   const xy = p => p[0].toFixed(1) + " " + p[1].toFixed(1);
   function arcPath(a, b, r) { // from one agent to another along a circle, the short way round
     const d = (((ANG[b] - ANG[a]) % 360) + 540) % 360 - 180;
@@ -287,36 +306,56 @@
   }
   function buildRing(el) {
     el.insertAdjacentHTML("afterbegin", `<svg class="ring-svg" viewBox="0 0 1000 1000" aria-hidden="true"></svg>` + CREW.map(c =>
-      `<button type="button" class="rf" data-agent="${c.id}" title="${esc(c.name === c.title ? c.name : `${c.name}, ${c.title}`)}: ${esc(c.does)}">${av(c.id)}<span class="rf-name">${esc(c.name)}</span><span class="rf-badge"></span></button>`).join(""));
+      `<button type="button" class="rf" data-agent="${c.id}" title="${esc(c.name)}: ${esc(c.does)}">${av(c.id)}<span class="rf-name">${esc(c.name)}</span><span class="rf-badge"></span><span class="rf-bub"></span></button>`).join(""));
+    // a slow drift of a few pixels, each on its own path and period
+    el.querySelectorAll(".rf").forEach((b, i) => {
+      const v = n => ((i * n) % 9) - 4;
+      b.style.setProperty("--ax", v(5) + "px"); b.style.setProperty("--ay", v(7) + "px");
+      b.style.setProperty("--bx", -v(11) + "px"); b.style.setProperty("--by", -v(4) + "px");
+      b.style.setProperty("--dp", 7 + (i * 3) % 6 + "s"); b.style.setProperty("--dd", -(i * 1.7) + "s");
+      b.style.width = (9.4 * JIT[b.dataset.agent][2]).toFixed(2) + "%";
+      b.classList.toggle("is-left", Math.cos(ANG[b.dataset.agent] * Math.PI / 180) < -0.05);
+    });
   }
   // F: per agent { state, flash, badge, look:[dx,dy] }. fx: { hand:[from,to], wire:[from,to] }.
   function paintRing(el, F, fx) {
-    let svg = `<circle class="ring-base" cx="500" cy="500" r="${R_RING}"/>`;
+    let svg = "";
     if (fx.hand) svg += `<path class="ring-hand" pathLength="100" d="${arcPath(fx.hand[0], fx.hand[1], R_RING)}"/>`;
     if (fx.wire) svg += `<path class="ring-wire" pathLength="100" d="${wirePath(fx.wire[0], fx.wire[1])}"/><circle class="ring-end" r="7" cx="${pt(fx.wire[1], R_IN - 26)[0].toFixed(1)}" cy="${pt(fx.wire[1], R_IN - 26)[1].toFixed(1)}"/>`;
     setHTML(el.querySelector(".ring-svg"), svg);
     el.querySelectorAll(".rf").forEach(b => {
-      const id = b.dataset.agent, f = F[id] || {}, p = pt(id, f.state === "working" ? R_IN : R_RING);
-      b.className = `rf is-${f.state || "idle"}${f.flash ? " flash-" + f.flash : ""}${S.sel === id ? " is-sel" : ""}`;
+      const id = b.dataset.agent, f = F[id] || {}, p = pt(id, (f.state === "working" ? R_IN : R_RING) - (f.lean ? 18 : 0), true);
+      b.className = `rf is-${f.state || "idle"}${f.flash ? " flash-" + f.flash : ""}${S.sel === id ? " is-sel" : ""}${b.classList.contains("is-left") ? " is-left" : ""}${b.classList.contains("has-bub") ? " has-bub" : ""}`;
       b.style.left = p[0] / 10 + "%"; b.style.top = p[1] / 10 + "%";
       const face = b.querySelector(".av");
-      face.className = `av c-${id}${BY_ID[id].group === "check" ? " sq" : ""} is-${f.state || "idle"}${f.look ? " is-speaking" : ""}`;
-      face.style.setProperty("--lx", f.look ? f.look[0].toFixed(1) + "px" : "0px");
-      face.style.setProperty("--ly", f.look ? f.look[1].toFixed(1) + "px" : "0px");
+      face.className = `av c-${id}${BY_ID[id].group === "check" ? " sq" : ""} is-${f.state || "idle"} is-speaking`;
+      b.dataset.look = f.look ? "1" : ""; // a look that comes from the trace or the brief box wins over the pointer
+      if (f.look) { face.style.setProperty("--lx", f.look[0].toFixed(1) + "px"); face.style.setProperty("--ly", f.look[1].toFixed(1) + "px"); }
       const badge = b.querySelector(".rf-badge");
       if (badge.textContent !== (f.badge || "")) badge.textContent = f.badge || "";
     });
   }
+  // Eyes follow the pointer unless the agent has something real to look at.
+  let ptr = null, aimAt = 0;
+  function aimAll() {
+    if (!ptr) return;
+    $(S.view === "home" ? "ring-home" : "ring-run").querySelectorAll(".rf").forEach(b => {
+      if (b.dataset.look) return;
+      const r = b.getBoundingClientRect(), dx = ptr[0] - (r.left + r.width / 2), dy = ptr[1] - (r.top + r.height / 2), d = Math.hypot(dx, dy) || 1, k = Math.min(1, d / 140) * 3.2;
+      const face = b.querySelector(".av");
+      face.style.setProperty("--lx", (dx / d * k).toFixed(1) + "px"); face.style.setProperty("--ly", (dy / d * k).toFixed(1) + "px");
+    });
+  }
+  addEventListener("pointermove", e => { ptr = [e.clientX, e.clientY]; const now = performance.now(); if (now - aimAt > 40) { aimAt = now; aimAll(); } });
   const toward = (a, b) => { const p = pt(a, R_RING), q = pt(b, R_RING), d = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1; return [(q[0] - p[0]) / d * 3.4, (q[1] - p[1]) / d * 3.4]; };
 
   function renderHome() {
-    const typed = $("brief-field").value.trim(), sp = typed ? splitBrief(typed) : null;
-    $("start-btn").title = sp && sp.url ? `Send. Website: ${sp.url}` : "Send";
     $("start-btn").disabled = DEMO;
     // Idle: only the blink. While you write or record the brief, the crew looks at it.
     const F = {}, listening = document.activeElement === $("brief-field") || Rec.state === "recording";
-    if (listening) for (const c of CREW) { const p = pt(c.id, R_RING), d = Math.hypot(500 - p[0], 500 - p[1]); F[c.id] = { look: [(500 - p[0]) / d * 3.4, (500 - p[1]) / d * 3.4] }; }
+    if (listening) for (const c of CREW) { const p = pt(c.id, R_RING, true), d = Math.hypot(500 - p[0], 500 - p[1]); F[c.id] = { lean: true, look: [(500 - p[0]) / d * 3.4, (500 - p[1]) / d * 3.4] }; }
     paintRing($("ring-home"), F, {});
+    aimAll();
   }
 
   /* ---------------------------------------------------------------- roster */
@@ -368,6 +407,43 @@
     }
     return { F, fx, say };
   }
+  // Speech bubbles: an agent's latest action, in its own words where the trace has a message and as the
+  // plain step description otherwise. Each pops in when it changes and fades after a few seconds; three at most.
+  const BUB_MS = 6500, bubs = {};
+  function bubbleFeed(V) {
+    const t = V.t, out = {}, live = !t.finished_at && V.state.key !== "blocked";
+    if (!live) return out;
+    for (const r of arr(t.running)) { const a = Crew.agentOfStep(r.name, r.model); if (a) out[a] = { key: "run:" + r.name, text: Crew.describe(r.name, r) }; }
+    const last = t.steps[t.steps.length - 1];
+    if (last) {
+      const a = Crew.agentOfStep(last.name, last.model);
+      if (a && !out[a]) {
+        let text = Crew.describe(last.name, last);
+        if (last.error) text = "Failed: " + last.error;
+        else if (a === "jev") {
+          const d = Trace.decisionOf(t, last), f = d.rows.find(r => r.kind === "yesno" && !r.pass), p = decisive(d.rows);
+          text = d.tone === "fail" ? "Failed: " + (f ? f.q : d.verdict) : d.tone === "pass" ? "Passed" + (p ? " · " + p : "") : d.verdict.replace(/^./, c => c.toUpperCase());
+        } else { const r = resultOf(last); if (r) text = r; }
+        out[a] = { key: "step:" + last.id, text };
+      }
+    }
+    const msgs = arr(t.conversation), an = Trace.anchors(t), m = msgs[msgs.length - 1], a = m && Crew.agentOfName(m.from);
+    if (a && an[an.length - 1] >= t.steps.length - 2 && (!out[a] || !/^run:/.test(out[a].key))) out[a] = { key: "msg:" + (msgs.length - 1), text: String(m.message || "") };
+    return out;
+  }
+  function paintBubbles(feed) {
+    const now = Date.now();
+    if (feed) for (const [id, b] of Object.entries(feed)) if (!bubs[id] || bubs[id].key !== b.key || bubs[id].run !== S.slug) bubs[id] = { key: b.key, text: clip(b.text, 70), at: now, run: S.slug };
+    const show = Object.entries(bubs).filter(([, b]) => b.run === S.slug && now - b.at < BUB_MS).sort((x, y) => y[1].at - x[1].at).slice(0, 3).map(x => x[0]);
+    $("ring-run").querySelectorAll(".rf").forEach(b => {
+      const id = b.dataset.agent, on = show.includes(id), el = b.querySelector(".rf-bub");
+      if (on && el.textContent !== bubs[id].text) el.textContent = bubs[id].text;
+      b.classList.toggle("has-bub", on);
+      // a bubble opens away from the centre; with no room at the edge of the window it opens the other way
+      const r = b.getBoundingClientRect();
+      b.classList.toggle("bub-flip", (b.classList.contains("is-left") ? r.left : innerWidth - r.right) < 232);
+    });
+  }
   function filmOptions(V) {
     const t = V.t, cuts = V.cuts, opts = [];
     if (t.output_video) opts.push({ key: "final", label: `Final${t.chosen_version ? ` (${t.chosen_version})` : ""}`, file: t.output_video, cut: cuts.find(c => c.chosen) || null });
@@ -384,8 +460,9 @@
       setHTML(under, S.pending ? `<div class="loop-say"><code>${esc(S.pending.command)}</code></div>${S.log ? `<pre class="log">${esc(S.log)}</pre>` : ""}` : "");
       return;
     }
-    const { F, fx, say } = loopState(V), { opts, pick } = filmOptions(V), t = V.t;
+    const { F, fx } = loopState(V), { opts, pick } = filmOptions(V), t = V.t;
     paintRing(ring, F, fx);
+    paintBubbles(bubbleFeed(V));
     // centre: the brief, then the film as soon as a cut exists
     if (pick) {
       const url = fileURL(pick.file);
@@ -399,18 +476,48 @@
     }
     // under the ring: the newest message, then the film's real file
     let h = "";
-    if (say) h += `<div class="loop-say" title="${esc(say.text)}">${av(say.a)}<span class="loop-to" aria-hidden="true">→</span>${say.b ? av(say.b) : `<span class="dim">${esc(say.to)}</span>`}<span class="loop-words">${esc(clip(say.text, 150))}</span></div>`;
-    else if (V.state.key === "blocked") h += `<div class="loop-say bad">Stopped. ${esc(V.state.why)}</div>${S.log ? `<pre class="log">${esc(S.log)}</pre>` : ""}`;
+    if (V.state.key === "blocked") h += `<div class="loop-say bad">Stopped. ${esc(V.state.why)}</div>${S.log ? `<pre class="log">${esc(S.log)}</pre>` : ""}`;
     if (pick) {
       const url = fileURL(pick.file), c = pick.cut, bits = [];
-      if (c && c.judged && c.score != null) bits.push(`<span title="Iris's score out of 5${c.below.length ? `. Below the floor on ${esc(c.below.map(dimName).join(", "))}` : ""}">${av("iris")}${chip(c.below.length || c.failed.length ? "fail" : "pass", `${c.score} / 5`)}</span>`);
+      if (c && c.judged && c.score != null) bits.push(`<span title="The critic's score out of 5${c.below.length ? `. Below the floor on ${esc(c.below.map(dimName).join(", "))}` : ""}">${av("iris")}${chip(c.below.length || c.failed.length ? "fail" : "pass", `${c.score} / 5`)}</span>`);
       const sec = c && c.cold && c.cold.second_i_understood_the_product;
-      if (typeof sec === "number") bits.push(`<span title="The second at which The Stranger understood what is being sold. The limit is second 5.">${av("stranger")}${chip(sec <= 5 ? "pass" : "fail", `got it at ${sec}s`)}</span>`);
-      h += `<div class="film-row">${opts.length > 1 ? `<div class="seg">${opts.map(o => `<button type="button" data-cut="${esc(o.key)}" aria-pressed="${o === pick}">${esc(o.label)}</button>`).join("")}</div>` : ""}
+      if (typeof sec === "number") bits.push(`<span title="The second at which the cold viewer understood what is being sold. The limit is second 5.">${av("stranger")}${chip(sec <= 5 ? "pass" : "fail", `got it at ${sec}s`)}</span>`);
+      h += versionsHTML(V) + `<div class="film-row">${opts.length > 1 ? `<div class="seg">${opts.map(o => `<button type="button" data-cut="${esc(o.key)}" aria-pressed="${o === pick}">${esc(o.label)}</button>`).join("")}</div>` : ""}
         <code title="${esc(pick.file)}">${esc(baseName(pick.file))}</code>${bits.join("")}
         <a class="btn btn-go" href="${esc(url)}" target="_blank" rel="noopener">Open</a><a class="btn btn-quiet" href="${esc(url)}" download="${esc(S.slug + "-" + baseName(pick.file))}">Download</a></div>`;
     }
     setHTML(under, h);
+    const vb = $("vbar"), done = V.state.key === "complete" && !S.replay && !DEMO;
+    vb.hidden = !done;
+    if (done) setHTML(vb, `<span>Make another version for</span>${GOALS.map(g => `<button type="button" class="pill" data-goal="${g[0]}">${g[1]}</button>`).join("")}<span class="vbar-status" id="vbar-status"></span>`);
+  }
+  // Versions of one brief, each built to earn a different response. The list comes from /api/versions;
+  // if the server has no such endpoint the switcher is simply not shown.
+  const GOALS = [["shares", "Shares"], ["clicks", "Clicks"], ["likes", "Likes"], ["watch_to_end", "Watch to end"]];
+  const baseSlug = slug => String(slug || "").split("--")[0];
+  async function loadVersions() {
+    if (DEMO || !S.slug) { S.versions = null; return; }
+    const forSlug = S.slug;
+    try { const list = await api("/api/versions?slug=" + encodeURIComponent(forSlug)); if (S.slug === forSlug) S.versions = Array.isArray(list) ? list : null; }
+    catch (e) { if (S.slug === forSlug) S.versions = null; }
+  }
+  function versionsHTML(V) {
+    const list = arr(S.versions), aimed = obj(V.t.aimed_at), me = list.find(v => v.slug === S.slug);
+    const label = aimed.label || (me && me.goal_label) || "";
+    const pred = Object.entries(obj(me && me.predicted)).filter(x => x[1]).map(([k, v]) => `${k.replace(/_/g, " ")} ${typeof v === "object" ? obj(v).level || "" : v}`).join(", ");
+    let h = "";
+    if (list.length > 1) h += `<div class="seg">${list.map((v, i) => `<button type="button" data-run="${esc(v.slug)}" aria-pressed="${v.slug === S.slug}" title="${esc(v.state === "running" ? "Being made now" : v.score != null ? `Score ${v.score}` : "")}">${i + 1} · ${esc(v.goal_label || v.goal || "First")}${v.state === "running" ? " …" : ""}</button>`).join("")}</div>`;
+    if (label || pred) h += `<p class="built"${aimed.why ? ` title="${esc(aimed.why)}"` : ""}>${label ? `Built for ${esc(String(label).toLowerCase())}.` : ""}${pred ? ` Predicted: ${esc(pred)}` : ""}</p>`;
+    return h;
+  }
+  async function makeVersion(goal) {
+    const status = $("vbar-status");
+    if (status) status.textContent = "Starting";
+    try {
+      const j = await api("/api/run", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ brief: baseSlug(S.slug), mode: MODE, goal }) });
+      S.pending = { slug: j.slug, old: S.live[j.slug] || null, at: Date.now(), command: j.command, mode: MODE, typed: "" };
+      openRun(j.slug, true);
+    } catch (e) { if (status) status.textContent = `Could not start: ${e.message}`; }
   }
   const dimName = k => { const d = S.fw && arr(S.fw.dimensions).find(x => x.key === k); return d ? d.name : String(k).replace(/_/g, " "); };
 
@@ -643,13 +750,14 @@
     return { t, state, mode: Trace.runMode(S.trace, remembered), agents, sums: Trace.summaries(t), threads: Trace.threads(t), decisions: Trace.decisions(t), cuts: Trace.cuts(t) };
   }
   function tickClocks() {
+    if (S.view === "studio") paintBubbles(null); // lets old bubbles fade
     document.querySelectorAll("[data-since]").forEach(el => { const t0 = Date.parse(el.dataset.since); if (isFinite(t0)) el.textContent = span((Date.now() - t0) / 1000); });
   }
   function render() {
     document.body.dataset.view = S.view;
     $("home").hidden = S.view !== "home"; $("studio").hidden = S.view !== "studio";
     renderNotice();
-    if (S.view === "home") { renderBar(null); renderHome(); return; }
+    if (S.view === "home") { $("steps-btn").hidden = true; document.body.classList.remove("has-panel", "is-replay"); renderBar(null); renderHome(); return; }
     let V = null;
     if (S.trace && !S.pending) {
       try { V = derive(S.replay ? Trace.sliceAt(S.trace, S.replay.k) : S.trace); }
@@ -657,6 +765,11 @@
     }
     document.body.classList.toggle("has-drawer", !!S.sel && !!V);
     document.body.classList.toggle("is-replay", !!S.replay);
+    document.body.classList.toggle("has-panel", S.panel && S.view === "studio");
+    document.body.dataset.tab = S.tab;
+    const sb = $("steps-btn");
+    sb.hidden = !V; sb.setAttribute("aria-pressed", String(S.panel));
+    if (V) sb.textContent = S.panel ? "Close steps" : `All steps ${V.t.steps.length + arr(V.t.conversation).length}`;
     renderBar(V); renderReplay(); renderLoop(V); renderTabs(V); renderDrawer(V);
     const say = $("say-field");
     say.disabled = DEMO; $("say-btn").disabled = DEMO;
@@ -667,7 +780,7 @@
   // Links for the presenter: &agent=quill opens an agent, &tab=notebook picks a tab, &replay=play starts the
   // replay, &replay=40 opens it paused at step 40 and &open=d-step-27 opens that check.
   function deepLink(d) {
-    if (d.tab && /^(log|lint|notebook)$/.test(d.tab)) S.tab = d.tab;
+    if (d.tab && /^(log|lint|notebook)$/.test(d.tab)) { S.tab = d.tab; S.panel = true; }
     if (d.open) d.open.split(",").forEach(k => S.open.add(k));
     if (d.agent && BY_ID[d.agent]) S.sel = d.agent;
     if (d.replay != null && S.trace) {
@@ -689,6 +802,7 @@
     Object.assign(S, { view: "studio", slug, path: null, text: "", trace: null, stale: null, missing: false, replay: null, sel: null, cutPick: null, log: "", jump: true, planShown: false });
     S.open.clear();
     if (S.pending && S.pending.slug !== slug) S.pending = null;
+    S.versions = null; S.ticks = 0;
     setURL(slug, push);
     render(); tick();
   }
@@ -726,7 +840,9 @@
     if ((b = hit("[data-more]"))) { const k = b.dataset.more; S.open.has(k) ? S.open.delete(k) : S.open.add(k); render(); return; }
     if ((b = hit("[data-retry]"))) { S.bad.delete(b.dataset.retry); render(); return; }
     if ((b = hit("[data-cut]"))) { S.cutPick = b.dataset.cut; render(); return; }
-    if ((b = hit("[data-tab]"))) { S.tab = b.dataset.tab; S.jump = S.tab === "log"; render(); if (S.tab !== "log") $("tabpane").scrollTop = 0; return; }
+    if (hit("#steps-btn")) { S.panel = !S.panel; S.jump = true; render(); return; }
+    if ((b = hit("[data-goal]"))) { makeVersion(b.dataset.goal); return; }
+    if ((b = hit("[data-tab]"))) { S.tab = b.dataset.tab; S.panel = true; S.jump = S.tab === "log"; render(); if (S.tab !== "log") $("tabpane").scrollTop = 0; return; }
     if ((b = hit("[data-agent]"))) {
       if (!b.dataset.agent) return;
       S.sel = S.sel === b.dataset.agent && !b.dataset.step ? null : b.dataset.agent;
@@ -757,9 +873,16 @@
     e.preventDefault();
     const typed = $("brief-field").value.trim();
     if (!typed) { $("brief-field").focus(); return; }
-    start({ ...splitBrief(typed), mode: MODE }, typed);
+    start({ text: $("brief-field").value.trim(), mode: MODE }, typed);
   });
-  $("brief-field").addEventListener("input", () => { if (S.view === "home") renderHome(); });
+  $("brief-field").addEventListener("input", e => { grow(e.target); if (S.view === "home") renderHome(); });
+  $("brief-field").addEventListener("paste", e => { const ring = $("ring-home"); ring.classList.remove("nod"); void ring.offsetWidth; ring.classList.add("nod"); setTimeout(() => { grow(e.target); ring.classList.remove("nod"); }, 700); });
+  // hovering or tapping an agent on the landing view says, in one line, what it does
+  const HOME_LINE = $("home-line").textContent;
+  const tell = id => { $("home-line").textContent = id ? `${BY_ID[id].name}. ${BY_ID[id].does}` : HOME_LINE; };
+  $("ring-home").addEventListener("pointerover", e => { const b = e.target.closest(".rf"); if (b) tell(b.dataset.agent); });
+  $("ring-home").addEventListener("pointerout", e => { if (e.target.closest(".rf")) tell(null); });
+  $("ring-home").addEventListener("click", e => { const b = e.target.closest(".rf"); if (b) tell(b.dataset.agent); });
   $("brief-field").addEventListener("focus", () => renderHome());
   $("brief-field").addEventListener("blur", () => renderHome());
   $("brief-field").addEventListener("keydown", e => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); $("composer").requestSubmit(); } });

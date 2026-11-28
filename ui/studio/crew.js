@@ -4,21 +4,22 @@
 (function (root) {
   "use strict";
 
-  // 10 who make the film, in order, then 4 checkers. Roles are the team's own words (docs/frontend-prompt.md).
+  // 10 who make the film, in order, then 4 checkers. On screen each is named by its job; the ids are the
+  // pipeline's own names (Pip, Radar, ... Jev, Iris), which is how the trace's conversation refers to them.
   const CREW = [
-    { id: "pip", name: "Pip", title: "Researcher", group: "crew", does: "Reads the brief and the website, then rebuilds the brief with evidence." },
-    { id: "radar", name: "Radar", title: "Viral scout", group: "crew", does: "Studies real short videos and learns what gets attention and what does not." },
-    { id: "tally", name: "Tally", title: "Checklist", group: "crew", does: "Lists what the film must do and must avoid." },
-    { id: "quill", name: "Quill", title: "Writer", group: "crew", does: "Writes three story options, then rewrites the selected story using feedback." },
-    { id: "hue", name: "Hue", title: "Art director", group: "crew", does: "Defines the look, location, colours and cast." },
-    { id: "slate", name: "Slate", title: "Director", group: "crew", does: "Creates the shot list and the words." },
-    { id: "mimic", name: "Mimic", title: "Casting", group: "crew", does: "Makes reference images for the product and one person." },
-    { id: "lens", name: "Lens", title: "Camera", group: "crew", does: "Generates the video." },
-    { id: "echo", name: "Echo", title: "Sound", group: "crew", does: "Creates narration and music." },
-    { id: "splice", name: "Splice", title: "Editor", group: "crew", does: "Adds captions and the end card, then creates the final mix." },
-    { id: "jev", name: "Jev", title: "The gate", group: "check", does: "A decision model. It answers yes or no and sorts items, each with a probability, in about a second. Every pass or fail gate is Jev's." },
-    { id: "iris", name: "Iris", title: "The critic", group: "check", does: "Explains and scores the work, including the finished video." },
-    { id: "stranger", name: "The Stranger", title: "Cold viewer", group: "check", does: "Watches without context, like someone scrolling. If they cannot tell what is being sold by second 5, the film fails." },
+    { id: "pip", name: "Researcher", title: "Researcher", group: "crew", does: "Reads the brief and the website, then rebuilds the brief with evidence." },
+    { id: "radar", name: "Trend scout", title: "Trend scout", group: "crew", does: "Studies real short videos and learns what gets attention and what does not." },
+    { id: "tally", name: "Checklist", title: "Checklist", group: "crew", does: "Lists what the film must do and must avoid." },
+    { id: "quill", name: "Writer", title: "Writer", group: "crew", does: "Writes three story options, then rewrites the selected story using feedback." },
+    { id: "hue", name: "Art director", title: "Art director", group: "crew", does: "Defines the look, location, colours and cast." },
+    { id: "slate", name: "Director", title: "Director", group: "crew", does: "Creates the shot list and the words." },
+    { id: "mimic", name: "Casting", title: "Casting", group: "crew", does: "Makes reference images for the product and one person." },
+    { id: "lens", name: "Camera", title: "Camera", group: "crew", does: "Generates the video." },
+    { id: "echo", name: "Sound", title: "Sound", group: "crew", does: "Creates narration and music." },
+    { id: "splice", name: "Editor", title: "Editor", group: "crew", does: "Adds the end frame and creates the final sound mix." },
+    { id: "jev", name: "Decision gate", title: "Decision gate", group: "check", does: "A decision model. It answers yes or no and sorts items, each with a probability, in about a second. Every pass or fail gate is its call. The model is Jev." },
+    { id: "iris", name: "Critic", title: "Critic", group: "check", does: "Explains and scores the work, including the finished video." },
+    { id: "stranger", name: "Cold viewer", title: "Cold viewer", group: "check", does: "Watches without context, like someone scrolling. If they cannot tell what is being sold by second 5, the film fails." },
     { id: "facts", name: "Fact-checker", title: "Fact-checker", group: "check", does: "Checks every word that appears on screen or is spoken." },
   ];
   const BY_ID = Object.fromEntries(CREW.map(c => [c.id, c]));

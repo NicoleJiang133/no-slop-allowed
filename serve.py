@@ -54,6 +54,11 @@ def versions(slug: str) -> list:
         if not trace:
             continue
         aim = trace.get("aimed_at") or {}
+        if not aim:  # films made before versions existed: read the aim off the brief's own goal
+            kind = (((trace.get("checklist") or {}).get("strategy") or {}).get("behavioural_goal") or {}).get("type")
+            aim = {"response": "remember_brand", "label": "Remember the brand"} if kind in (None, "awareness", "other") \
+                else {"response": "clicks", "label": "Click or buy"}
+            aim["why"] = "read from the brief's goal"
         last = (trace.get("versions") or [{}])[-1]
         video = ROOT / "outputs" / name / "final.mp4"
         done = bool(trace.get("finished_at"))
