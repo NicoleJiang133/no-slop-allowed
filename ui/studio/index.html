@@ -81,5 +81,10 @@
 <script src="crew.js"></script>
 <script src="trace.js"></script>
 <script src="app.js"></script>
+<script>
+// A click anywhere in the round brief box puts the cursor in it.
+(() => { const c = document.getElementById("composer"), f = document.getElementById("brief-field");
+  if (c && f) c.addEventListener("click", e => { if (!e.target.closest("button")) f.focus(); }); })();
+</script>
 </body>
 </html>

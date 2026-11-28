@@ -505,3 +505,20 @@ body.is-rec .centre.is-compose { border-color: var(--live); }
 .vbar .pill:hover { background: var(--raise-2); }
 .vbar-status:empty { display: none; }
 .under .seg button { min-height: 30px; }
+
+/* ---------------------------------------------------------------- the brief box is a circle; orange is the colour of attention */
+.home .centre.is-compose { width: 46%; aspect-ratio: 1; height: auto; min-height: 0; max-height: none; border-radius: 50%; padding: 6% 6.5% 4.5%; gap: 8px; justify-content: center; overflow: hidden; }
+.home .centre.is-compose textarea { text-align: center; max-height: 64%; overflow-y: auto; scrollbar-width: none; font-size: 0.93rem; line-height: 1.36; }
+.home .centre.is-compose textarea:placeholder-shown { font-size: 1.05rem; }
+.home .centre.is-compose textarea::placeholder { color: var(--dim); }
+.home .centre.is-compose .composer-row { justify-content: center; }
+.home .centre.is-compose .composer-status { text-align: center; }
+.home .centre.is-compose:focus-within { border-color: var(--live); box-shadow: 0 0 0 6px rgba(249, 115, 22, 0.10), 0 0 70px rgba(249, 115, 22, 0.14); }
+.home .centre.is-compose:focus-within .go { background: var(--live); color: #14110f; }
+/* an agent you point at or tap lights up */
+.rf { cursor: pointer; }
+.rf .av { transition: rotate 0.5s ease-out, translate 0.5s ease-out, transform 0.2s, box-shadow 0.25s; }
+.rf:hover .av, .rf:focus-visible .av, .rf:active .av, .rf.is-sel .av { box-shadow: 0 0 0 3px var(--live), 0 0 26px rgba(249, 115, 22, 0.5); transform: scale(1.1); }
+.rf:hover .rf-name, .rf:focus-visible .rf-name, .rf:active .rf-name, .rf.is-sel .rf-name { color: var(--live); }
+.rf.is-working .av { box-shadow: 0 0 0 3px var(--live), 0 0 30px rgba(249, 115, 22, 0.45); }
+.rf.is-working .rf-name { color: var(--live); }
