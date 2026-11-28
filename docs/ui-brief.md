@@ -41,14 +41,16 @@ Every line a character "says" must come from that step's real output in the trac
 
 ### The judges
 
-There are many judge calls in the pipeline. In the UI they are two characters, which matches reality: one judge model reads text, and the same model looks at images and video.
+Two characters, and they are two different kinds of model.
 
 | Judge | What it really is | Step names | Visits |
 |---|---|---|---|
-| Jev | Every text review by the judge model | `brief_verify` (strikes unsupported claims), `checklist_gaps`, `judge_story_A_r1` (and `_r2` after a fix), `tiebreak_1`, `tiebreak_2`, `shot_list_review` | Pip, Tally, Quill, Slate |
-| Iris | Every image and video review | `product_photo` (picks and describes the real product photo), `character_sheets_review`, `judge_video_v1`, `judge_frames_v1` | Mimic, Splice |
+| Jev | TypeSafe's Jev decision model on fal (`openrouter/router/decisions`). It answers typed questions (yes/no, pick one) with a probability, in about a second. Every gate is Jev's: is this claim supported, how should this requirement be tagged, does this story meet each must, which of two tied stories wins, does the shot list cover each must, is each line accurate | `brief_verify`, `checklist_tag`, `gate_story_A_r1` (and `_r2`), `tiebreak_1`, `tiebreak_2`, `gate_shot_list`, `gate_facts` | Pip, Tally, Quill, Slate |
+| Iris | The LLM judge (Gemini). It reasons in words, scores against the framework and watches images and video | `product_photo`, `checklist_gaps`, `judge_story_A_r1`, `shot_list_review`, `character_sheets_review`, `cold_viewer_v1`, `judge_video_v1`, `judge_frames_v1` | Pip, Tally, Quill, Slate, Mimic, Splice |
 
-Writers use one model family and judges another, on purpose. The model used is in each step's `model` field.
+Each Jev step's `outputs` holds the answer and its probability for every question (`noul` is the probability of yes). Showing those probabilities is a nice detail: the gate is not a mood, it is a number.
+
+Other things in the trace worth showing: `conversation` (every message one agent sent another: `from`, `to`, `about`, `message`), `prompt_lint` (the prompt checker's warnings), and `versions[].cold_viewer` (what a stranger with no context made of the film).
 
 ### The notebook
 

@@ -31,7 +31,7 @@ Output lands in `outputs/<brief>/final.mp4` and `outputs/<brief>/traces.json`.
 
 ## The stages
 
-Each is a logged step in the trace. Writers use `anthropic/claude-opus-5.5`; judges use `google/gemini-3.1-pro-preview`. Both go through fal's `openrouter/router`, which requires `reasoning: true`.
+Each is a logged step in the trace. Three kinds of model, all on fal: writers use `anthropic/claude-opus-5.5`; the reasoning and watching judge uses `google/gemini-3.1-pro-preview` (both through `openrouter/router`, which requires `reasoning: true`); and every gate, meaning every true/false and every tag, is decided by TypeSafe's Jev decision model through `openrouter/router/decisions` (`decide()` in the code), which returns a typed answer with a probability in about a second. If a Jev call fails, the LLM's own check is used.
 
 1. **Research** (`research`, `web_research`): scrape the brief's URL and its most informative pages for text and candidate product images, and run a web search for independent information.
    **Brief enrichment** (`enrich_brief`): the writer rebuilds the thin brief with a source and quote for every claim, including who the customer is. The judge audits it against the material, strikes unsupported claims, and caps the customer confidence. If the site turns out to be a different company, only the client's own words are kept. Low confidence makes later agents build on the product, not on an invented persona.

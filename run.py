@@ -46,6 +46,10 @@ import fal_client  # noqa: E402  (reads FAL_KEY from the environment)
 WRITER = os.getenv("LLM_MODEL", "anthropic/claude-opus-5.5")
 JUDGE = os.getenv("JUDGE_MODEL", "google/gemini-3.1-pro-preview")  # a different model family judges
 FAST = os.getenv("FAST_JUDGE_MODEL", "google/gemini-3.8-flash")    # same family, for mechanical audits
+# Gates are decided by Jev, a decision model: it returns a typed answer (yes/no, one of a set, a score)
+# with a probability, in about a second. LLMs write, reason and watch; Jev sorts and rules true or false.
+DECIDE_EP = "openrouter/router/decisions"
+GATE = os.getenv("GATE_MODEL", "typesafe/jev-1.13")
 TEXT_EP, VISION_EP, VIDEO_EP = "openrouter/router", "openrouter/router/vision", "openrouter/router/video"
 IMAGE_EP, EDIT_EP = "fal-ai/nano-banana-pro", "fal-ai/nano-banana-pro/edit"
 TTS_EP, MUSIC_EP = "fal-ai/elevenlabs/tts/multilingual-v2", "fal-ai/ace-step/prompt-to-audio"
@@ -391,6 +395,31 @@ def ask(trace: Trace, name: str, prompt: str, inputs: dict | None = None, judge:
             except Exception as e:
                 err = e
         raise RuntimeError(f"{name}: no valid JSON from the LLM ({err})")
+
+
+def yes_no(question: str, yes: str | None = None, no: str | None = None) -> dict:
+    q = {"type": "noul", "instructions": question}
+    if yes and no:
+        q["criteria"] = {"true": yes, "false": no}
+    return q
+
+
+def decide(trace: Trace, name: str, state, questions: dict, images: list[str] | None = None) -> dict:
+    """Ask Jev a batch of typed questions about one piece of material. Returns its answers by question id;
+    each carries a probability, which is kept in the trace."""
+    with trace.step(name, model=GATE, inputs={"questions": len(questions)}, prompt=json.dumps(questions)) as s:
+        a = {"model": GATE, "state": state, "questions": questions}
+        if images:
+            a["image_urls"] = images
+        s["outputs"] = fal_call(s, DECIDE_EP, a).get("answers") or {}
+        return s["outputs"]
+
+
+def is_yes(answers: dict, key: str, default: bool = True) -> bool:
+    try:
+        return float(answers[key]["noul"]) >= 0.5
+    except (KeyError, TypeError, ValueError):
+        return default
 
 
 def weighted(criteria: dict, weights: dict) -> float:
@@ -832,24 +861,28 @@ Return JSON:
                                             "web_findings": len(web.get("findings") or [])})
     audit = {}
     try:
-        audit = ask(trace, "brief_verify", f"""Audit this enriched brief against its source material. You are looking for invention.
-
-{material}
-
-ENRICHED BRIEF:
-{json.dumps(draft, indent=1)}
-
-- claims: for each claim id, does the source material really say this? A quote that is not in the
-  material, or that does not support the claim, means supported is false.
-- entity_ok: is the website about the same company and product the brief describes?
-- customer: reading only the supported claims, how far is the customer profile justified? Give a
-  confidence, and if any part goes beyond the evidence, rewrite "who" so it says only what is supported.
-- goal_ok: is the goal backed by the brief's own words or by a call to action on the website?
-
-Return JSON:
-{{"claims": [{{"id": str, "supported": bool, "why": str}}], "entity_ok": bool, "goal_ok": bool,
- "customer_confidence": "high|medium|low", "customer_who_corrected": str or null, "notes": str}}""",
-                    {"claims": len(draft.get("claims") or [])}, judge=True, fast=True)
+        goal, who = draft.get("goal") or {}, (draft.get("customer") or {}).get("who")
+        qs = {c["id"]: yes_no(f"Does the source material actually say this? Claim: {c.get('text')} "
+                              f"Quoted support: \"{c.get('quote')}\" (source: {c.get('source')})",
+                              "The material states it, and the quote appears in the material and supports the claim.",
+                              "The quote is not in the material, or it does not support the claim.")
+              for c in draft.get("claims") or [] if c.get("id")}
+        qs["entity_ok"] = yes_no("Is the website about the same company and product that the brief describes?",
+                                 "Same company and product.", "A different company, or only a similar name.")
+        qs["goal_ok"] = yes_no(f"Is this goal backed by the brief's own words or by a call to action on the website? "
+                               f"Goal: {goal.get('action')}. Evidence offered: {goal.get('evidence')}")
+        qs["customer_confidence"] = {"type": "choice", "instructions":
+                                     f"Going only by what the material says, how well supported is this customer profile? {who}",
+                                     "criteria": {"high": "Several independent sources describe exactly these buyers.",
+                                                  "medium": "Some direct evidence, with gaps.",
+                                                  "low": "Mostly inferred; little direct evidence."}}
+        ans = decide(trace, "brief_verify", material, qs)
+        audit = {"decided_by": GATE,
+                 "claims": [{"id": c["id"], "supported": is_yes(ans, c["id"]),
+                             "probability": (ans.get(c["id"]) or {}).get("noul")}
+                            for c in draft.get("claims") or [] if c.get("id")],
+                 "entity_ok": is_yes(ans, "entity_ok"), "goal_ok": is_yes(ans, "goal_ok"),
+                 "customer_confidence": (ans.get("customer_confidence") or {}).get("choice", "low")}
     except Exception as e:  # unaudited claims are treated as low confidence, not as facts
         audit = {"error": str(e), "customer_confidence": "low"}
 
@@ -950,19 +983,31 @@ Return JSON:
     except Exception as e:  # the first pass still stands on its own
         gaps = {"error": str(e)}
 
-    with trace.step("checklist_merge", inputs={"first_pass": items, "gaps": gaps}) as s:
+    candidates = items + [{"id": f"g{i + 1}", "text": a["text"], "tag": a.get("tag", "must"),
+                           "source": a.get("source", "inferred"), "added_by": "gap_agent"}
+                          for i, a in enumerate(gaps.get("add") or []) if a.get("text")]
+    tags = {}
+    try:  # one model writes the list, a second hunts gaps, and Jev rules on every tag
+        tags = decide(trace, "checklist_tag", {"brief": brief["raw"], "audited_brief": {k: rich.get(k) for k in (
+            "entity", "product", "customer", "goal", "unknowns")}}, {
+            it["id"]: {"type": "choice", "instructions": f"A film is being made from this brief. How should this requirement be tagged? Requirement: {it['text']}",
+                       "criteria": {"must": "The client stated it, or any film for this product needs it to work.",
+                                    "nice_to_have": "It would help, but the film works without it.",
+                                    "must_avoid": "It describes something that must not appear in the film.",
+                                    "irrelevant": "Nothing in the brief or the evidence supports it, or it is creative direction, not a requirement."}}
+            for it in candidates if it["text"]})
+    except Exception:
+        pass
+    with trace.step("checklist_merge", inputs={"first_pass": items, "gaps": gaps, "tags_by": GATE if tags else "writer"}) as s:
         dropped = {d.get("id") for d in gaps.get("drop") or []}
         retag = {r.get("id"): r.get("tag") for r in gaps.get("retag") or []}
         final = []
-        for it in items:
-            tag = retag.get(it["id"], it["tag"])
+        for it in candidates:
+            ruling = tags.get(it["id"]) or {}
+            tag = ruling.get("choice") or retag.get(it["id"], it["tag"])
             if it["id"] in dropped or tag == "irrelevant" or not it["text"]:
                 continue
-            final.append({**it, "tag": tag})
-        for a in gaps.get("add") or []:
-            if a.get("text") and a.get("tag") != "irrelevant":
-                final.append({"text": a["text"], "tag": a.get("tag", "must"),
-                              "source": a.get("source", "inferred"), "added_by": "gap_agent"})
+            final.append({**it, "tag": tag, **({"tag_confidence": ruling.get("confidence")} if ruling else {})})
         final += [{"text": t, "tag": "must", "source": "system_default"} for t in DEFAULT_MUST]
         final += [{"text": t, "tag": "must_avoid", "source": "system_default"} for t in DEFAULT_AVOID]
         for i, it in enumerate(final):
@@ -1131,6 +1176,19 @@ def fact_check(trace: Trace, brief: dict, rich: dict, plan: dict):
     if not words:
         return
     try:
+        ans = decide(trace, "gate_facts", {"brief": brief["raw"], "audited_facts": {k: rich.get(k) for k in ("entity", "product", "claims", "goal")}},
+                     {k: yes_no(f"This line will be seen or heard in the film: \"{v}\". Is it accurate?",
+                                "It names the brand and product correctly and claims nothing the facts do not support. A playful line that claims nothing is accurate.",
+                                "It misnames the brand or product, or states a price, number, award, superlative or benefit the facts do not support.")
+                      for k, v in words.items()})
+        plan["fact_gate"] = {k: (a or {}).get("noul") for k, a in ans.items()}
+        words = {k: v for k, v in words.items() if k in ans and not is_yes(ans, k)}
+        if not words:  # every line passed
+            plan["fact_check"] = []
+            return
+    except Exception:
+        pass  # no ruling: let the LLM check every line
+    try:
         out = ask(trace, "fact_check", f"""You are the fact-checker. Every line below will be seen or heard in a film made for this client.
 
 BRIEF:
@@ -1140,7 +1198,7 @@ AUDITED FACTS: {json.dumps({k: rich.get(k) for k in ('entity', 'product', 'claim
 
 THE WORDS: {json.dumps(words, indent=1)}
 
-Check each line. It fails if it misspells or misnames the brand or product (use the name exactly as
+A decision model has flagged these lines as possibly inaccurate. Check each line. It fails if it misspells or misnames the brand or product (use the name exactly as
 the client writes it), states a price, number, award, superlative or benefit the facts do not support,
 or would mislead. A playful line that claims nothing is fine. For a failure, give the corrected line,
 or an empty string if it should be removed.
@@ -1199,6 +1257,16 @@ Return JSON:
     by_id = {i["id"]: i for i in gates(cl)}
     failed = [by_id[c["id"]] for c in v.get("checklist") or []
               if c.get("pass") is False and c.get("id") in by_id]
+    try:  # the pass or fail on each requirement is Jev's call; the LLM's own checklist is the fallback
+        ans = decide(trace, f"gate_story_{story['id']}_r{rnd}",
+                     {"story": {k: story.get(k) for k in ("one_line", "hook", "beats", "closing_line", "product_on_screen_from_s")}},
+                     {i["id"]: (yes_no(f"Is this true of the story as written? {i['text']}") if i["tag"] == "must"
+                                else yes_no(f"Does the story contain or depend on this? {i['text']}")) for i in gates(cl)})
+        failed = [i for i in gates(cl) if i["id"] in ans and
+                  (is_yes(ans, i["id"]) is False if i["tag"] == "must" else is_yes(ans, i["id"], False) is True)]
+        v["gate"] = {"decided_by": GATE, "probabilities": {k: a.get("noul") for k, a in ans.items()}}
+    except Exception:
+        pass
     return {"verdict": v, "failed": failed, "total": weighted(v.get("criteria") or {}, STORY_WEIGHTS)}
 
 
@@ -1236,16 +1304,13 @@ Return the corrected story as JSON with the same fields.""", {"feedback": feedba
         a, b = ranked[0]["story"], ranked[1]["story"]
 
         def duel(n, first, second):
-            out = ask(trace, f"tiebreak_{n}", f"""Two stories for the same brief scored level. Pick the one that makes the better finished film.
-
-BRIEF:
-{brief['raw']}
-FIRST: {json.dumps(first, indent=1)}
-SECOND: {json.dumps(second, indent=1)}
-
-Return JSON: {{"reasoning": str, "winner": "first" or "second"}}""",
-                      {"first": first["id"], "second": second["id"]}, judge=True, fast=True)
-            return first["id"] if out.get("winner") == "first" else second["id"]
+            keep = ("one_line", "hook", "beats", "closing_line")
+            ans = decide(trace, f"tiebreak_{n}", {"brief": brief["raw"], "first": {k: first.get(k) for k in keep},
+                                                  "second": {k: second.get(k) for k in keep}},
+                         {"winner": {"type": "choice", "instructions": "Two stories for the same brief scored level. Which makes the better finished 15-second film for a stranger scrolling past?",
+                                     "criteria": {"first": "The first story is clearer, shows the product sooner and lands better.",
+                                                  "second": "The second story is clearer, shows the product sooner and lands better."}}})
+            return first["id"] if (ans.get("winner") or {}).get("choice") == "first" else second["id"]
 
         try:  # asked twice with the order swapped, to cancel position bias
             picks = [j.result() for j in (pool.submit(duel, 1, a, b), pool.submit(duel, 2, b, a))]
@@ -1583,8 +1648,22 @@ Return JSON:
     except Exception:
         pass
     by_id = {i["id"]: i["text"] for i in gates(cl)}
-    issues += [f"Not covered: {by_id[c['id']]}" for c in review.get("must_coverage") or []
-               if c.get("covered") is False and c.get("id") in by_id]
+    try:
+        ans = decide(trace, "gate_shot_list",
+                     {"shots": plan.get("shots"), "hook_text": plan.get("hook_text"), "narration": plan.get("narration"),
+                      "end_card": plan.get("end_card")},
+                     {i["id"]: (yes_no(f"Do the shots, narration and end card together achieve this? {i['text']}") if i["tag"] == "must"
+                                else yes_no(f"Does any shot contain this? {i['text']}")) for i in gates(cl)})
+        for i in gates(cl):
+            if i["id"] not in ans:
+                continue
+            if i["tag"] == "must" and not is_yes(ans, i["id"]):
+                issues.append(f"Not covered: {i['text']}")
+            if i["tag"] == "must_avoid" and is_yes(ans, i["id"], False):
+                issues.append(f"The shot list contains something it must avoid: {i['text']}")
+    except Exception:  # fall back to the reviewer's own coverage check
+        issues += [f"Not covered: {by_id[c['id']]}" for c in review.get("must_coverage") or []
+                   if c.get("covered") is False and c.get("id") in by_id]
     issues += [f"Shot {i.get('shot')}: {i.get('problem')} Fix: {i.get('fix')}" for i in review.get("issues") or []]
     for i in review.get("issues") or []:
         say(trace, "Jev", "Slate", f"{i.get('problem')} {i.get('fix')}", f"shot {i.get('shot')}")
@@ -2372,6 +2451,22 @@ def mock_fal(endpoint: str, arguments: dict, step: str) -> dict:
     tmp.mkdir(parents=True, exist_ok=True)
     stamp = f"{threading.get_ident()}-{time.time_ns()}"
     quiet = ["ffmpeg", "-y", "-loglevel", "error"]
+    if endpoint == DECIDE_EP:
+        out = {}
+        for n, (k, q) in enumerate(arguments["questions"].items()):
+            text = str(q.get("instructions"))
+            if q["type"] == "noul":
+                no = ("invented persona" in text or (step == "gate_story_B_r1" and n == 0)
+                      or (step == "gate_facts" and "will not let go" in text)
+                      or "contain" in text.lower())
+                out[k] = {"type": "noul", "noul": 0.08 if no else 0.93}
+            elif q["type"] == "choice":
+                opts = list(q["criteria"])
+                pick = "medium" if "medium" in opts else ("irrelevant" if "celebrity" in text.lower() else opts[0])
+                out[k] = {"type": "choice", "choice": pick, "confidence": 0.9, "probabilities": {o: 0.9 if o == pick else 0.03 for o in opts}}
+            else:
+                out[k] = {"type": "score", "score": 2.0, "confidence": 0.7}
+        return {"answers": out, "model": GATE}
     if endpoint in (TEXT_EP, VISION_EP, VIDEO_EP):
         return {"output": "```json\n" + json.dumps(mock_llm(step)) + "\n```"}
     if endpoint in (IMAGE_EP, EDIT_EP):

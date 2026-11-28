@@ -84,7 +84,7 @@
   <div>
   <div id="floor">
     <div id="desks"></div>
-    <div id="bench">Judges' bench: Jev reads every script and plan. Iris watches every image and every cut.</div>
+    <div id="bench">Judges' bench: Jev rules every gate, true or false, in a second. Iris reasons, scores and watches every cut.</div>
     <div class="judge" id="jev"><div class="blob" style="background:var(--judge)"></div><span class="tool">⚖️</span><div class="tag">Jev</div></div>
     <div class="judge" id="iris"><div class="blob" style="background:var(--eye)"></div><span class="tool">👁️</span><div class="tag">Iris</div></div>
     <div id="empty" hidden>No run found yet. Start one with <code>python run.py briefs/01-ep-133.md</code>.</div>
@@ -120,8 +120,9 @@ const CREW = [
   { id: "splice", name: "Splice", role: "Editor: cuts, end card, final mix", colour: "#f4e285", tool: "✂️", match: /^(assemble_|upload_|sample_frames_)/ },
 ];
 const JUDGES = [
-  { id: "jev", visits: [[/^brief_verify/, "scout"], [/^checklist_gaps/, "tally"], [/^(judge_story_|tiebreak_)/, "quill"], [/^shot_list_review/, "slate"]] },
-  { id: "iris", visits: [[/^product_photo$/, "scout"], [/^character_sheets_review/, "mimic"], [/^(judge_video_|judge_frames_)/, "splice"]] },
+  // Jev is the decision model: every yes/no and every tag. Iris is the LLM judge that reasons, scores and watches.
+  { id: "jev", visits: [[/^brief_verify/, "scout"], [/^checklist_tag/, "tally"], [/^(gate_story_|tiebreak_)/, "quill"], [/^(gate_shot_list|gate_facts)/, "slate"]] },
+  { id: "iris", visits: [[/^product_photo$/, "scout"], [/^checklist_gaps/, "tally"], [/^judge_story_/, "quill"], [/^shot_list_review/, "slate"], [/^character_sheets_review/, "mimic"], [/^(judge_video_|judge_frames_|cold_viewer_)/, "splice"]] },
 ];
 
 el("desks").innerHTML = CREW.map(c => `
