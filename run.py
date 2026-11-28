@@ -108,6 +108,9 @@ DEFAULT_MUST = [
     "If the product is physical, the real product with its real look is clearly on screen by second 5 and again at the end",
     "The film tells one story anyone could retell in a sentence: a situation, a turn, an ending",
     "Every word seen or heard is correct: the real brand and product name, nothing garbled, no claim the evidence does not support",
+    "Every shot shows something new about the experience of using the product; no shot only holds on the product standing still",
+    "It is one continuous moment: the time of day, the light and the product's position do not change between shots",
+    "The last image matches the first, so the film loops",
 ]
 
 DEFAULT_AVOID = [
@@ -1106,10 +1109,16 @@ Short-form video is watched cold, by a stranger who gives it three seconds. The 
    that needs explaining, no pun or wordplay, and nothing the viewer has to decode.
 3. The hook (0-3s) starts mid-action and already shows the product or the exact problem it solves.
    No scene-setting. A stranger knows what this is about within three seconds.
-4. The real product is clearly on screen by second 5, is shown doing its job in the middle, and is
-   the last thing seen.
-5. Something changes every 2 to 4 seconds, and the ending is a turn or punchline about the product.
-6. People may act, but each action is one clear physical action described precisely: what they do,
+4. The real product is clearly on screen by second 5 and stays part of every shot.
+5. Sell the experience, not the object. Every shot shows the viewer something NEW about what it is
+   like to use this: what it does, how it feels, what changes for the person. Never a shot that only
+   holds on the product standing still: once the viewer has seen it, a still product teaches nothing.
+6. One continuous moment in one place. The same time of day and the same light in every shot, and the
+   product stays where it is, facing the same way. No time passing, unless the passing of time is
+   literally what the product is for.
+7. It loops. The last shot ends on the same image the film opened on, so when the video restarts the
+   viewer cannot tell where it ended. Plan the opening image and the closing image as the same frame.
+8. People may act, but each action is one clear physical action described precisely: what they do,
    with what, and at what pace ("slowly lifts the cup to her lips with both hands"). Never vague or
    exaggerated acting ("reacts with delight", "looks amazed").
 Your treatment is: {lens}
@@ -1134,6 +1143,8 @@ Return JSON:
    "hook_text": "six words or fewer, shown on screen for the first three seconds, saying what this is about"}},
  "beats": [{{"beat": "hook|escalation|turn|reaction|payoff", "what_happens": str}}, ...],
  "product_on_screen_from_s": number,
+ "loop_image": "the one image the film both opens and closes on",
+ "new_in_each_beat": ["what the viewer learns about the experience in beat 1", "... in beat 2", ...],
  "mechanisms": [{{"mechanism": "a key from the framework", "how": str}}, ...],
  "closing_line": "the spoken or narrated last line, or null"}}""", {"lens": lens})
         return {**out, "id": ident, "lens": lens}
@@ -1625,6 +1636,9 @@ def film_prompt(plan: dict, style: dict, elements: list[dict], fmt: dict) -> str
         f"Every shot starts mid-action. Location: {str(style.get('location') or 'one simple, uncluttered setting').rstrip('. ')}. "
         f"Look: {style.get('look', '')}",
         "SEQUENCE\n" + "\n".join(lines),
+        "CONTINUITY\nOne continuous moment: the same time of day and the same light in every shot. The product stays in "
+        "the same place, facing the same way, throughout. The final frame of the last shot matches the first frame of "
+        "shot 1, so the film loops without a visible join.",
         "PHYSICS\nObjects sit firmly on surfaces with soft contact shadows. Liquids pour, swirl and settle the way real "
         "liquids do. Everything has weight and moves at natural speed.",
         "QUALITY\nSharp, natural footage with fine organic grain. One clear subject per shot. Faces, hands and fingers "
@@ -1737,7 +1751,12 @@ CHECKLIST: {json.dumps(gates(cl), indent=1)}
   called a forced punchline the worst part of an earlier film.
 - No on-screen text in any shot, and nothing that carries writing. The brand name appears on the end card.
 - Whenever the product is on screen it fills at least a third of the frame height, in a medium or
-  close shot. At least one shot is about the product alone. Never show it as a small background prop.
+  close shot. Never show it as a small background prop, and never hold on it standing still: every
+  shot shows something new about the experience of using it.
+- Continuity: one continuous moment. Same time of day, same light, same place in every shot, with the
+  product in the same position facing the same way.
+- The loop: the last shot ends on exactly the framing and image that shot 1 opens on, so the film
+  restarts without a visible join.
 - The product always looks like the real product, with its real packaging, colours and printing. Name it
   by its cast name and let its reference image supply the look. Never describe it as blank, plain,
   unbranded or generic, and never restyle it.
@@ -2085,17 +2104,39 @@ def make_music(trace: Trace, prompt: str, seconds: float, dest: Path) -> Path:
         return dest
 
 
-END_CARD_SECONDS = 2.8
+END_CARD_SECONDS = 3.2
+CUTOUT_EP = "fal-ai/birefnet/v2"
+
+
+def cut_out(img):
+    """A product needs to stand free of its photo's background to sit on a poster. If it has no
+    transparency, key out the plain background from its corner colour (the fal cut-out is better and is
+    used when available; this is the offline fallback)."""
+    from PIL import Image, ImageChops, ImageFilter
+    img = img.convert("RGBA")
+    if img.getchannel("A").getextrema()[0] < 250:
+        box = img.getchannel("A").point(lambda v: 255 if v > 24 else 0).getbbox()
+        return img.crop(box) if box else img
+    rgb = img.convert("RGB")
+    corner = rgb.getpixel((2, 2))
+    diff = ImageChops.difference(rgb, Image.new("RGB", rgb.size, corner)).convert("L")
+    mask = diff.point(lambda v: 255 if v > 22 else 0).filter(ImageFilter.MedianFilter(5)).filter(ImageFilter.GaussianBlur(1.2))
+    img.putalpha(mask)
+    box = mask.getbbox()
+    return img.crop(box) if box else img
 
 
 def end_card_frames(card: dict, size: tuple[int, int], folder: Path) -> int:
-    """The closing frame. One layout for every film, so they read as a set:
-    - a grid with a fixed margin; the product sits large in the upper half on a soft contact shadow;
-    - the text is one left-aligned block with a clear scale: the name large, a hairline rule, one
-      plain line saying what it is, then where to go next, small and letter-spaced;
-    - one background colour from the brand and one text colour, checked for contrast;
-    - motion with a purpose: the product settles, then each line arrives in reading order.
-    It is drawn here, not generated, so every word is exact. Returns the number of frames written."""
+    """The closing frame, built as a poster and identical in structure for every film:
+    - DEPTH: a disc of colour sits behind the product and the product, cut free of its background,
+      stands in front of it with a shadow, so it comes forward instead of lying flat in a box;
+    - A RING OF TYPE: the name runs around the product on a circle and turns slowly, the way a badge
+      or a record label does. The name is the frame, not a caption under a picture;
+    - SCALE CONTRAST: one very large name, one small plain line, one call to action in a pill;
+    - MOTION IN ORDER: the disc opens, the product springs up past its size and settles, the ring
+      fades in turning, then the words land. Nothing moves without a reason.
+    It is drawn in code, so every letter is exact. Returns the number of frames written."""
+    import math
     from PIL import Image, ImageDraw, ImageFilter
 
     def rgb(value, fallback):
@@ -2107,112 +2148,156 @@ def end_card_frames(card: dict, size: tuple[int, int], folder: Path) -> int:
         ch = [x / 12.92 if x <= 0.03928 else ((x + 0.055) / 1.055) ** 2.4 for x in ch]
         return 0.2126 * ch[0] + 0.7152 * ch[1] + 0.0722 * ch[2]
 
-    w, h = size
-    unit, m = min(w, h), int(w * 0.085)
-    bg, fg = rgb(card.get("bg"), "#101010"), rgb(card.get("fg"), "#f4f1ea")
-    if (max(lum(bg), lum(fg)) + 0.05) / (min(lum(bg), lum(fg)) + 0.05) < 4.5:  # legibility comes first
-        fg = (244, 241, 234) if lum(bg) < 0.4 else (20, 20, 20)
-    soft = tuple(round(f * 0.62 + b * 0.38) for f, b in zip(fg, bg))
-    kind = (card.get("type") or {}).get("face")
+    def contrast(a, b):
+        return (max(lum(a), lum(b)) + 0.05) / (min(lum(a), lum(b)) + 0.05)
 
-    # The product, if we have a true picture of it.
-    photo, top = None, int(h * 0.10)
+    w, h = size
+    unit = min(w, h)
+    bg, fg = rgb(card.get("bg"), "#111111"), rgb(card.get("fg"), "#f4f1ea")
+    if contrast(bg, fg) < 4.5:
+        fg = (244, 241, 234) if lum(bg) < 0.4 else (18, 18, 18)
+    # The disc takes the brand colour that stands furthest from the background; failing that, a tint.
+    options = [rgb(c, "#000000") for c in card.get("palette") or [] if isinstance(c, str) and re.fullmatch(r"#[0-9a-fA-F]{6}", c)]
+    options = [c for c in options if contrast(c, bg) >= 1.6]
+    disc = max(options, key=lambda c: contrast(c, bg)) if options else tuple(round(f * 0.16 + b * 0.84) for f, b in zip(fg, bg))
+    soft = tuple(round(f * 0.66 + b * 0.34) for f, b in zip(fg, bg))
+    kind = (card.get("type") or {}).get("face")
+    name, what, where = (str(card.get(k) or "").strip() for k in ("line1", "line2", "line3"))
+    cx, cy = w // 2, int(h * 0.40)
+    R = int(unit * 0.36)            # disc radius
+    ring_r = int(unit * 0.435)      # ring of type
+
+    photo = None
     try:
         if card.get("image_path"):
-            photo = Image.open(ROOT / card["image_path"]).convert("RGBA")
-            box = (w - 2 * m, int(h * 0.42))
+            photo = cut_out(Image.open(ROOT / card["image_path"]))
+            box = (int(R * 1.75), int(R * 2.5))
             k = min(box[0] / photo.width, box[1] / photo.height)
             photo = photo.resize((max(1, round(photo.width * k)), max(1, round(photo.height * k))), Image.LANCZOS)
-            if photo.getextrema()[3][0] == 255:
-                mask = Image.new("L", photo.size, 0)
-                ImageDraw.Draw(mask).rounded_rectangle([0, 0, *photo.size], radius=int(unit * 0.025), fill=255)
-                photo.putalpha(mask)
     except Exception:
         photo = None
 
     probe = ImageDraw.Draw(Image.new("RGB", (8, 8)))
 
-    def fit(text, start, floor, width):
-        px = start
-        while px > floor and probe.textlength(text, font=face(kind, px)) > width:
-            px -= 3
-        return face(kind, px), px
+    # The ring: the name (and what it is) set on a circle, letters standing outward.
+    ring_px = int(unit * 0.046)
+    ring_font = face(kind, ring_px)
+    phrase = "   ·   ".join(x.upper() for x in (name, what) if x) + "   ·   "
+    gap = ring_px * 0.16
+    one = sum(probe.textlength(ch, font=ring_font) + gap for ch in phrase)
+    repeats = max(1, int((2 * math.pi * ring_r) // max(one, 1)))
+    stretch = (2 * math.pi * ring_r) / (one * repeats)  # spread the repeats evenly round the circle
+    side = 2 * (ring_r + ring_px * 2)
+    ring = Image.new("RGBA", (side, side), (0, 0, 0, 0))
+    theta = 0.0
+    for ch in phrase * repeats:
+        adv = (probe.textlength(ch, font=ring_font) + gap) * stretch
+        mid = theta + adv / 2 / ring_r
+        if ch.strip():
+            tile = Image.new("RGBA", (ring_px * 3, ring_px * 3), (0, 0, 0, 0))
+            ImageDraw.Draw(tile).text((ring_px * 1.5, ring_px * 1.5), ch, font=ring_font, fill=fg + (255,), anchor="mm")
+            tile = tile.rotate(-math.degrees(mid), resample=Image.BICUBIC)
+            x = side / 2 + ring_r * math.sin(mid) - tile.width / 2
+            y = side / 2 - ring_r * math.cos(mid) - tile.height / 2
+            ring.alpha_composite(tile, (int(x), int(y)))
+        theta += adv / ring_r
 
-    def wrap(text, font, width):
-        lines, line = [], ""
-        for word in text.split():
-            trial = f"{line} {word}".strip()
-            if line and probe.textlength(trial, font=font) > width:
-                lines.append(line)
-                line = word
-            else:
-                line = trial
-        return (lines + [line])[:2]
+    # The words under the poster: one big name, one plain line, one pill.
+    width = w - 2 * int(w * 0.09)
+    npx = int(unit * 0.15)
+    while npx > unit * 0.07 and probe.textlength(name, font=face(kind, npx)) > width:
+        npx -= 3
+    name_font = face(kind, npx)
+    what_px, where_px = int(unit * 0.042), int(unit * 0.032)
+    what_font, where_font = face(kind, what_px), face(kind, where_px)
+    base = cy + ring_r + int(ring_px * 1.6)
+    y_name = base + int(npx * 0.95)
+    y_what = y_name + int(what_px * 1.9)
+    y_pill = y_what + int(where_px * 3.0)
 
-    name, what, where = (str(card.get(k) or "").strip() for k in ("line1", "line2", "line3"))
-    width = w - 2 * m
-    name_font, name_px = fit(name, int(unit * (0.118 if photo else 0.15)), int(unit * 0.06), width)
-    what_font, what_px = face(kind, int(unit * 0.043)), int(unit * 0.043)
-    where_font, where_px = face(kind, int(unit * 0.03)), int(unit * 0.03)
-    y = int(h * 0.625) if photo else int(h * 0.36)
-    blocks = []  # (start time, image layer, x, y)
-
-    def layer(draw_fn):
+    def words(draw_fn):
         img = Image.new("RGBA", size, (0, 0, 0, 0))
         draw_fn(ImageDraw.Draw(img))
         return img
 
-    blocks.append((0.30, layer(lambda d: d.text((m, y), name, font=name_font, fill=fg + (255,), anchor="ls"))))
-    rule_y = y + int(name_px * 0.38)
-    y2 = rule_y + int(what_px * 1.55)
-    what_lines = wrap(what, what_font, width)
-    blocks.append((0.72, layer(lambda d: [d.text((m, y2 + n * int(what_px * 1.3)), ln, font=what_font, fill=soft + (255,), anchor="ls")
-                                          for n, ln in enumerate(what_lines)])))
-    if where:
-        y3 = y2 + len(what_lines) * int(what_px * 1.3) + int(where_px * 2.0)
+    def pill(d):
+        label = where.upper()
+        tw = sum(probe.textlength(ch, font=where_font) + where_px * 0.12 for ch in label)
+        pad = where_px * 1.1
+        x0, x1 = cx - tw / 2 - pad, cx + tw / 2 + pad
+        d.rounded_rectangle([x0, y_pill - where_px * 1.05, x1, y_pill + where_px * 1.05], radius=where_px * 1.05, fill=fg + (255,))
+        x = cx - tw / 2
+        for ch in label:
+            d.text((x, y_pill), ch, font=where_font, fill=bg + (255,), anchor="lm")
+            x += probe.textlength(ch, font=where_font) + where_px * 0.12
 
-        def tracked(d):
-            x = m
-            for ch in where.upper():  # letter-spaced capitals; no arrow, since not every face has one
-                d.text((x, y3), ch, font=where_font, fill=fg + (255,), anchor="ls")
-                x += probe.textlength(ch, font=where_font) + where_px * 0.14
-        blocks.append((0.98, layer(tracked)))
+    if not photo:  # no picture of the product: the name is the hero, set inside the disc
+        npx = int(R * 0.9)
+        while npx > unit * 0.05 and probe.textlength(name, font=face(kind, npx)) > R * 1.62:
+            npx -= 3
+        name_font = face(kind, npx)
+        ink = fg if contrast(fg, disc) >= 3 else bg
+        layers = [(0.35, words(lambda d: d.text((cx, cy), name, font=name_font, fill=ink + (255,), anchor="mm")))]
+        y_what = base + int(what_px * 1.6)
+        y_pill = y_what + int(where_px * 3.0)
+    else:
+        layers = [(0.95, words(lambda d: d.text((cx, y_name), name, font=name_font, fill=fg + (255,), anchor="ms")))]
+    if what:
+        layers.append((1.15, words(lambda d: d.text((cx, y_what), what, font=what_font, fill=soft + (255,), anchor="ms"))))
+    if where:
+        layers.append((1.35, words(pill)))
 
     shadow = None
     if photo:
-        px, py = (w - photo.width) // 2, top + (int(h * 0.42) - photo.height) // 2
-        shadow = Image.new("RGBA", size, (0, 0, 0, 0))
-        ImageDraw.Draw(shadow).ellipse([px + photo.width * 0.12, py + photo.height - unit * 0.012,
-                                        px + photo.width * 0.88, py + photo.height + unit * 0.03], fill=(0, 0, 0, 70))
-        shadow = shadow.filter(ImageFilter.GaussianBlur(unit * 0.018))
+        shadow = Image.new("RGBA", photo.size, (0, 0, 0, 0))
+        shadow.putalpha(photo.getchannel("A").point(lambda v: int(v * 0.42)))
+        shadow = shadow.filter(ImageFilter.GaussianBlur(unit * 0.014))
 
-    ease = lambda t: 1 - (1 - max(0.0, min(1.0, t))) ** 3  # noqa: E731  settles, never bounces
+    def out_back(t):  # springs past the target and settles
+        t = max(0.0, min(1.0, t)) - 1
+        return 1 + 2.4 * t ** 3 + 1.4 * t ** 2
+
+    def out_cubic(t):
+        return 1 - (1 - max(0.0, min(1.0, t))) ** 3
+
+    def faded(img, a):
+        if a >= 1:
+            return img
+        img = img.copy()
+        img.putalpha(img.getchannel("A").point(lambda v: int(v * a)))
+        return img
+
     folder.mkdir(parents=True, exist_ok=True)
     frames = int(END_CARD_SECONDS * 24)
     for n in range(frames):
         t = n / 24
         frame = Image.new("RGBA", size, bg + (255,))
-        if photo:
-            a = ease(t / 0.6)
-            scale = 0.94 + 0.06 * a
-            ph = photo.resize((max(1, round(photo.width * scale)), max(1, round(photo.height * scale))), Image.BILINEAR)
-            ph.putalpha(ph.getchannel("A").point(lambda v: int(v * a)))
-            sh = shadow.copy()
-            sh.putalpha(sh.getchannel("A").point(lambda v: int(v * a)))
-            frame.alpha_composite(sh)
-            frame.alpha_composite(ph, ((w - ph.width) // 2, py + (photo.height - ph.height) // 2))
-        for start, img in blocks:
-            a = ease((t - start) / 0.45)
-            if a <= 0:
-                continue
-            moved = Image.new("RGBA", size, (0, 0, 0, 0))
-            moved.paste(img, (0, int((1 - a) * unit * 0.018)))
-            moved.putalpha(moved.getchannel("A").point(lambda v: int(v * a)))
-            frame.alpha_composite(moved)
-        a = ease((t - 0.56) / 0.4)  # the rule draws itself from the left margin
+        d = ImageDraw.Draw(frame)
+        r = R * out_back(t / 0.5)                                   # 1. the disc opens
+        if r > 1:
+            d.ellipse([cx - r, cy - r, cx + r, cy + r], fill=disc + (255,))
+        a = out_cubic((t - 0.45) / 0.5)                             # 3. the ring arrives, turning
         if a > 0:
-            ImageDraw.Draw(frame).line([(m, rule_y), (m + int(width * 0.16 * a), rule_y)], fill=soft + (255,),
-                                       width=max(2, unit // 400))
+            turned = ring.rotate(-(t * 14 + 30 * (1 - a)), resample=Image.BICUBIC)
+            frame.alpha_composite(faded(turned, a), (cx - side // 2, cy - side // 2))
+        if photo:                                                   # 2. the product springs forward
+            k = out_back((t - 0.18) / 0.55)
+            if k > 0.02:
+                scale = 0.55 + 0.45 * k
+                tilt = -7 * (1 - out_cubic((t - 0.18) / 0.6))
+                ph = photo.resize((max(1, round(photo.width * scale)), max(1, round(photo.height * scale))), Image.BILINEAR)
+                sh = shadow.resize(ph.size, Image.BILINEAR)
+                if abs(tilt) > 0.2:
+                    ph, sh = ph.rotate(tilt, resample=Image.BICUBIC, expand=True), sh.rotate(tilt, resample=Image.BICUBIC, expand=True)
+                px, py = cx - ph.width // 2, cy - ph.height // 2 + int(unit * 0.01)
+                frame.alpha_composite(sh, (px + int(unit * 0.012), py + int(unit * 0.03)))
+                frame.alpha_composite(ph, (px, py))
+        for start, img in layers:                                   # 4. the words land in reading order
+            a = out_cubic((t - start) / 0.4)
+            if a > 0:
+                moved = Image.new("RGBA", size, (0, 0, 0, 0))
+                moved.paste(img, (0, int((1 - a) * unit * 0.02)))
+                frame.alpha_composite(faded(moved, a))
         frame.convert("RGB").save(folder / f"f{n:03d}.jpg", quality=94)
     return frames
 
@@ -2641,6 +2726,20 @@ def run_brief(path: Path, args) -> Path:
             plan["end_card"]["type"] = style.get("type")
         if isinstance(plan.get("end_card"), dict) and brief["url"]:
             plan["end_card"]["line3"] = urlparse(brief["url"]).netloc.removeprefix("www.")
+        poster_job = None
+        if isinstance(plan.get("end_card"), dict):
+            plan["end_card"]["palette"] = style.get("palette")
+            source = (photo or {}).get("url") if photo and min(photo["pixels"]) >= 300 else None
+            source = source or next((e["frontal_image_url"] for e in elements if e.get("kind") == "product"), None)
+
+            def poster(url=source):
+                with trace.step("end_card_cutout", model=CUTOUT_EP, inputs={"image": url}) as s:
+                    res = fal_call(s, CUTOUT_EP, {"image_url": url})
+                    dest = download(res["image"]["url"], work / "product_poster.png")
+                    s["outputs"] = {"file": rel(dest)}
+                    return rel(dest)
+            if source and not args.no_endcard:
+                poster_job = pool.submit(poster)
         if isinstance(plan.get("end_card"), dict):
             # The end card carries a true picture of the product: the real photo when it is big enough,
             # otherwise the product's reference sheet.
@@ -2672,13 +2771,19 @@ def run_brief(path: Path, args) -> Path:
                     log(slug, f"music failed, continuing without it: {e}")
                     music_job = None
             final = run_dir / f"final_{tag}.mp4"
+            if poster_job:
+                try:
+                    plan["end_card"]["image_path"] = poster_job.result(timeout=120)
+                except Exception:
+                    pass  # the photo as it is; the end frame keys out a plain background itself
+                poster_job = None
             narration = narration_job.result()
             try:
                 narration = sync_narration(trace, tag, video, plan, narration)
             except Exception as e:
                 log(slug, f"could not measure the cuts, narration left as planned: {e}")
             captions = []
-            if plan.get("hook_text") and not args.no_text and not plan.get("text_removed"):
+            if plan.get("hook_text") and args.hook_text and not plan.get("text_removed"):
                 captions.append({"text": str(plan["hook_text"]), "start": 0.15, "end": 3.0, "kind": "hook"})
             for c in captions:
                 c["type"] = style.get("type")
@@ -3149,7 +3254,7 @@ def main():
     ap.add_argument("--seed", type=int, default=None, help="fix the creative lenses drawn for this run")
     ap.add_argument("--no-music", action="store_true")
     ap.add_argument("--captions", action="store_true", help="also write the narration on screen (off by default: little text)")
-    ap.add_argument("--no-text", action="store_true", help="no hook line on the film; the end card still names the product")
+    ap.add_argument("--hook-text", action="store_true", help="put the opening line on screen for the first three seconds (off by default: no captions)")
     ap.add_argument("--no-endcard", action="store_true")
     ap.add_argument("--mock", action="store_true", help="no API calls; fake LLM, images, video and audio")
     args = ap.parse_args()
