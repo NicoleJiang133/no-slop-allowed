@@ -135,9 +135,8 @@ DEFAULT_MUST = [
 ]
 
 DEFAULT_AVOID = [
-    "Close-up hands doing precise manipulation",
+    "A person anywhere in the film: a face, a body, arms or hands",
     "Text, logos, app or website screens generated inside the footage (the real product's own printed packaging is expected; captions are added afterwards, accurately)",
-    "Vague or exaggerated acting: a person's action that is not one clear, plainly described physical movement",
     "Crowds or fast multi-person choreography",
     "Real recognisable people, or other companies' brands",
 ]
@@ -1170,23 +1169,27 @@ CHECKLIST (every must has to be met, every must_avoid avoided): {json.dumps(gate
 
 {memory_block(mem)}{trends_block(trends)}Write one story for a {cl['format']['duration_s']}-second vertical film.
 Short-form video is watched cold, by a stranger who gives it three seconds. The story obeys these rules:
-1. One line a child could repeat: this person, in this moment, uses this product, and this happens.
+1. One line a child could repeat: this product, in this moment, does this, and this happens.
 2. It is built on a real moment this customer has, taken from the strategy's evidence. No metaphor
    that needs explaining, no pun or wordplay, and nothing the viewer has to decode.
 3. The hook (0-3s) starts mid-action and already shows the product or the exact problem it solves.
    No scene-setting. A stranger knows what this is about within three seconds.
 4. The real product is clearly on screen by second 5 and stays part of every shot.
 5. Sell the experience, not the object. Every shot shows the viewer something NEW about what it is
-   like to use this: what it does, how it feels, what changes for the person. Never a shot that only
+   like to use this: what it does, how it sounds and moves, what it changes around it. Never a shot that only
    holds on the product standing still: once the viewer has seen it, a still product teaches nothing.
 6. One continuous moment in one place. The same time of day and the same light in every shot, and the
    product stays where it is, facing the same way. No time passing, unless the passing of time is
    literally what the product is for.
 7. It loops. The last shot ends on the same image the film opened on, so when the video restarts the
    viewer cannot tell where it ended. Plan the opening image and the closing image as the same frame.
-8. People may act, but each action is one clear physical action described precisely: what they do,
-   with what, and at what pace ("slowly lifts the cup to her lips with both hands"). Never vague or
-   exaggerated acting ("reacts with delight", "looks amazed").
+8. No people. No faces, bodies, arms or hands anywhere in the film: generated people are what makes a
+   film look fake. The object is the only actor. Show it in use through its own movement and through
+   what it does to the things around it: liquid pouring and settling, foam rising, steam, a lid
+   turning, light moving across it, a surface it changes. Things may already be in motion when the
+   shot starts (a pump head rising back up, a wheel still spinning, a drop falling).
+   If what is being sold is not a physical thing, the hero is one real object from the customer's
+   world that this product changes (a notebook, a phone lying face down, a kettle), still with no people.
 Your treatment is: {lens}
 The treatment is how the story is shot, paced and felt. It never replaces the rules above.
 Avoid only the single most generic version of this advert. Making the product the hero is not generic.
@@ -1629,6 +1632,8 @@ SLOP_PATTERNS = [
     (r"\b(no|not|without|never|none|nothing)\b", "it says what should NOT be there; a video model draws what is named. Describe only what is in the shot"),
     (r"\b(plate|composit\w*|comped|hard cut|cut to|iris|title card|intertitle|poster|sign|banner|caption\w*|subtitle\w*|overlay|text|logo|label\w*|screen|ui)\b",
      "it uses editing words or names something that carries writing; the model either ignores it or draws gibberish lettering"),
+    (r"\b(wom[ae]n|m[ae]n|person|people|someone|she|he|her|his|hands|fingers?|fingertips?|palms?|arms?|customer|barista|a hand|the hand)\b",
+     "it puts a person in the shot; the film shows only the object and the place, with things already in motion or moving by themselves"),
     (r"\b(then|before|after which|and then|as soon as|while)\b", "it chains more than one action; a shot of a few seconds can render one action cleanly"),
     (r"\b(?:macro|extreme close-?up|close-?up) (?:of|on) (?:(?:a|the|her|his|their) )?(?:[\w-]+ ){0,2}(hands?|fingers?|fingertips?)\b|\b(typing|fiddl\w*|fumbl\w*)\b",
      "it puts hands in close-up or asks for fiddly finger work; keep hand actions simple and seen from a medium distance"),
@@ -1711,10 +1716,11 @@ def film_prompt(plan: dict, style: dict, elements: list[dict], fmt: dict) -> str
         "shot 1, so the film loops without a visible join.",
         "PHYSICS\nObjects sit firmly on surfaces with soft contact shadows. Liquids pour, swirl and settle the way real "
         "liquids do. Everything has weight and moves at natural speed.",
-        "QUALITY\nSharp, natural footage with fine organic grain. One clear subject per shot. Faces, hands and fingers "
-        "stay anatomically correct and unhurried." + (f" Exactly one {product} is on screen, and the camera is "
+        "QUALITY\nSharp, natural footage with fine organic grain. One clear subject per shot. Only objects and the "
+        "place are on screen: things are already in motion or move under their own weight." + (f" Exactly one {product} is on screen, and the camera is "
                                                       f"still whenever its printing is visible." if product else ""),
-        "AUDIO\nSound effects only, as listed per shot, with no background music. No subtitles.",
+        "AUDIO\nOnly the sounds the objects themselves make, as listed per shot. Silence between them. No voices, "
+        "no speech, no background music. No subtitles.",
     ]
     return "\n\n".join(b for b in blocks if b)
 
@@ -1797,11 +1803,11 @@ CHECKLIST: {json.dumps(gates(cl), indent=1)}
   the hook_text are added afterwards as accurate on-screen text, so the film works with the sound off.
 - When the product's printing is visible the camera is locked off: no push-in, zoom or orbit on the
   pack, because moving the camera warps printed text. Movement comes from what happens around it.
-- People may act. Each shot gives a person one clear physical action, described so it can only be
-  drawn one way: what they do, with what, and at what pace ("slowly lifts the cup to her lips with
-  both hands"; "sets the carton down on the counter and lets go"). Seen from a medium distance, at
-  natural speed. Never vague or exaggerated acting ("reacts happily", "eyes widen"), which is what
-  looked fake in our earlier films.
+- Only objects and the place are on screen. People, faces, bodies, arms and hands are left out of
+  every shot: generated people are what looked fake in our earlier films. Each shot gives the object
+  one clear physical event, described so it can only be drawn one way ("oat drink pours into the
+  coffee and folds into a slow spiral"; "the pump head rises back up and a bead of soap hangs from
+  the spout"). Things may already be in motion when the shot starts. At natural speed.
 - Keep the whole product in frame. Never go so close that its small printed labels have to be legible.
 - 3 to 6 shots in whole seconds, adding up to exactly {duration}. Frame is {aspect}. Each shot is as
   long as its one action needs: a glance can be one second, a pour needs three or four.
@@ -1926,7 +1932,7 @@ def make_sheets(trace: Trace, style: dict, photo: dict | None, work: Path, budge
     products = [c for c in everyone if c.get("kind") == "product"][:1]
     # One person gets a reference so they stay the same from shot to shot: a real person who supplied
     # a photo, or the film's one invented character. A body part is not a character.
-    people = [c for c in everyone if c.get("kind") in ("person", "character")
+    people = [c for c in everyone if c.get("kind") in ("person", "character") and (photo or {}).get("subject") == "person"
               and not re.search(r"(?i)\b(hands?|fingers?|arms?|feet|foot|eyes?|legs?|shoulders?)\b", c["name"])][:1]
     cast = products + people
     if not cast:
@@ -2531,9 +2537,29 @@ def assemble(trace: Trace, tag: str, video: Path, narration: list[tuple[float, P
         except Exception as e:  # the film still ships without captions
             s["caption_error"] = f"{type(e).__name__}: {e}"
         total = probe(cut)["duration"]
-        inputs, chains, labels = ["-i", str(cut)], ["[0:a]volume=0.9[a0]"], ["[a0]"]
+        # The video model's own sound sometimes contains a voice. Two voices at once is the worst thing a
+        # film can do, so its sound is listened to first: any speech in it and it is muted under the narrator.
+        native = 0.45 if narration else 0.9
+        if narration and not MOCK:
+            try:
+                heard = work / f"{tag}_native.mp3"
+                ffmpeg(s, ["-i", str(cut), "-vn", "-ac", "1", "-b:a", "64k", str(heard)])
+                words = transcribe(heard)
+                s["native_sound"] = {"speech_heard": words[:200]}
+                if len(re.findall(r"[A-Za-z']{2,}", words)) >= 2:
+                    native = 0.0
+            except Exception as e:
+                native, s["native_sound"] = 0.0, {"error": f"{type(e).__name__}: {e}"}
+            s["native_sound"]["volume"] = native
+        inputs, chains, labels = ["-i", str(cut)], [f"[0:a]volume={native}[a0]"], ["[a0]"]
+        free_from = 0.0
         for at, path in narration:
             n = len(labels)
+            at = max(float(at), free_from)  # a line never starts before the one before it has finished
+            try:
+                free_from = at + probe(path)["duration"] + 0.15
+            except Exception:
+                free_from = at + 3.0
             inputs += ["-i", str(path)]
             chains.append(f"[{n}:a]adelay=delays={int(at * 1000)}:all=1,volume=1.5[a{n}]")
             labels.append(f"[a{n}]")
