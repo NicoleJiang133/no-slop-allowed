@@ -109,6 +109,7 @@ DEFAULT_MUST = [
 DEFAULT_AVOID = [
     "Close-up hands doing precise manipulation",
     "Text, logos, app or website screens generated inside the footage (the real product's own printed packaging is expected; captions are added afterwards, accurately)",
+    "A person as the moving subject: no acting, gesturing, walking or facial reactions; if someone appears they are still or only partly in frame",
     "Crowds or fast multi-person choreography",
     "Real recognisable people, or other companies' brands",
 ]
@@ -999,8 +1000,9 @@ CHECKLIST (every must has to be met, every must_avoid avoided): {json.dumps(gate
 {memory_block(mem)}{trends_block(trends)}Write three stories for a {cl['format']['duration_s']}-second vertical film.
 Short-form video is watched cold, by a stranger who gives it three seconds. Every story obeys these rules:
 1. One line a child could repeat: this person, in this moment, uses this product, and this happens.
-2. It is built on a real moment this customer has, taken from the strategy's evidence. No metaphor
-   that needs explaining, and nothing the viewer has to decode.
+2. It is built on a real moment this customer has, taken from the strategy's evidence, and told
+   through the product and the things around it, not through an actor. No metaphor that needs
+   explaining, no pun or wordplay, and nothing the viewer has to decode.
 3. The hook (0-3s) starts mid-action and already shows the product or the exact problem it solves.
    No scene-setting. A stranger knows what this is about within three seconds.
 4. The real product is clearly on screen by second 5, is shown doing its job in the middle, and is
@@ -1349,8 +1351,12 @@ SLOP_PATTERNS = [
     (r"\b(fingers?|grips?|grabs?|holds?|holding|clutch\w*|pinch\w*|typing|taps? (?:the|a) (?:pad|key|button))\b",
      "it puts hands on an object; hands holding or pressing things came out malformed"),
     (r"\b(push-?in|zoom\w*|orbit\w*|dolly|pan\w*|whip|tracking|pull\w* back|handheld)\b", None),  # judged with the product below
-    (r"\b(grin\w*|eyes widen|jaw drops?|gasp\w*|scream\w*|danc\w*|jig|jump\w*|run\w*|spins?)\b",
-     "it asks for a big facial reaction or fast body movement; both came out distorted"),
+    (r"\b(grin\w*|eyes widen|jaw drops?|gasp\w*|scream\w*|danc\w*|jig|jump\w*|flops?|slump\w*|bows?|waves?|nods?|"
+     r"sips?|drinks?|laughs?|smiles?|stares?|shrugs?|walks?|strides?|sits? down|stands? up|react\w*)\b",
+     "it has a person acting or reacting; two human reviewers said the human movement in our films looks fake. "
+     "Keep people still or out of frame and let the product carry the shot"),
+    (r"\b(macro|extreme close-?up|close-?up) (?:of|on) (?:the |its )?(?:[\w-]+ ){0,3}(labels?|buttons?|display|grille?|grill|dial|keys?|pads?|printing|lettering)\b",
+     "it goes close enough that the product's small markings must be legible; they came out as smudged gibberish. Keep the whole product in frame"),
 ]
 
 
@@ -1440,8 +1446,11 @@ def write_shot_list(trace: Trace, brief: dict, cl: dict, story: dict, style: dic
  "narration": [{"at": seconds_from_start, "text": str}, ...],
  "hook_text": "six words or fewer, on screen for the first three seconds, saying what this is about",
  "voice": "one of: George, Brian, Charlie, Rachel, Lily, Alice",
- "music_prompt": str or null, "tagline": "six words or fewer",
- "end_card": {"line1": "brand or product name", "line2": "tagline", "bg": hex, "fg": hex}}"""
+ "music_prompt": str or null,
+ "tagline": "the brand's own real line if the evidence contains one, otherwise null",
+ "end_card": {"line1": "brand or product name",
+   "line2": "a plain description of what it is, eight words or fewer, true to the brief; not a pun or a punchline",
+   "bg": hex, "fg": hex}}"""
     task = f"""BRIEF:
 {brief['raw']}
 STORY: {json.dumps(story, indent=1)}
@@ -1457,9 +1466,11 @@ CHECKLIST: {json.dumps(gates(cl), indent=1)}
   the hook_text are added afterwards as accurate on-screen text, so the film works with the sound off.
 - When the product's printing is visible the camera is locked off: no push-in, zoom or orbit on the
   pack, because moving the camera warps printed text. Movement comes from what happens around it.
-- People are the risky part of generated footage. Keep them in simple medium shots with one plain
-  action, hands away from the lens, never holding something up close, and never cut across by
-  furniture. Give the close-ups to the product and what it does: pours, textures, the result.
+- People are the weakest part of generated footage: two people who watched our films said the human
+  movement looked fake. So the film is carried by the product and what it does: pours, steam,
+  textures, light, the result on the table. If a person appears they are still or only partly in
+  frame (a shoulder, a figure in soft focus), never acting, reacting or handling things.
+- Keep the whole product in frame. Never go so close that its small printed labels have to be legible.
 - 3 to 5 shots, whole seconds, each at least 3 seconds, adding up to exactly {duration}. Frame is {aspect}.
   Merge story beats so each shot is long enough to render one action cleanly.
 - You are writing for a video model, not an editor. Each visual is one plain sentence of what the
@@ -1472,6 +1483,9 @@ CHECKLIST: {json.dumps(gates(cl), indent=1)}
 - narration: an off-screen narrator recorded separately. Each line has a start time. Leave the list
   empty if the film is stronger without words. Any line the checklist requires goes here, not on screen.
 - music_prompt: one instrumental track for the whole film (genre, tempo, instruments, mood), or null.
+- The ending needs no punchline. The closing words and the end card say plainly what the product is
+  and what to do next. A line is used only if a stranger would understand it at once; a teammate
+  called a forced punchline the worst part of an earlier film.
 - No on-screen text in any shot, and nothing that carries writing. The brand name appears on the end card.
 - Whenever the product is on screen it fills at least a third of the frame height, in a medium or
   close shot. At least one shot is about the product alone. Never show it as a small background prop.
@@ -2128,6 +2142,9 @@ def run_brief(path: Path, args) -> Path:
             for it in cl["items"]:
                 if it["text"].startswith("Real recognisable people"):
                     it["text"] = "Any real person other than the subject who supplied their photo, or other companies' brands"
+                if it["text"].startswith("A person as the moving subject"):
+                    it["text"] = ("Big movement from the person: they are shown calm and mostly still, in simple poses, "
+                                  "with no acting, fast gestures or exaggerated expressions")
         if args.aspect:
             cl["format"]["aspect"] = args.aspect
         if args.duration:
