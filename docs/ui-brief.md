@@ -28,7 +28,7 @@ Every line a character "says" must come from that step's real output in the trac
 
 | Character | Agent | Trace step names | What it produces |
 |---|---|---|---|
-| Pip, the scout | Research | `research_website` | Page title, description, share image, headings, text from the brief's URL |
+| Pip, the scout | Research and brief enrichment | `research_website`, `brief_web_research`, `brief_enrich`, `brief_final` | Site pages and web findings, then an enriched brief where every claim has a source, with a customer profile and a confidence level (also at top-level `enriched_brief`) |
 | Tally, the checklist keeper | Checklist | `checklist_extract`, `checklist_merge` | Strategy (audience, insight, tone), format, and items tagged must / nice_to_have / must_avoid, each marked stated or inferred |
 | Quill, the writer | Stories | `story_loglines`, `story_expand_A/B/C`, `story_fix_*` | Three obvious ideas it rejected, then three stories, each through a different creative lens |
 | Hue, the art director | Style bible | `style_bible`, `style_bible_checks` | Look, a one-line look, three palette colours, a cast of up to three with fixed descriptions |
@@ -44,7 +44,7 @@ There are many judge calls in the pipeline. In the UI they are two characters, w
 
 | Judge | What it really is | Step names | Visits |
 |---|---|---|---|
-| Jev | Every text review by the judge model | `checklist_gaps`, `judge_story_A_r1` (and `_r2` after a fix), `tiebreak_1`, `tiebreak_2`, `shot_list_review` | Tally, Quill, Slate |
+| Jev | Every text review by the judge model | `brief_verify` (strikes unsupported claims), `checklist_gaps`, `judge_story_A_r1` (and `_r2` after a fix), `tiebreak_1`, `tiebreak_2`, `shot_list_review` | Pip, Tally, Quill, Slate |
 | Iris | Every image and video review | `product_image_check`, `character_sheets_review`, `judge_video_v1`, `judge_frames_v1` | Mimic, Splice |
 
 Writers use one model family and judges another, on purpose. The model used is in each step's `model` field.
@@ -72,6 +72,7 @@ Top-level fields in a trace:
 - `running`: steps in progress right now, each with `name`, `model`, `started_at`
 - `steps`: finished steps, in order
 - `memory_read`: the lessons and earlier runs this run was given
+- `enriched_brief`: `entity`, `claims` (each with `source` and `quote`), `claims_struck`, `product`, `customer` (with `confidence`), `brand`, `unknowns`
 - `checklist`: `strategy`, `format`, `items`
 - `story_scores`: each story's `id`, `title`, `total`, `failed`, `rounds`
 - `chosen_story`, `style_bible`

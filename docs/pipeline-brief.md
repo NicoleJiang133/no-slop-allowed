@@ -29,7 +29,8 @@ Output lands in `outputs/<brief>/final.mp4` and `outputs/<brief>/traces.json`.
 
 Each is a logged step in the trace. Writers use `anthropic/claude-opus-5.5`; judges use `google/gemini-3.1-pro-preview`. Both go through fal's `openrouter/router`, which requires `reasoning: true`.
 
-1. **Research** (`research`): scrape the brief's URL for text and candidate product images.
+1. **Research** (`research`, `web_research`): scrape the brief's URL and its most informative pages for text and candidate product images, and run a web search for independent information.
+   **Brief enrichment** (`enrich_brief`): the writer rebuilds the thin brief with a source and quote for every claim, including who the customer is. The judge audits it against the material, strikes unsupported claims, and caps the customer confidence. If the site turns out to be a different company, only the client's own words are kept. Low confidence makes later agents build on the product, not on an invented persona.
 2. **Checklist** (`build_checklist`): the writer extracts stated requirements and infers unstated ones, tagged must / nice_to_have / must_avoid. The judge hunts gaps and wrong tags. Code merges and adds default must-avoids (close-up hands, on-screen text, crowds, real people).
 3. **Stories** (`write_stories`): names and rejects the three most obvious ideas, then writes three stories through creative lenses drawn at random from those this brief has not used.
 4. **Judge** (`choose_story`): each story scored alone, reasoning before score, on checklist compliance plus watchability, feasibility, brand fit and originality. A failed must gets one fix round with code-written feedback. Scores within 0.1 go to a head-to-head asked twice with the order swapped.
@@ -52,7 +53,7 @@ One real run has completed on the EP-133 brief in draft mode: 7 minutes 37 secon
 
 1. **Product accuracy.** Confirm the new product-image picker chooses a correct reference on each starter brief.
 2. **The final judge.** It is the most important agent to tune. Check that its scores track what a person sees, on more than one brief.
-3. **Checklist discipline.** On the first run it tagged an invented requirement ("hands pressing pads") as a stated must, which fought a default must-avoid.
+3. **Checklist discipline.** On the first run it tagged an invented requirement ("hands pressing pads") as a stated must, which fought a default must-avoid. The prompts now forbid that; check it holds.
 4. **Timing.** A full run with one regeneration is roughly 12 to 13 minutes. Two hidden briefs in parallel must fit in 20.
 5. **Other briefs.** Nike, Minor Figures, Granola and 36 Labs have not had a real run yet.
 
