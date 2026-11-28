@@ -40,5 +40,23 @@
   "brief": "01-ep-133",
   "run_id": "run-20261128-121855",
   "lesson": "Hardware products must be accurately composited into the footage, as AI models will hallucinate incorrect designs based on context."
+ },
+ {
+  "scope": "craft",
+  "brief": "01-ep-133",
+  "run_id": "run-20261128-123612",
+  "lesson": "AI video models cannot accurately reconstruct complex hardware interfaces or specific typography, resulting in garbled text and incorrect buttons."
+ },
+ {
+  "scope": "craft",
+  "brief": "01-ep-133",
+  "run_id": "run-20261128-123612",
+  "lesson": "When generating consecutive shots of an action, models will often mistakenly retain props (like the striker) in physically impossible ways if not explicitly told to remove them."
+ },
+ {
+  "scope": "craft",
+  "brief": "03-minor-figures",
+  "run_id": "run-20261128-123612",
+  "lesson": "AI video models often default to clean, high-definition digital aesthetics and may ignore prompts for degraded or historical formats unless heavily reinforced."
  }
 ]

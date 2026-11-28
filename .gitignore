@@ -17,3 +17,4 @@ outputs/.mock/
 outputs/*/run-*/
 !.env.example
 outputs/live.json
+memory/scout_runs/
