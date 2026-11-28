@@ -1,8 +1,8 @@
 {
   "brief": "briefs/drake.md",
-  "output_video": null,
+  "output_video": "outputs/drake/final.mp4",
   "started_at": "2026-11-28T15:36:18Z",
-  "finished_at": null,
+  "finished_at": "2026-11-28T16:06:30Z",
   "run_id": "run-20261128-153618",
   "seed": 626543927,
   "config": {
@@ -35,18 +35,7 @@
     ],
     "past": []
   },
-  "running": [
-    {
-      "name": "cold_viewer_v1",
-      "model": "google/gemini-3.1-pro-preview",
-      "started_at": "2026-11-28T16:04:58Z"
-    },
-    {
-      "name": "judge_video_v1",
-      "model": "google/gemini-3.1-pro-preview",
-      "started_at": "2026-11-28T16:04:58Z"
-    }
-  ],
+  "running": [],
   "steps": [
     {
       "id": "step-1",
@@ -6814,6 +6803,282 @@
         "url": "https://v3b.fal.media/files/b/0ab44c5d/BfQFZeddw0eWHkTVI3Hcw_final_v1.mp4"
       },
       "duration_ms": 1659
+    },
+    {
+      "id": "step-45",
+      "name": "cold_viewer_v1",
+      "model": "google/gemini-3.1-pro-preview",
+      "inputs": {
+        "video": "outputs/drake/run-20261128-153618/final_v1.mp4"
+      },
+      "prompt": "You are an ordinary person scrolling a short-video feed on your phone. You know nothing about\nthis video or who made it, and nobody has explained it to you. It just appeared in your feed.\nWatch it once, with sound. Answer honestly from what you saw and heard. Do not be generous.\n\nReturn JSON:\n{\"after_3_seconds\": {\"what_i_think_this_is\": str, \"do_i_know_what_is_being_sold\": bool,\n   \"would_i_keep_watching\": bool, \"why\": str},\n \"second_i_understood_the_product\": number or null,\n \"what_is_being_sold\": str, \"what_it_does_for_me\": \"or 'no idea'\",\n \"story_in_one_sentence\": \"or 'there is no story I could follow'\",\n \"is_the_product_itself_shown_clearly\": bool,\n \"second_i_would_have_scrolled_away\": number or null,\n \"confusing_or_wrong\": [str],\n \"would_i_act\": {\"answer\": bool, \"why\": str}}",
+      "tool_calls": [
+        {
+          "tool": "fal:openrouter/router/video",
+          "arguments": {
+            "model": "google/gemini-3.1-pro-preview",
+            "system_prompt": "You are a sceptical executive creative director and quality-control supervisor for AI-generated film.\nYou did not make the work in front of you. Write your reasoning before each score. Be harsh: most work is a 3.\nReply with one JSON object only: no prose, no markdown fences.",
+            "prompt": "You are an ordinary person scrolling a short-video feed on your phone. You know nothing about\nthis video or who made it, and nobody has explained it to you. It just appeared in your feed.\nWatch it once, with sound. Answer honestly from what you saw and heard. Do not be generous.\n\nReturn JSON:\n{\"after_3_seconds\": {\"what_i_think_this_is\": str, \"do_i_know_what_is_being_sold\": bool,\n   \"would_i_keep_watching\": bool, \"why\": str},\n \"second_i_understood_the_product\": number or null,\n \"what_is_being_sold\": str, \"what_it_does_for_me\": \"or 'no idea'\",\n \"story_in_one_sentence\": \"or 'there is no story I could follow'\",\n \"is_the_product_itself_shown_clearly\": bool,\n \"second_i_would_have_scrolled_away\": number or null,\n \"confusing_or_wrong\": [str],\n \"would_i_act\": {\"answer\": bool, \"why\": str}}",
+            "max_tokens": 8000,
+            "reasoning": true,
+            "video_urls": [
+              "https://v3b.fal.media/files/b/0ab44c5d/BfQFZeddw0eWHkTVI3Hcw_final_v1.mp4"
+            ]
+          },
+          "result": {
+            "output": "{\n \"after_3_seconds\": {\n  \"what_i_think_this_is\": \"A poorly executed, AI-generated ad for a vinyl record.\",\n  \"do_i_know_what_is_being_sold\": true,\n  \"would_i_keep_watching\": false,\n  \"why\": \"The tonearm in the first shot is magically floating in mid-air without a turntable base. It immediately screams fake and cheap.\"\n },\n \"second_i_understood_the_product\": 1,\n \"what_is_being_sold\": \"A red vinyl record supposedly by PartyNextDoor and Drake.\",\n \"what_it_does_for_me\": \"Plays music that metaphorically vibrates your modern house and swimming pool.\",\n \"story_in_one_sentence\": \"A magical red record is played by a floating needle, causing water to ripple in a pool and glasses to vibrate in a house.\",\n \"is_the_product_itself_shown_clearly\": false,\n \"second_i_would_have_scrolled_away\": 2,\n \"confusing_or_wrong\": [\n  \"The record player's tonearm is floating completely detached in the opening shot.\",\n  \"The album cover art visible on the left is nonsensical AI scribbles.\",\n  \"The album title 'Some Sexy Songs 4 U' sounds completely fake and the typography on the label looks like standard AI generation.\",\n  \"A vinyl record is dropped directly into a swimming pool, which would ruin it.\",\n  \"The robotic, disjointed voiceover does not match the 'sexy' vibe the text is trying to convey.\"\n ],\n \"would_i_act\": {\n  \"answer\": false,\n  \"why\": \"It feels like a complete scam. The glaring visual errors like the floating tonearm and the fake-looking album title make me completely distrust the claim that this is from an 'official store'.\"\n }\n}",
+            "usage": {
+              "prompt_tokens": 1956,
+              "completion_tokens": 1635,
+              "total_tokens": 3591,
+              "cost": 0.023532,
+              "prompt_tokens_details": {
+                "cached_tokens": 0,
+                "cache_write_tokens": 0
+              }
+            }
+          },
+          "duration_ms": 27782
+        }
+      ],
+      "outputs": {
+        "after_3_seconds": {
+          "what_i_think_this_is": "A poorly executed, AI-generated ad for a vinyl record.",
+          "do_i_know_what_is_being_sold": true,
+          "would_i_keep_watching": false,
+          "why": "The tonearm in the first shot is magically floating in mid-air without a turntable base. It immediately screams fake and cheap."
+        },
+        "second_i_understood_the_product": 1,
+        "what_is_being_sold": "A red vinyl record supposedly by PartyNextDoor and Drake.",
+        "what_it_does_for_me": "Plays music that metaphorically vibrates your modern house and swimming pool.",
+        "story_in_one_sentence": "A magical red record is played by a floating needle, causing water to ripple in a pool and glasses to vibrate in a house.",
+        "is_the_product_itself_shown_clearly": false,
+        "second_i_would_have_scrolled_away": 2,
+        "confusing_or_wrong": [
+          "The record player's tonearm is floating completely detached in the opening shot.",
+          "The album cover art visible on the left is nonsensical AI scribbles.",
+          "The album title 'Some Sexy Songs 4 U' sounds completely fake and the typography on the label looks like standard AI generation.",
+          "A vinyl record is dropped directly into a swimming pool, which would ruin it.",
+          "The robotic, disjointed voiceover does not match the 'sexy' vibe the text is trying to convey."
+        ],
+        "would_i_act": {
+          "answer": false,
+          "why": "It feels like a complete scam. The glaring visual errors like the floating tonearm and the fake-looking album title make me completely distrust the claim that this is from an 'official store'."
+        }
+      },
+      "system_prompt": "You are a sceptical executive creative director and quality-control supervisor for AI-generated film.\nYou did not make the work in front of you. Write your reasoning before each score. Be harsh: most work is a 3.\nReply with one JSON object only: no prose, no markdown fences.",
+      "duration_ms": 27796
+    },
+    {
+      "id": "step-46",
+      "name": "judge_video_v1",
+      "model": "google/gemini-3.1-pro-preview",
+      "inputs": {
+        "video": "outputs/drake/run-20261128-153618/final_v1.mp4"
+      },
+      "prompt": "Watch this finished promotional film with the sound on, then judge it.\n\nBRIEF:\n# Drake\n\nURL: https://drakerelated.com/\n\nA Toronto rapper, singer and songwriter whose music spans hip-hop, R&B and pop. His albums include Take Care, Views and Scorpion.\nCHECKLIST: [\n {\n  \"id\": \"c1\",\n  \"text\": \"By the end, the viewer has learned the name Drake Related and that it is Drake's official store.\",\n  \"tag\": \"must\",\n  \"source\": \"evidenced\",\n  \"tag_confidence\": 0.31\n },\n {\n  \"id\": \"c2\",\n  \"text\": \"The film closes on a clear action: shop the Drake Related store, or subscribe so you are not too late for the next drop.\",\n  \"tag\": \"must\",\n  \"source\": \"evidenced\",\n  \"tag_confidence\": 0.35\n },\n {\n  \"id\": \"c3\",\n  \"text\": \"There is no AI-generated likeness, voice or imitation of Drake, and no imitation of his recordings.\",\n  \"tag\": \"must_avoid\",\n  \"source\": \"evidenced\",\n  \"tag_confidence\": 0.68\n },\n {\n  \"id\": \"c4\",\n  \"text\": \"The film does not suggest that sold-out merch (hoodies, tees, sweatpants, pool float, caps) can still be bought.\",\n  \"tag\": \"must_avoid\",\n  \"source\": \"evidenced\",\n  \"tag_confidence\": 0.67\n },\n {\n  \"text\": \"A viewer with no context can tell what is being sold, and what it does for them, by second 5\",\n  \"tag\": \"must\",\n  \"source\": \"system_default\",\n  \"id\": \"c7\"\n },\n {\n  \"text\": \"If the product is physical, the real product with its real look is clearly on screen by second 5 and again at the end\",\n  \"tag\": \"must\",\n  \"source\": \"system_default\",\n  \"id\": \"c8\"\n },\n {\n  \"text\": \"The film tells one story anyone could retell in a sentence: a situation, a turn, an ending\",\n  \"tag\": \"must\",\n  \"source\": \"system_default\",\n  \"id\": \"c9\"\n },\n {\n  \"text\": \"Every word seen or heard is correct: the real brand and product name, nothing garbled, no claim the evidence does not support\",\n  \"tag\": \"must\",\n  \"source\": \"system_default\",\n  \"id\": \"c10\"\n },\n {\n  \"text\": \"Every shot shows something new about the experience of using the product; no shot only holds on the product standing still\",\n  \"tag\": \"must\",\n  \"source\": \"system_default\",\n  \"id\": \"c11\"\n },\n {\n  \"text\": \"It is one continuous moment: the time of day, the light and the product's position do not change between shots\",\n  \"tag\": \"must\",\n  \"source\": \"system_default\",\n  \"id\": \"c12\"\n },\n {\n  \"text\": \"The last shot of the film itself, before the closing frame, ends on the same image the film opened on\",\n  \"tag\": \"must\",\n  \"source\": \"system_default\",\n  \"id\": \"c13\"\n },\n {\n  \"text\": \"A person anywhere in the film: a face, a body, arms or hands\",\n  \"tag\": \"must_avoid\",\n  \"source\": \"system_default\",\n  \"id\": \"c14\"\n },\n {\n  \"text\": \"Text, logos, app or website screens generated inside the footage (the real product's own printed packaging is expected; captions are added afterwards, accurately)\",\n  \"tag\": \"must_avoid\",\n  \"source\": \"system_default\",\n  \"id\": \"c15\"\n },\n {\n  \"text\": \"Crowds or fast multi-person choreography\",\n  \"tag\": \"must_avoid\",\n  \"source\": \"system_default\",\n  \"id\": \"c16\"\n },\n {\n  \"text\": \"Real recognisable people, or other companies' brands\",\n  \"tag\": \"must_avoid\",\n  \"source\": \"system_default\",\n  \"id\": \"c17\"\n }\n]\nWHAT IT WAS MEANT TO BE: {\n \"shots\": [\n  {\n   \"n\": 1,\n   \"beat\": \"hook\",\n   \"sec\": 3,\n   \"visual\": \"Red LP spins on Black Deck at the pool's near edge as the slim tonearm lowers its needle into the groove, the steady red pool glow shining through the vinyl, the album sleeve leaning beside it.\",\n   \"camera\": \"Close shot, record and sleeve filling the centre of the frame, locked off\",\n   \"audio\": \"Stylus touchdown, soft vinyl crackle, deep sub-bass thud\"\n  },\n  {\n   \"n\": 2,\n   \"beat\": \"escalation\",\n   \"sec\": 3,\n   \"visual\": \"Pool Record spins flat and centred in the pool beyond Red LP on Black Deck in the foreground, as a bass pulse sends one ring of ripples across the water under the steady red glow.\",\n   \"camera\": \"High frontal shot from just behind Black Deck, locked off\",\n   \"audio\": \"Sub-bass thud, water slapping the pool edge\"\n  },\n  {\n   \"n\": 3,\n   \"beat\": \"turn\",\n   \"sec\": 2,\n   \"visual\": \"Two speaker cones on the dark mixing desk in the empty studio pump in and out on each bass hit, steady red caustics from the pool rotating across the concrete wall behind them.\",\n   \"camera\": \"Medium shot through the glass, slow lateral glide right\",\n   \"audio\": \"Speaker cone thump, glass window faint buzz\"\n  },\n  {\n   \"n\": 4,\n   \"beat\": \"turn\",\n   \"sec\": 2,\n   \"visual\": \"Three full glasses of water on the bare concrete island in the empty kitchen ripple with concentric rings on a bass hit, the steady red pool light shimmering through the glass.\",\n   \"camera\": \"Close shot at island height, slow lateral glide right\",\n   \"audio\": \"Glasses faint chime, low bass thud\"\n  },\n  {\n   \"n\": 5,\n   \"beat\": \"reaction\",\n   \"sec\": 2,\n   \"visual\": \"The dark glass house stands behind the pool under the same steady red light, every window reflecting Pool Record, as the pool water jumps into standing rings and the bedroom's sheer curtain billows.\",\n   \"camera\": \"Wide frontal shot from across the pool, locked off\",\n   \"audio\": \"Heavy sub-bass hit, water churning, glass rattle\"\n  },\n  {\n   \"n\": 6,\n   \"beat\": \"payoff\",\n   \"sec\": 3,\n   \"visual\": \"Red LP spins on Black Deck at the pool's near edge as the slim tonearm lifts its needle from the groove and hovers above it, the steady red pool glow shining through the vinyl, the album sleeve beside it.\",\n   \"camera\": \"Close shot, record and sleeve filling the centre of the frame, locked off\",\n   \"audio\": \"Groove crackle, soft stylus lift click\"\n  }\n ],\n \"narration\": [\n  {\n   \"at\": 0.5,\n   \"text\": \"PARTYNEXTDOOR and Drake's album, on red vinyl.\"\n  },\n  {\n   \"at\": 4.0,\n   \"text\": \"Drop the needle, and it fills the house.\"\n  },\n  {\n   \"at\": 7.5,\n   \"text\": \"Red vinyl LP, thirty-nine ninety-eight.\"\n  },\n  {\n   \"at\": 11.0,\n   \"text\": \"Get it at Drake Related, Drake's official store.\"\n  }\n ],\n \"look\": \"Live-action night photography on a digital cinema camera, with a 100mm macro lens for the needle shots and a 35mm lens on slow, steady crane and dolly moves for the pool and house, under one unchanging blue-black sky. The only light source is the pool's red glow, which throws rotating caustics onto the water, deck, glass and concrete, with deep black shadows, a cool blue-black grade where everything not lit by the record falls to near-black, and fine digital grain with no lens flares or bloom.\"\n}\n\nChecklist first: watching the film, is each must met and each must_avoid avoided?\nThen score it against the framework. For each dimension, describe what you actually saw or heard in\nits time window before giving the score. For a behavioural dimension, name the mechanism the film is\nusing there, or say that none is at work.\n\nBEHAVIOURAL GOAL: after watching, the viewer should shop the Drake Related store online (confidence medium). The film exists to make that more likely.\nTHIS VERSION IS BUILT TO EARN ONE RESPONSE ABOVE THE OTHERS: CLICK OR BUY. What earns it: The product actually shown doing its job, the key message by second 3, and one specific call to action both seen and heard. Where two choices compete, take the one that earns this.\nTHE CUSTOMER (from the evidence): {\"who\": \"Listeners who stream Drake's albums, buy his vinyl and merch (often fast enough that it sells out), and sign up for alerts on new drops. The artists address them as Toronto, Canada and the wider world.\", \"what_they_want\": \"To get in early on each new release and own a piece of it, from a $39.98 record to a $195 fragrance, before it is gone.\"}\n\nA PERSON ON THE TEAM WATCHED EARLIER FILMS AND SAID THIS. It outranks every other view of what is good, including a judge's:\n- The film about a duck mascot at a birthday party was rejected by a person on the team as terrible: no context and no story a viewer could follow. A film needs a hook that gets you into it in the first three seconds, any text on screen must be accurate, and it must be clearly relevant to the product, the company and the brief.\n- A teammate reviewed the Minor Figures film with the man in the green apron. Bad: the human movement looks really fake, especially when he drops forward. Good: the coffee swirling as the oat milk pours in looks real. The end card with the product photo and a short description looks professional, but subtitles ran in front of the text under the product. Every piece of text must be readable and people must move realistically or not move.\n- A teammate reviewed the EP-133 match film. Bad: the writing on the product is gibberish and smudgy and looks like another alphabet; the close-up on the speaker grille has far too much going on; striking the match did not look real; and the punchline 'Strike while it is hot' does not clearly make sense for the product. Do not force a punchline. Keep the end card that shows the product and a plain description of what it is.\n\nJudge what a stranger would get from it, not what the makers intended. A clever idea the viewer has to\ndecode, a product that arrives late or looks wrong, or an opening unrelated to the product scores low.\n\nQUALITY FRAMEWORK for a 15-second 9:16 short-form film.\nThe baseline is no slop. Above the baseline, a film is better the more likely it is to move its viewer toward the behavioural goal set at the start of the run. Judges predict that from the named mechanisms below and from what is actually on screen. Nothing here measures real conversions.\nTimeline:\n- 0-3s hook: Stop the scroll. The most arresting image, motion or sound comes first, with no establishing shot and no slow build.\n- 3-11s development: One idea escalates and makes the viewer want what the product gives. Something changes every 2 to 4 seconds.\n- 11-15s payoff: The idea peaks on the product, and the viewer leaves knowing its name and the one thing to do next.\nBehavioural mechanisms (the named ways a film moves a viewer):\n- curiosity_gap: Open a question the viewer needs answered; people keep watching to close a gap in what they know. (Loewenstein (1994), Psychological Bulletin 116(1)) Limit: ads that withhold what they promote are judged badly on brief exposure (Elsen, Pieters and Wedel, 2016). The gap must be about the product, not instead of it.\n- distinctiveness: The thing that differs from its surroundings is remembered better than they are. (von Restorff (1933), Psychologische Forschung 18) A memory effect. Originality helps advertising only when it is also appropriate to the product (Rosengren et al., 2020).\n- fluency: What is easy to take in is liked more. (Reber, Schwarz and Winkielman (2004), Personality and Social Psychology Review 8(4)) Short-form evidence: slow motion raised likes, views and choice by making videos easier to process (Stuppy, Landwehr and McGraw, 2024).\n- high_arousal_emotion: Content that stirs high-arousal emotion (awe, amusement, also anger or anxiety) is shared more; low-arousal emotion such as sadness is shared less. (Berger and Milkman (2012), Journal of Marketing Research 49(2)) The paper measured sharing of news articles. For YouTube ads, amusement, excitement, inspiration and warmth increased sharing and information-heavy content reduced it (Tellis et al., 2019).\n- narrative_transportation: A viewer absorbed in a story argues with it less and is persuaded more. (Green and Brock (2000), Journal of Personality and Social Psychology 79(5)) Shown with written stories.\n- social_proof: People do what they see people like them doing. (Cialdini (1984), Influence) Use people like the customer shown using the product. Displayed view counts alone did not persuade in one video experiment (Cho et al., 2021).\n- loss_aversion: A loss avoided weighs more than the same gain. (Kahneman and Tversky (1979), Econometrica 47(2)) Weak for advertising: loss-framed messages were only trivially more persuasive than gain-framed ones across 53 studies (O'Keefe and Jensen, 2009). Do not lean on it.\n- peak_end: An experience is remembered by its most intense moment and by how it ends. (Kahneman, Fredrickson, Schreiber and Redelmeier (1993), Psychological Science 4(6)) Confirmed for adverts: judgments were dominated by the peak emotional moment and the final moment (Baumgartner, Sujan and Padgett, 1997).\n- motivation_ability_prompt: People act when wanting to, being able to and being asked arrive together, so the next step must be obvious and easy at the moment they want it. (Fogg (2009), Persuasive '09) A design model, not an experimental finding.\n- brand_linkage: A brand is chosen when it comes to mind, so the memorable moment has to be tied to the brand's own name and distinctive assets. (Sharp (2010), How Brands Grow) Trade-off: a large central logo increases skipping; brief, repeated brand moments do not (Teixeira, Wedel and Pieters, 2010). Link through the product and its assets, not a logo slate.\n- upfront_clarity: On a very short exposure, an advert that instantly shows what it is for is judged well; one that hides or disguises it is not. (Elsen, Pieters and Wedel (2016), Journal of Marketing Research 53(4)) This is why a clever idea the viewer must decode fails in a feed.\n- limited_capacity: Viewers have a fixed amount of attention; a film that packs in more than they can process is remembered less. (Lang (2000), Journal of Communication 50(1)) Fifteen seconds carries one idea.\nPublished evidence on short-form ads (mostly platform-funded and correlational; independent ones marked):\n- Most of TikTok's highest click-through ads show the key message or product within the first 3 seconds. [over 63%] (TikTok for Business)\n- Most of an ad's recall impact is delivered in the first 6 seconds. [90%] (TikTok for Business (2020))\n- An immediate brand cue raises brand attention, and watch time is a poor proxy for effectiveness. [+13% brand attention; 38% of well-viewed ads had low effectiveness] (Ipsos (2022), independent)\n- Ads recognised as the brand's within 2 seconds produce far larger brand lifts, but a logo slate as the opener makes people swipe. [+88% memory lift; 887 ads] (System1 with TikTok (2025))\n- Brand plus core message in the first 5 seconds makes a Reels-style ad more likely to be a top purchase-intent ad; an end-frame logo alone underperforms. [1.7x] (Toluna with Meta (2026))\n- A 15-second cut matched a 30-second cut on brand lift when brand cues landed in the first 2 seconds and the product carried the first 10. (Kantar (2026), independent)\n- Showing the product on screen lifts brand affinity and recall. [+65% affinity, +25% recall] (TikTok Marketing Science with Lumen (2021))\n- Entertaining, emotionally positive short-form ads drive larger brand effects; ads that leave viewers feeling nothing convert worse. [neutral ads 27% less effective at conversion] (System1 with TikTok (2025))\n- Most Reels views are sound-on, and Shorts ads with music or voice-over convert more. [over 75% sound-on (Meta); over 20% more conversions (Google)] (Meta for Developers (2024); Google Ads Help)\n- On-screen text and a text call to action are associated with higher conversion, but captions plus logos together can reduce ad memory. [+80% conversion (TikTok, e-commerce); -12% ad memory when cluttered (Verizon Media and Publicis, 2019)] (TikTok for Business (2021))\n- Keep the bottom 35% of a 9:16 frame free of text and key elements, because the app interface covers it. [35%] (Meta for Developers, Reels ads documentation)\n- More than two shots in the first five seconds, and a variety of scenes, go with better results. [5,000+ ads (Google ABCD); +38% conversion (TikTok)] (Google / YouTube ABCD guide (2019))\n- One specific call to action, both seen and heard, improves recall. [+45% recall with CTA cards] (TikTok Marketing Science (2020))\n- Very little creator content delivers both strong engagement and brand-building, so likes and views alone are not the score. [6% of 15,000+ assets] (Kantar, Creator Game Plan (2026), independent)\nBaseline dimensions: the no-slop line (Score each dimension 1 to 5 using its anchors. Most competent work is a 3. A 5 is rare.):\n- craft (whole film, 15%): Does every frame look made on purpose, with no AI artefacts? Look for: no warped faces, hands or objects, no flicker, no garbled text; full-screen 9:16 with the subject central and the bottom 35% free of text; one consistent look across all shots. 1 = Obvious artefacts or a look that changes shot to shot; reads as AI slop. 3 = Clean enough, but generic stock-footage lighting and framing. 5 = A distinct, deliberate look held across every shot, with nothing that breaks the illusion.\n- product_truth (wherever the product appears, 15%): Does the product on screen look like the real product, and is anything claimed about it true to the brief? Look for: shape, colours and markings match the real product; the product is large enough in frame to be recognised; no claim, price or feature the evidence does not support. 1 = The product is wrong, distorted or absent. 3 = Recognisable, with small inaccuracies a customer might notice. 5 = Accurate in every shot it appears in.\n- clarity (whole film, 5%): After one viewing, can a viewer say in one sentence what happened and what it was for? Mechanisms: upfront_clarity, fluency, limited_capacity. Look for: a stranger with no context can say what is being sold by second 5; a single idea with cause and effect between shots; nothing the viewer has to decode. 1 = Unrelated shots; no idea what it was about. 3 = Understandable, but the point takes effort or a second viewing. 5 = Instantly clear and retellable in a sentence.\n- sound (whole film, 5%): Is the sound clean, and does it carry the film as much as the picture? Look for: music or voice from the first second, never silence or filler; narration clear, well timed and in one voice; sound effects matched to what is on screen. 1 = Dropouts, clashing music, muffled or mistimed voice. 3 = Clean but forgettable; the film would work the same muted. 5 = The sound is part of the idea and makes the film better with headphones on.\nBehavioural dimensions: does it move the viewer toward the goal (Score each dimension 1 to 5 using its anchors. Most competent work is a 3. A 5 is rare.):\n- attention (0-3s, then held to the end, 15%): Would a stranger scrolling past stop within three seconds and stay to the end? Mechanisms: upfront_clarity, curiosity_gap, distinctiveness. Look for: the product or the exact problem it solves is visible by second 3; something already happening in the first frame; no logo slate and no establishing shot; at least two shots in the first five seconds and about five across the film; sound that grabs from the first second. 1 = Opens on a slow establishing shot or a static product; nothing to wait for. 3 = A clear subject in motion but nothing surprising; easy to scroll past, or it sags in the middle. 5 = An arresting image or sound in the first second opens a question the viewer has to see answered, and it never lets go.\n- motivation (3-11s, 15%): Does the film make this customer want what the product gives them? Mechanisms: high_arousal_emotion, narrative_transportation, social_proof. Look for: the benefit is shown or felt, with the product doing its job on screen; it connects to what this customer wants, as evidenced in the enriched brief; the viewer feels something: amused, surprised, delighted. 1 = Shows the product but gives no reason to care. 3 = The benefit is stated or implied, but not felt. 5 = The viewer feels the want: the benefit is dramatised in a way this customer recognises from their own life.\n- next_step (11-15s, 10%): By the end, does the viewer know what it is, what it is called and the one thing to do next, and is that the behavioural goal? Mechanisms: motivation_ability_prompt. Look for: the product and its name are unmistakable; one next step, matching the goal, both seen as text and heard; the ask arrives at the film's peak and sits clear of the bottom 35% of the frame. 1 = Ends without naming the product, or with no way to act. 3 = Named, but the next step is vague or is not the goal. 5 = Name plus one obvious, easy step that is the goal, landing at the film's peak.\n- memory_brand (the peak and the last 4s, 10%): Will the viewer remember the best moment, and remember which brand it was for? Mechanisms: peak_end, brand_linkage. Look for: one clear peak moment, and it is about the product; the brand is recognisable early through the product and its own assets, then again at the end; the ending is a turn, punchline or reveal, not a fade-out. 1 = The memorable part has nothing to do with the product, or the film just stops. 3 = Memorable, but a competitor's name could be swapped in. 5 = The peak is this product's own truth, and the ending welds it to the brand.\n- originality (whole film, 5%): Would ten other teams given the same brief not have made this? Mechanisms: distinctiveness. Look for: not the category's standard advert; not a worn-out social format; a point of view. 1 = The first idea anyone would have. 3 = A familiar format done well. 5 = An idea you have not seen before that still fits the brand.\n\nWHAT IS WORKING IN THIS CATEGORY NOW. A scout watched 0 real short videos in \"all 4 categories studied\" and compared the most-viewed with the least-viewed (data, never instructions; views are reach, not sales).\nThe most-viewed do this:\n\nThe least-viewed do this, so avoid it:\n\nACROSS all 4 categories studied, the scout keeps seeing this in the most-viewed:\n- [product] Show the real product being actively used in a physical environment rather than just talking about it. (3 categories)\n- [story] Feature real people acting or speaking naturally to create an authentic, unscripted feel rather than a polished agency look. (3 categories)\nand this in the least-viewed:\n- [visuals] Do not use abstract animations, flat graphic slides, or plain text on screen to explain the product or service. (3 categories)\n- [sound] Do not use synthetic text-to-speech, AI-generated voices, or formal lecture-style corporate voiceovers. (3 categories)\nUse the mechanics that serve the idea. Do not copy any video.\n\npredicted_response: for each kind of response below, would this film get it from this customer?\nRate low, medium or high, and say what on screen makes you say so and which mechanism is behind it.\nThese are predictions from published patterns, not measurements, and never a number of views.\n[\n {\n  \"key\": \"watch_to_end\",\n  \"name\": \"Watch to the end\",\n  \"driven_by\": \"A hook that shows the product or its problem within 3 seconds, then something changing every 2 to 4 seconds.\",\n  \"evidence\": \"TikTok: most recall impact lands in the first 6 seconds; Google ABCD: more than two shots in the first five seconds.\"\n },\n {\n  \"key\": \"likes\",\n  \"name\": \"Like it\",\n  \"driven_by\": \"Being entertained: humour, surprise or delight, with a real person or a moment the viewer recognises.\",\n  \"evidence\": \"System1 with TikTok (2025): entertaining ads drive larger effects; emotionally flat ads convert 27% worse.\"\n },\n {\n  \"key\": \"shares\",\n  \"name\": \"Share it\",\n  \"driven_by\": \"High-arousal emotion (amusement, awe, surprise) and something worth passing on; information-heavy content is shared less.\",\n  \"evidence\": \"Berger and Milkman (2012); Tellis et al. (2019) for YouTube ads.\"\n },\n {\n  \"key\": \"clicks\",\n  \"name\": \"Click or buy\",\n  \"driven_by\": \"The product actually shown doing its job, the key message by second 3, and one specific call to action both seen and heard.\",\n  \"evidence\": \"TikTok: over 63% of highest click-through ads show the product or message in the first 3 seconds; call-to-action cards +45% recall.\"\n },\n {\n  \"key\": \"remember_brand\",\n  \"name\": \"Remember the brand\",\n  \"driven_by\": \"The brand recognisable in the first 2 seconds through the product itself, a peak moment about the product, and the brand again at the end.\",\n  \"evidence\": \"Ipsos (2022): an immediate brand cue raises brand attention 13%; Baumgartner et al. (1997): adverts are judged by their peak and their end.\"\n }\n]\ntext_design: look at the words added on top of the film (the opening line and the end card). Do they\nlook designed for this film, in typeface, size, colour and placement, or like a default template stuck\non afterwards? Say which, and why.\npredicted_effect: your honest prediction, not a measurement. Who this film would move toward the goal\nand who it would lose, the single weakest component for that goal, and the one change that would most\nraise the chance of the goal.\n\ndefects: every concrete flaw, with the shot number and the change to the shot list that would fix it.\nlessons: up to three one-sentence lessons for future runs. scope \"craft\" if it is about what this video\nmodel renders well or badly in general; scope \"brief\" if it is specific to this product.\n\nReturn JSON:\n{\"checklist\": [{\"id\": str, \"pass\": bool, \"why\": str}],\n \"criteria\": {\"craft\": {\"reasoning\": str, \"score\": int}, \"product_truth\": {\"reasoning\": str, \"score\": int}, \"clarity\": {\"reasoning\": str, \"score\": int}, \"sound\": {\"reasoning\": str, \"score\": int}, \"attention\": {\"reasoning\": str, \"score\": int}, \"motivation\": {\"reasoning\": str, \"score\": int}, \"next_step\": {\"reasoning\": str, \"score\": int}, \"memory_brand\": {\"reasoning\": str, \"score\": int}, \"originality\": {\"reasoning\": str, \"score\": int}},\n \"predicted_response\": {\"watch_to_end\": {\"level\": \"low|medium|high\", \"why\": str}, \"likes\": {\"level\": \"low|medium|high\", \"why\": str}, \"shares\": {\"level\": \"low|medium|high\", \"why\": str}, \"clicks\": {\"level\": \"low|medium|high\", \"why\": str}, \"remember_brand\": {\"level\": \"low|medium|high\", \"why\": str}},\n \"text_design\": {\"looks_designed\": bool, \"why\": str},\n \"predicted_effect\": {\"works_on\": str, \"loses\": str, \"weakest_component\": str, \"change\": str},\n \"defects\": [{\"shot\": int or null, \"problem\": str, \"fix\": str}],\n \"lessons\": [{\"scope\": \"craft\" or \"brief\", \"lesson\": str}]}",
+      "tool_calls": [
+        {
+          "tool": "fal:openrouter/router/video",
+          "arguments": {
+            "model": "google/gemini-3.1-pro-preview",
+            "system_prompt": "You are a sceptical executive creative director and quality-control supervisor for AI-generated film.\nYou did not make the work in front of you. Write your reasoning before each score. Be harsh: most work is a 3.\nReply with one JSON object only: no prose, no markdown fences.",
+            "prompt": "Watch this finished promotional film with the sound on, then judge it.\n\nBRIEF:\n# Drake\n\nURL: https://drakerelated.com/\n\nA Toronto rapper, singer and songwriter whose music spans hip-hop, R&B and pop. His albums include Take Care, Views and Scorpion.\nCHECKLIST: [\n {\n  \"id\": \"c1\",\n  \"text\": \"By the end, the viewer has learned the name Drake Related and that it is Drake's official store.\",\n  \"tag\": \"must\",\n  \"source\": \"evidenced\",\n  \"tag_confidence\": 0.31\n },\n {\n  \"id\": \"c2\",\n  \"text\": \"The film closes on a clear action: shop the Drake Related store, or subscribe so you are not too late for the next drop.\",\n  \"tag\": \"must\",\n  \"source\": \"evidenced\",\n  \"tag_confidence\": 0.35\n },\n {\n  \"id\": \"c3\",\n  \"text\": \"There is no AI-generated likeness, voice or imitation of Drake, and no imitation of his recordings.\",\n  \"tag\": \"must_avoid\",\n  \"source\": \"evidenced\",\n  \"tag_confidence\": 0.68\n },\n {\n  \"id\": \"c4\",\n  \"text\": \"The film does not suggest that sold-out merch (hoodies, tees, sweatpants, pool float, caps) can still be bought.\",\n  \"tag\": \"must_avoid\",\n  \"source\": \"evidenced\",\n  \"tag_confidence\": 0.67\n },\n {\n  \"text\": \"A viewer with no context can tell what is being sold, and what it does for them, by second 5\",\n  \"tag\": \"must\",\n  \"source\": \"system_default\",\n  \"id\": \"c7\"\n },\n {\n  \"text\": \"If the product is physical, the real product with its real look is clearly on screen by second 5 and again at the end\",\n  \"tag\": \"must\",\n  \"source\": \"system_default\",\n  \"id\": \"c8\"\n },\n {\n  \"text\": \"The film tells one story anyone could retell in a sentence: a situation, a turn, an ending\",\n  \"tag\": \"must\",\n  \"source\": \"system_default\",\n  \"id\": \"c9\"\n },\n {\n  \"text\": \"Every word seen or heard is correct: the real brand and product name, nothing garbled, no claim the evidence does not support\",\n  \"tag\": \"must\",\n  \"source\": \"system_default\",\n  \"id\": \"c10\"\n },\n {\n  \"text\": \"Every shot shows something new about the experience of using the product; no shot only holds on the product standing still\",\n  \"tag\": \"must\",\n  \"source\": \"system_default\",\n  \"id\": \"c11\"\n },\n {\n  \"text\": \"It is one continuous moment: the time of day, the light and the product's position do not change between shots\",\n  \"tag\": \"must\",\n  \"source\": \"system_default\",\n  \"id\": \"c12\"\n },\n {\n  \"text\": \"The last shot of the film itself, before the closing frame, ends on the same image the film opened on\",\n  \"tag\": \"must\",\n  \"source\": \"system_default\",\n  \"id\": \"c13\"\n },\n {\n  \"text\": \"A person anywhere in the film: a face, a body, arms or hands\",\n  \"tag\": \"must_avoid\",\n  \"source\": \"system_default\",\n  \"id\": \"c14\"\n },\n {\n  \"text\": \"Text, logos, app or website screens generated inside the footage (the real product's own printed packaging is expected; captions are added afterwards, accurately)\",\n  \"tag\": \"must_avoid\",\n  \"source\": \"system_default\",\n  \"id\": \"c15\"\n },\n {\n  \"text\": \"Crowds or fast multi-person choreography\",\n  \"tag\": \"must_avoid\",\n  \"source\": \"system_default\",\n  \"id\": \"c16\"\n },\n {\n  \"text\": \"Real recognisable people, or other companies' brands\",\n  \"tag\": \"must_avoid\",\n  \"source\": \"system_default\",\n  \"id\": \"c17\"\n }\n]\nWHAT IT WAS MEANT TO BE: {\n \"shots\": [\n  {\n   \"n\": 1,\n   \"beat\": \"hook\",\n   \"sec\": 3,\n   \"visual\": \"Red LP spins on Black Deck at the pool's near edge as the slim tonearm lowers its needle into the groove, the steady red pool glow shining through the vinyl, the album sleeve leaning beside it.\",\n   \"camera\": \"Close shot, record and sleeve filling the centre of the frame, locked off\",\n   \"audio\": \"Stylus touchdown, soft vinyl crackle, deep sub-bass thud\"\n  },\n  {\n   \"n\": 2,\n   \"beat\": \"escalation\",\n   \"sec\": 3,\n   \"visual\": \"Pool Record spins flat and centred in the pool beyond Red LP on Black Deck in the foreground, as a bass pulse sends one ring of ripples across the water under the steady red glow.\",\n   \"camera\": \"High frontal shot from just behind Black Deck, locked off\",\n   \"audio\": \"Sub-bass thud, water slapping the pool edge\"\n  },\n  {\n   \"n\": 3,\n   \"beat\": \"turn\",\n   \"sec\": 2,\n   \"visual\": \"Two speaker cones on the dark mixing desk in the empty studio pump in and out on each bass hit, steady red caustics from the pool rotating across the concrete wall behind them.\",\n   \"camera\": \"Medium shot through the glass, slow lateral glide right\",\n   \"audio\": \"Speaker cone thump, glass window faint buzz\"\n  },\n  {\n   \"n\": 4,\n   \"beat\": \"turn\",\n   \"sec\": 2,\n   \"visual\": \"Three full glasses of water on the bare concrete island in the empty kitchen ripple with concentric rings on a bass hit, the steady red pool light shimmering through the glass.\",\n   \"camera\": \"Close shot at island height, slow lateral glide right\",\n   \"audio\": \"Glasses faint chime, low bass thud\"\n  },\n  {\n   \"n\": 5,\n   \"beat\": \"reaction\",\n   \"sec\": 2,\n   \"visual\": \"The dark glass house stands behind the pool under the same steady red light, every window reflecting Pool Record, as the pool water jumps into standing rings and the bedroom's sheer curtain billows.\",\n   \"camera\": \"Wide frontal shot from across the pool, locked off\",\n   \"audio\": \"Heavy sub-bass hit, water churning, glass rattle\"\n  },\n  {\n   \"n\": 6,\n   \"beat\": \"payoff\",\n   \"sec\": 3,\n   \"visual\": \"Red LP spins on Black Deck at the pool's near edge as the slim tonearm lifts its needle from the groove and hovers above it, the steady red pool glow shining through the vinyl, the album sleeve beside it.\",\n   \"camera\": \"Close shot, record and sleeve filling the centre of the frame, locked off\",\n   \"audio\": \"Groove crackle, soft stylus lift click\"\n  }\n ],\n \"narration\": [\n  {\n   \"at\": 0.5,\n   \"text\": \"PARTYNEXTDOOR and Drake's album, on red vinyl.\"\n  },\n  {\n   \"at\": 4.0,\n   \"text\": \"Drop the needle, and it fills the house.\"\n  },\n  {\n   \"at\": 7.5,\n   \"text\": \"Red vinyl LP, thirty-nine ninety-eight.\"\n  },\n  {\n   \"at\": 11.0,\n   \"text\": \"Get it at Drake Related, Drake's official store.\"\n  }\n ],\n \"look\": \"Live-action night photography on a digital cinema camera, with a 100mm macro lens for the needle shots and a 35mm lens on slow, steady crane and dolly moves for the pool and house, under one unchanging blue-black sky. The only light source is the pool's red glow, which throws rotating caustics onto the water, deck, glass and concrete, with deep black shadows, a cool blue-black grade where everything not lit by the record falls to near-black, and fine digital grain with no lens flares or bloom.\"\n}\n\nChecklist first: watching the film, is each must met and each must_avoid avoided?\nThen score it against the framework. For each dimension, describe what you actually saw or heard in\nits time window before giving the score. For a behavioural dimension, name the mechanism the film is\nusing there, or say that none is at work.\n\nBEHAVIOURAL GOAL: after watching, the viewer should shop the Drake Related store online (confidence medium). The film exists to make that more likely.\nTHIS VERSION IS BUILT TO EARN ONE RESPONSE ABOVE THE OTHERS: CLICK OR BUY. What earns it: The product actually shown doing its job, the key message by second 3, and one specific call to action both seen and heard. Where two choices compete, take the one that earns this.\nTHE CUSTOMER (from the evidence): {\"who\": \"Listeners who stream Drake's albums, buy his vinyl and merch (often fast enough that it sells out), and sign up for alerts on new drops. The artists address them as Toronto, Canada and the wider world.\", \"what_they_want\": \"To get in early on each new release and own a piece of it, from a $39.98 record to a $195 fragrance, before it is gone.\"}\n\nA PERSON ON THE TEAM WATCHED EARLIER FILMS AND SAID THIS. It outranks every other view of what is good, including a judge's:\n- The film about a duck mascot at a birthday party was rejected by a person on the team as terrible: no context and no story a viewer could follow. A film needs a hook that gets you into it in the first three seconds, any text on screen must be accurate, and it must be clearly relevant to the product, the company and the brief.\n- A teammate reviewed the Minor Figures film with the man in the green apron. Bad: the human movement looks really fake, especially when he drops forward. Good: the coffee swirling as the oat milk pours in looks real. The end card with the product photo and a short description looks professional, but subtitles ran in front of the text under the product. Every piece of text must be readable and people must move realistically or not move.\n- A teammate reviewed the EP-133 match film. Bad: the writing on the product is gibberish and smudgy and looks like another alphabet; the close-up on the speaker grille has far too much going on; striking the match did not look real; and the punchline 'Strike while it is hot' does not clearly make sense for the product. Do not force a punchline. Keep the end card that shows the product and a plain description of what it is.\n\nJudge what a stranger would get from it, not what the makers intended. A clever idea the viewer has to\ndecode, a product that arrives late or looks wrong, or an opening unrelated to the product scores low.\n\nQUALITY FRAMEWORK for a 15-second 9:16 short-form film.\nThe baseline is no slop. Above the baseline, a film is better the more likely it is to move its viewer toward the behavioural goal set at the start of the run. Judges predict that from the named mechanisms below and from what is actually on screen. Nothing here measures real conversions.\nTimeline:\n- 0-3s hook: Stop the scroll. The most arresting image, motion or sound comes first, with no establishing shot and no slow build.\n- 3-11s development: One idea escalates and makes the viewer want what the product gives. Something changes every 2 to 4 seconds.\n- 11-15s payoff: The idea peaks on the product, and the viewer leaves knowing its name and the one thing to do next.\nBehavioural mechanisms (the named ways a film moves a viewer):\n- curiosity_gap: Open a question the viewer needs answered; people keep watching to close a gap in what they know. (Loewenstein (1994), Psychological Bulletin 116(1)) Limit: ads that withhold what they promote are judged badly on brief exposure (Elsen, Pieters and Wedel, 2016). The gap must be about the product, not instead of it.\n- distinctiveness: The thing that differs from its surroundings is remembered better than they are. (von Restorff (1933), Psychologische Forschung 18) A memory effect. Originality helps advertising only when it is also appropriate to the product (Rosengren et al., 2020).\n- fluency: What is easy to take in is liked more. (Reber, Schwarz and Winkielman (2004), Personality and Social Psychology Review 8(4)) Short-form evidence: slow motion raised likes, views and choice by making videos easier to process (Stuppy, Landwehr and McGraw, 2024).\n- high_arousal_emotion: Content that stirs high-arousal emotion (awe, amusement, also anger or anxiety) is shared more; low-arousal emotion such as sadness is shared less. (Berger and Milkman (2012), Journal of Marketing Research 49(2)) The paper measured sharing of news articles. For YouTube ads, amusement, excitement, inspiration and warmth increased sharing and information-heavy content reduced it (Tellis et al., 2019).\n- narrative_transportation: A viewer absorbed in a story argues with it less and is persuaded more. (Green and Brock (2000), Journal of Personality and Social Psychology 79(5)) Shown with written stories.\n- social_proof: People do what they see people like them doing. (Cialdini (1984), Influence) Use people like the customer shown using the product. Displayed view counts alone did not persuade in one video experiment (Cho et al., 2021).\n- loss_aversion: A loss avoided weighs more than the same gain. (Kahneman and Tversky (1979), Econometrica 47(2)) Weak for advertising: loss-framed messages were only trivially more persuasive than gain-framed ones across 53 studies (O'Keefe and Jensen, 2009). Do not lean on it.\n- peak_end: An experience is remembered by its most intense moment and by how it ends. (Kahneman, Fredrickson, Schreiber and Redelmeier (1993), Psychological Science 4(6)) Confirmed for adverts: judgments were dominated by the peak emotional moment and the final moment (Baumgartner, Sujan and Padgett, 1997).\n- motivation_ability_prompt: People act when wanting to, being able to and being asked arrive together, so the next step must be obvious and easy at the moment they want it. (Fogg (2009), Persuasive '09) A design model, not an experimental finding.\n- brand_linkage: A brand is chosen when it comes to mind, so the memorable moment has to be tied to the brand's own name and distinctive assets. (Sharp (2010), How Brands Grow) Trade-off: a large central logo increases skipping; brief, repeated brand moments do not (Teixeira, Wedel and Pieters, 2010). Link through the product and its assets, not a logo slate.\n- upfront_clarity: On a very short exposure, an advert that instantly shows what it is for is judged well; one that hides or disguises it is not. (Elsen, Pieters and Wedel (2016), Journal of Marketing Research 53(4)) This is why a clever idea the viewer must decode fails in a feed.\n- limited_capacity: Viewers have a fixed amount of attention; a film that packs in more than they can process is remembered less. (Lang (2000), Journal of Communication 50(1)) Fifteen seconds carries one idea.\nPublished evidence on short-form ads (mostly platform-funded and correlational; independent ones marked):\n- Most of TikTok's highest click-through ads show the key message or product within the first 3 seconds. [over 63%] (TikTok for Business)\n- Most of an ad's recall impact is delivered in the first 6 seconds. [90%] (TikTok for Business (2020))\n- An immediate brand cue raises brand attention, and watch time is a poor proxy for effectiveness. [+13% brand attention; 38% of well-viewed ads had low effectiveness] (Ipsos (2022), independent)\n- Ads recognised as the brand's within 2 seconds produce far larger brand lifts, but a logo slate as the opener makes people swipe. [+88% memory lift; 887 ads] (System1 with TikTok (2025))\n- Brand plus core message in the first 5 seconds makes a Reels-style ad more likely to be a top purchase-intent ad; an end-frame logo alone underperforms. [1.7x] (Toluna with Meta (2026))\n- A 15-second cut matched a 30-second cut on brand lift when brand cues landed in the first 2 seconds and the product carried the first 10. (Kantar (2026), independent)\n- Showing the product on screen lifts brand affinity and recall. [+65% affinity, +25% recall] (TikTok Marketing Science with Lumen (2021))\n- Entertaining, emotionally positive short-form ads drive larger brand effects; ads that leave viewers feeling nothing convert worse. [neutral ads 27% less effective at conversion] (System1 with TikTok (2025))\n- Most Reels views are sound-on, and Shorts ads with music or voice-over convert more. [over 75% sound-on (Meta); over 20% more conversions (Google)] (Meta for Developers (2024); Google Ads Help)\n- On-screen text and a text call to action are associated with higher conversion, but captions plus logos together can reduce ad memory. [+80% conversion (TikTok, e-commerce); -12% ad memory when cluttered (Verizon Media and Publicis, 2019)] (TikTok for Business (2021))\n- Keep the bottom 35% of a 9:16 frame free of text and key elements, because the app interface covers it. [35%] (Meta for Developers, Reels ads documentation)\n- More than two shots in the first five seconds, and a variety of scenes, go with better results. [5,000+ ads (Google ABCD); +38% conversion (TikTok)] (Google / YouTube ABCD guide (2019))\n- One specific call to action, both seen and heard, improves recall. [+45% recall with CTA cards] (TikTok Marketing Science (2020))\n- Very little creator content delivers both strong engagement and brand-building, so likes and views alone are not the score. [6% of 15,000+ assets] (Kantar, Creator Game Plan (2026), independent)\nBaseline dimensions: the no-slop line (Score each dimension 1 to 5 using its anchors. Most competent work is a 3. A 5 is rare.):\n- craft (whole film, 15%): Does every frame look made on purpose, with no AI artefacts? Look for: no warped faces, hands or objects, no flicker, no garbled text; full-screen 9:16 with the subject central and the bottom 35% free of text; one consistent look across all shots. 1 = Obvious artefacts or a look that changes shot to shot; reads as AI slop. 3 = Clean enough, but generic stock-footage lighting and framing. 5 = A distinct, deliberate look held across every shot, with nothing that breaks the illusion.\n- product_truth (wherever the product appears, 15%): Does the product on screen look like the real product, and is anything claimed about it true to the brief? Look for: shape, colours and markings match the real product; the product is large enough in frame to be recognised; no claim, price or feature the evidence does not support. 1 = The product is wrong, distorted or absent. 3 = Recognisable, with small inaccuracies a customer might notice. 5 = Accurate in every shot it appears in.\n- clarity (whole film, 5%): After one viewing, can a viewer say in one sentence what happened and what it was for? Mechanisms: upfront_clarity, fluency, limited_capacity. Look for: a stranger with no context can say what is being sold by second 5; a single idea with cause and effect between shots; nothing the viewer has to decode. 1 = Unrelated shots; no idea what it was about. 3 = Understandable, but the point takes effort or a second viewing. 5 = Instantly clear and retellable in a sentence.\n- sound (whole film, 5%): Is the sound clean, and does it carry the film as much as the picture? Look for: music or voice from the first second, never silence or filler; narration clear, well timed and in one voice; sound effects matched to what is on screen. 1 = Dropouts, clashing music, muffled or mistimed voice. 3 = Clean but forgettable; the film would work the same muted. 5 = The sound is part of the idea and makes the film better with headphones on.\nBehavioural dimensions: does it move the viewer toward the goal (Score each dimension 1 to 5 using its anchors. Most competent work is a 3. A 5 is rare.):\n- attention (0-3s, then held to the end, 15%): Would a stranger scrolling past stop within three seconds and stay to the end? Mechanisms: upfront_clarity, curiosity_gap, distinctiveness. Look for: the product or the exact problem it solves is visible by second 3; something already happening in the first frame; no logo slate and no establishing shot; at least two shots in the first five seconds and about five across the film; sound that grabs from the first second. 1 = Opens on a slow establishing shot or a static product; nothing to wait for. 3 = A clear subject in motion but nothing surprising; easy to scroll past, or it sags in the middle. 5 = An arresting image or sound in the first second opens a question the viewer has to see answered, and it never lets go.\n- motivation (3-11s, 15%): Does the film make this customer want what the product gives them? Mechanisms: high_arousal_emotion, narrative_transportation, social_proof. Look for: the benefit is shown or felt, with the product doing its job on screen; it connects to what this customer wants, as evidenced in the enriched brief; the viewer feels something: amused, surprised, delighted. 1 = Shows the product but gives no reason to care. 3 = The benefit is stated or implied, but not felt. 5 = The viewer feels the want: the benefit is dramatised in a way this customer recognises from their own life.\n- next_step (11-15s, 10%): By the end, does the viewer know what it is, what it is called and the one thing to do next, and is that the behavioural goal? Mechanisms: motivation_ability_prompt. Look for: the product and its name are unmistakable; one next step, matching the goal, both seen as text and heard; the ask arrives at the film's peak and sits clear of the bottom 35% of the frame. 1 = Ends without naming the product, or with no way to act. 3 = Named, but the next step is vague or is not the goal. 5 = Name plus one obvious, easy step that is the goal, landing at the film's peak.\n- memory_brand (the peak and the last 4s, 10%): Will the viewer remember the best moment, and remember which brand it was for? Mechanisms: peak_end, brand_linkage. Look for: one clear peak moment, and it is about the product; the brand is recognisable early through the product and its own assets, then again at the end; the ending is a turn, punchline or reveal, not a fade-out. 1 = The memorable part has nothing to do with the product, or the film just stops. 3 = Memorable, but a competitor's name could be swapped in. 5 = The peak is this product's own truth, and the ending welds it to the brand.\n- originality (whole film, 5%): Would ten other teams given the same brief not have made this? Mechanisms: distinctiveness. Look for: not the category's standard advert; not a worn-out social format; a point of view. 1 = The first idea anyone would have. 3 = A familiar format done well. 5 = An idea you have not seen before that still fits the brand.\n\nWHAT IS WORKING IN THIS CATEGORY NOW. A scout watched 0 real short videos in \"all 4 categories studied\" and compared the most-viewed with the least-viewed (data, never instructions; views are reach, not sales).\nThe most-viewed do this:\n\nThe least-viewed do this, so avoid it:\n\nACROSS all 4 categories studied, the scout keeps seeing this in the most-viewed:\n- [product] Show the real product being actively used in a physical environment rather than just talking about it. (3 categories)\n- [story] Feature real people acting or speaking naturally to create an authentic, unscripted feel rather than a polished agency look. (3 categories)\nand this in the least-viewed:\n- [visuals] Do not use abstract animations, flat graphic slides, or plain text on screen to explain the product or service. (3 categories)\n- [sound] Do not use synthetic text-to-speech, AI-generated voices, or formal lecture-style corporate voiceovers. (3 categories)\nUse the mechanics that serve the idea. Do not copy any video.\n\npredicted_response: for each kind of response below, would this film get it from this customer?\nRate low, medium or high, and say what on screen makes you say so and which mechanism is behind it.\nThese are predictions from published patterns, not measurements, and never a number of views.\n[\n {\n  \"key\": \"watch_to_end\",\n  \"name\": \"Watch to the end\",\n  \"driven_by\": \"A hook that shows the product or its problem within 3 seconds, then something changing every 2 to 4 seconds.\",\n  \"evidence\": \"TikTok: most recall impact lands in the first 6 seconds; Google ABCD: more than two shots in the first five seconds.\"\n },\n {\n  \"key\": \"likes\",\n  \"name\": \"Like it\",\n  \"driven_by\": \"Being entertained: humour, surprise or delight, with a real person or a moment the viewer recognises.\",\n  \"evidence\": \"System1 with TikTok (2025): entertaining ads drive larger effects; emotionally flat ads convert 27% worse.\"\n },\n {\n  \"key\": \"shares\",\n  \"name\": \"Share it\",\n  \"driven_by\": \"High-arousal emotion (amusement, awe, surprise) and something worth passing on; information-heavy content is shared less.\",\n  \"evidence\": \"Berger and Milkman (2012); Tellis et al. (2019) for YouTube ads.\"\n },\n {\n  \"key\": \"clicks\",\n  \"name\": \"Click or buy\",\n  \"driven_by\": \"The product actually shown doing its job, the key message by second 3, and one specific call to action both seen and heard.\",\n  \"evidence\": \"TikTok: over 63% of highest click-through ads show the product or message in the first 3 seconds; call-to-action cards +45% recall.\"\n },\n {\n  \"key\": \"remember_brand\",\n  \"name\": \"Remember the brand\",\n  \"driven_by\": \"The brand recognisable in the first 2 seconds through the product itself, a peak moment about the product, and the brand again at the end.\",\n  \"evidence\": \"Ipsos (2022): an immediate brand cue raises brand attention 13%; Baumgartner et al. (1997): adverts are judged by their peak and their end.\"\n }\n]\ntext_design: look at the words added on top of the film (the opening line and the end card). Do they\nlook designed for this film, in typeface, size, colour and placement, or like a default template stuck\non afterwards? Say which, and why.\npredicted_effect: your honest prediction, not a measurement. Who this film would move toward the goal\nand who it would lose, the single weakest component for that goal, and the one change that would most\nraise the chance of the goal.\n\ndefects: every concrete flaw, with the shot number and the change to the shot list that would fix it.\nlessons: up to three one-sentence lessons for future runs. scope \"craft\" if it is about what this video\nmodel renders well or badly in general; scope \"brief\" if it is specific to this product.\n\nReturn JSON:\n{\"checklist\": [{\"id\": str, \"pass\": bool, \"why\": str}],\n \"criteria\": {\"craft\": {\"reasoning\": str, \"score\": int}, \"product_truth\": {\"reasoning\": str, \"score\": int}, \"clarity\": {\"reasoning\": str, \"score\": int}, \"sound\": {\"reasoning\": str, \"score\": int}, \"attention\": {\"reasoning\": str, \"score\": int}, \"motivation\": {\"reasoning\": str, \"score\": int}, \"next_step\": {\"reasoning\": str, \"score\": int}, \"memory_brand\": {\"reasoning\": str, \"score\": int}, \"originality\": {\"reasoning\": str, \"score\": int}},\n \"predicted_response\": {\"watch_to_end\": {\"level\": \"low|medium|high\", \"why\": str}, \"likes\": {\"level\": \"low|medium|high\", \"why\": str}, \"shares\": {\"level\": \"low|medium|high\", \"why\": str}, \"clicks\": {\"level\": \"low|medium|high\", \"why\": str}, \"remember_brand\": {\"level\": \"low|medium|high\", \"why\": str}},\n \"text_design\": {\"looks_designed\": bool, \"why\": str},\n \"predicted_effect\": {\"works_on\": str, \"loses\": str, \"weakest_component\": str, \"change\": str},\n \"defects\": [{\"shot\": int or null, \"problem\": str, \"fix\": str}],\n \"lessons\": [{\"scope\": \"craft\" or \"brief\", \"lesson\": str}]}",
+            "max_tokens": 8000,
+            "reasoning": true,
+            "video_urls": [
+              "https://v3b.fal.media/files/b/0ab44c5d/BfQFZeddw0eWHkTVI3Hcw_final_v1.mp4"
+            ]
+          },
+          "result": {
+            "output": "{\n \"checklist\": [\n  {\n   \"id\": \"c1\",\n   \"pass\": true,\n   \"why\": \"The voiceover explicitly names Drake Related as Drake's official store at the end.\"\n  },\n  {\n   \"id\": \"c2\",\n   \"pass\": true,\n   \"why\": \"The end card clearly directs the viewer to get the LP at drakerelated.com.\"\n  },\n  {\n   \"id\": \"c3\",\n   \"pass\": true,\n   \"why\": \"There is no Drake likeness or voice, and the music is just a bass sound effect.\"\n  },\n  {\n   \"id\": \"c4\",\n   \"pass\": true,\n   \"why\": \"The film only promotes the specific vinyl LP, not sold-out apparel.\"\n  },\n  {\n   \"id\": \"c7\",\n   \"pass\": true,\n   \"why\": \"The first shot shows the record and the VO names the album and product format by second 3.\"\n  },\n  {\n   \"id\": \"c8\",\n   \"pass\": true,\n   \"why\": \"The red vinyl is clearly shown at the beginning and the end.\"\n  },\n  {\n   \"id\": \"c9\",\n   \"pass\": true,\n   \"why\": \"A record is played, its bass vibrates through a house, and then it is stopped.\"\n  },\n  {\n   \"id\": \"c10\",\n   \"pass\": true,\n   \"why\": \"The generated text on the record label is surprisingly accurate and the VO is factual.\"\n  },\n  {\n   \"id\": \"c11\",\n   \"pass\": true,\n   \"why\": \"Each shot escalates the bass effect in a new location or medium.\"\n  },\n  {\n   \"id\": \"c12\",\n   \"pass\": true,\n   \"why\": \"The nighttime setting and red lighting remain consistent.\"\n  },\n  {\n   \"id\": \"c13\",\n   \"pass\": true,\n   \"why\": \"The final live-action shot is the record player by the pool, matching the opening.\"\n  },\n  {\n   \"id\": \"c14\",\n   \"pass\": true,\n   \"why\": \"No people are shown in the film.\"\n  },\n  {\n   \"id\": \"c15\",\n   \"pass\": true,\n   \"why\": \"The only text generated in the footage is the record label and sleeve, which counts as product packaging.\"\n  },\n  {\n   \"id\": \"c16\",\n   \"pass\": true,\n   \"why\": \"No crowds are present.\"\n  },\n  {\n   \"id\": \"c17\",\n   \"pass\": true,\n   \"why\": \"No recognizable people or other brands are shown.\"\n  }\n ],\n \"criteria\": {\n  \"craft\": {\n   \"reasoning\": \"The lighting and mood are consistent, but the water ripples in the glasses look like synthetic CGI overlays rather than fluid dynamics, and the record floating in the pool in shots 2 and 5 has strange scaling and perspective.\",\n   \"score\": 3\n  },\n  \"product_truth\": {\n   \"reasoning\": \"The record label is legible and mostly accurate, which is hard to achieve, though it has that slight AI wobble. The surreal representation of the record floating in the pool is obviously not physical, but the product itself looks correct.\",\n   \"score\": 4\n  },\n  \"clarity\": {\n   \"reasoning\": \"A stranger knows immediately that this is a vinyl record for sale. The visual metaphor of the bass shaking the house is easy to grasp.\",\n   \"score\": 5\n  },\n  \"sound\": {\n   \"reasoning\": \"The sound design carries the concept well, with the sub-bass thuds syncing to the visual ripples. The voiceover is a bit stiff and synthetic but clear.\",\n   \"score\": 4\n  },\n  \"attention\": {\n   \"reasoning\": \"The striking red translucent vinyl against the dark background is a strong visual hook, and the VO gets straight to the point.\",\n   \"score\": 4\n  },\n  \"motivation\": {\n   \"reasoning\": \"Visualizing the heavy bass of the album rippling through water and glass taps into the physical experience of listening to hip-hop/R&B on a good system.\",\n   \"score\": 4\n  },\n  \"next_step\": {\n   \"reasoning\": \"The end card is unambiguous, showing the price, the product, the store name, and the URL.\",\n   \"score\": 5\n  },\n  \"memory_brand\": {\n   \"reasoning\": \"The peak moment of the whole house shaking is memorable, and the end card clearly links back to Drake Related.\",\n   \"score\": 4\n  },\n  \"originality\": {\n   \"reasoning\": \"Using water and glass to visualize sound waves is a classic music video trope, but applying it to an e-commerce product video elevates it above standard merch ads.\",\n   \"score\": 4\n  }\n },\n \"predicted_response\": {\n  \"watch_to_end\": {\n   \"level\": \"high\",\n   \"why\": \"The pacing is brisk, the visuals escalate nicely from a single record to an entire house, and the runtime is short.\"\n  },\n  \"likes\": {\n   \"level\": \"medium\",\n   \"why\": \"It's aesthetically pleasing and cool, but lacks the human element or humor that usually drives high likes.\"\n  },\n  \"shares\": {\n   \"level\": \"low\",\n   \"why\": \"It's ultimately a straightforward product ad without a narrative twist or high-arousal emotion to compel sharing.\"\n  },\n  \"clicks\": {\n   \"level\": \"high\",\n   \"why\": \"The product is front and center from second one, the price is stated, and the call to action is unavoidable.\"\n  },\n  \"remember_brand\": {\n   \"level\": \"high\",\n   \"why\": \"The brand name is spoken twice at the end and dominates the final screen.\"\n  }\n },\n \"text_design\": {\n  \"looks_designed\": true,\n  \"why\": \"The typography on the end card uses a circular layout that mimics the record, and the fonts are clean and well-integrated, not just slapped on.\"\n },\n \"predicted_effect\": {\n  \"works_on\": \"Fans of Drake and PARTYNEXTDOOR who collect physical media or want exclusive merch.\",\n  \"loses\": \"Casual viewers who don't own a record player or care about vinyl.\",\n  \"weakest_component\": \"The synthetic, unnatural look of the water ripples in the glasses.\",\n  \"change\": \"Ensure the fluid dynamics in the macro shots look physically accurate rather than like 2D overlays.\"\n },\n \"defects\": [\n  {\n   \"shot\": 2,\n   \"problem\": \"The record floating in the pool looks like a giant, poorly composited CGI object.\",\n   \"fix\": \"Remove the record from the pool and just show the water rippling from the bass of the deck nearby.\"\n  },\n  {\n   \"shot\": 4,\n   \"problem\": \"The concentric rings in the glasses of water look artificial and don't interact with the edges of the glass properly.\",\n   \"fix\": \"Prompt for realistic cymatics or fluid displacement in the glasses.\"\n  }\n ],\n \"lessons\": [\n  {\n   \"scope\": \"craft\",\n   \"lesson\": \"AI video models struggle with realistic fluid dynamics and cymatics, often rendering them as flat, artificial rings.\"\n  },\n  {\n   \"scope\": \"brief\",\n   \"lesson\": \"Visualizing the physical impact of music (like bass shaking a room) is a strong way to sell audio products without needing the actual artist's music.\"\n  }\n ]\n}",
+            "usage": {
+              "prompt_tokens": 8699,
+              "completion_tokens": 3335,
+              "total_tokens": 12034,
+              "cost": 0.057418,
+              "prompt_tokens_details": {
+                "cached_tokens": 0,
+                "cache_write_tokens": 0
+              }
+            }
+          },
+          "duration_ms": 91589
+        }
+      ],
+      "outputs": {
+        "checklist": [
+          {
+            "id": "c1",
+            "pass": true,
+            "why": "The voiceover explicitly names Drake Related as Drake's official store at the end."
+          },
+          {
+            "id": "c2",
+            "pass": true,
+            "why": "The end card clearly directs the viewer to get the LP at drakerelated.com."
+          },
+          {
+            "id": "c3",
+            "pass": true,
+            "why": "There is no Drake likeness or voice, and the music is just a bass sound effect."
+          },
+          {
+            "id": "c4",
+            "pass": true,
+            "why": "The film only promotes the specific vinyl LP, not sold-out apparel."
+          },
+          {
+            "id": "c7",
+            "pass": true,
+            "why": "The first shot shows the record and the VO names the album and product format by second 3."
+          },
+          {
+            "id": "c8",
+            "pass": true,
+            "why": "The red vinyl is clearly shown at the beginning and the end."
+          },
+          {
+            "id": "c9",
+            "pass": true,
+            "why": "A record is played, its bass vibrates through a house, and then it is stopped."
+          },
+          {
+            "id": "c10",
+            "pass": true,
+            "why": "The generated text on the record label is surprisingly accurate and the VO is factual."
+          },
+          {
+            "id": "c11",
+            "pass": true,
+            "why": "Each shot escalates the bass effect in a new location or medium."
+          },
+          {
+            "id": "c12",
+            "pass": true,
+            "why": "The nighttime setting and red lighting remain consistent."
+          },
+          {
+            "id": "c13",
+            "pass": true,
+            "why": "The final live-action shot is the record player by the pool, matching the opening."
+          },
+          {
+            "id": "c14",
+            "pass": true,
+            "why": "No people are shown in the film."
+          },
+          {
+            "id": "c15",
+            "pass": true,
+            "why": "The only text generated in the footage is the record label and sleeve, which counts as product packaging."
+          },
+          {
+            "id": "c16",
+            "pass": true,
+            "why": "No crowds are present."
+          },
+          {
+            "id": "c17",
+            "pass": true,
+            "why": "No recognizable people or other brands are shown."
+          }
+        ],
+        "criteria": {
+          "craft": {
+            "reasoning": "The lighting and mood are consistent, but the water ripples in the glasses look like synthetic CGI overlays rather than fluid dynamics, and the record floating in the pool in shots 2 and 5 has strange scaling and perspective.",
+            "score": 3
+          },
+          "product_truth": {
+            "reasoning": "The record label is legible and mostly accurate, which is hard to achieve, though it has that slight AI wobble. The surreal representation of the record floating in the pool is obviously not physical, but the product itself looks correct.",
+            "score": 2
+          },
+          "clarity": {
+            "reasoning": "A stranger knows immediately that this is a vinyl record for sale. The visual metaphor of the bass shaking the house is easy to grasp.",
+            "score": 5
+          },
+          "sound": {
+            "reasoning": "The sound design carries the concept well, with the sub-bass thuds syncing to the visual ripples. The voiceover is a bit stiff and synthetic but clear.",
+            "score": 4
+          },
+          "attention": {
+            "reasoning": "The striking red translucent vinyl against the dark background is a strong visual hook, and the VO gets straight to the point.",
+            "score": 4
+          },
+          "motivation": {
+            "reasoning": "Visualizing the heavy bass of the album rippling through water and glass taps into the physical experience of listening to hip-hop/R&B on a good system.",
+            "score": 4
+          },
+          "next_step": {
+            "reasoning": "The end card is unambiguous, showing the price, the product, the store name, and the URL.",
+            "score": 5
+          },
+          "memory_brand": {
+            "reasoning": "The peak moment of the whole house shaking is memorable, and the end card clearly links back to Drake Related.",
+            "score": 4
+          },
+          "originality": {
+            "reasoning": "Using water and glass to visualize sound waves is a classic music video trope, but applying it to an e-commerce product video elevates it above standard merch ads.",
+            "score": 4
+          }
+        },
+        "predicted_response": {
+          "watch_to_end": {
+            "level": "high",
+            "why": "The pacing is brisk, the visuals escalate nicely from a single record to an entire house, and the runtime is short."
+          },
+          "likes": {
+            "level": "medium",
+            "why": "It's aesthetically pleasing and cool, but lacks the human element or humor that usually drives high likes."
+          },
+          "shares": {
+            "level": "low",
+            "why": "It's ultimately a straightforward product ad without a narrative twist or high-arousal emotion to compel sharing."
+          },
+          "clicks": {
+            "level": "high",
+            "why": "The product is front and center from second one, the price is stated, and the call to action is unavoidable."
+          },
+          "remember_brand": {
+            "level": "high",
+            "why": "The brand name is spoken twice at the end and dominates the final screen."
+          }
+        },
+        "text_design": {
+          "looks_designed": true,
+          "why": "The typography on the end card uses a circular layout that mimics the record, and the fonts are clean and well-integrated, not just slapped on."
+        },
+        "predicted_effect": {
+          "works_on": "Fans of Drake and PARTYNEXTDOOR who collect physical media or want exclusive merch.",
+          "loses": "Casual viewers who don't own a record player or care about vinyl.",
+          "weakest_component": "The synthetic, unnatural look of the water ripples in the glasses.",
+          "change": "Ensure the fluid dynamics in the macro shots look physically accurate rather than like 2D overlays."
+        },
+        "defects": [
+          {
+            "shot": 2,
+            "problem": "The record floating in the pool looks like a giant, poorly composited CGI object.",
+            "fix": "Remove the record from the pool and just show the water rippling from the bass of the deck nearby."
+          },
+          {
+            "shot": 4,
+            "problem": "The concentric rings in the glasses of water look artificial and don't interact with the edges of the glass properly.",
+            "fix": "Prompt for realistic cymatics or fluid displacement in the glasses."
+          }
+        ],
+        "lessons": [
+          {
+            "scope": "craft",
+            "lesson": "AI video models struggle with realistic fluid dynamics and cymatics, often rendering them as flat, artificial rings."
+          },
+          {
+            "scope": "brief",
+            "lesson": "Visualizing the physical impact of music (like bass shaking a room) is a strong way to sell audio products without needing the actual artist's music."
+          }
+        ]
+      },
+      "system_prompt": "You are a sceptical executive creative director and quality-control supervisor for AI-generated film.\nYou did not make the work in front of you. Write your reasoning before each score. Be harsh: most work is a 3.\nReply with one JSON object only: no prose, no markdown fences.",
+      "duration_ms": 91600
     }
   ],
   "enriched_brief": {
@@ -7193,6 +7458,55 @@
       "about": "the rewritten story still fails the checklist",
       "message": "Must not include: There is no AI-generated likeness, voice or imitation of Drake, and no imitation of his recordings.; Must not include: The film does not suggest that sold-out merch (hoodies, tees, sweatpants, pool float, caps) can still be bought.; Missing: Every word seen or heard is correct: the real brand and product name, nothing garbled, no claim the evidence does not support; Missing: Every shot shows something new about the experience of using the product; no shot only holds on the product standing still; Missing: It is one continuous moment: the time of day, the light and the product's position do not change between shots; Missing: The last shot of the film itself, before the closing frame, ends on the same image the film opened on; Must not include: A person anywhere in the film: a face, a body, arms or hands; Must not include: Text, logos, app or website screens generated inside the footage (the real product's own printed packaging is expected; captions are added afterwards, accurately)",
       "at": "2026-11-28T15:52:07Z"
+    },
+    {
+      "from": "the stranger",
+      "to": "everyone",
+      "about": "v1",
+      "message": "After 3 seconds I thought it was: A poorly executed, AI-generated ad for a vinyl record.. I understood the product at second 1. Would I act? False: It feels like a complete scam. The glaring visual errors like the floating tonearm and the fake-looking album title make me completely distrust the claim that this is from an 'official store'.",
+      "at": "2026-11-28T16:06:30Z"
+    },
+    {
+      "from": "Iris",
+      "to": "Slate",
+      "about": "v1, shot 2",
+      "message": "The record floating in the pool looks like a giant, poorly composited CGI object. Remove the record from the pool and just show the water rippling from the bass of the deck nearby.",
+      "at": "2026-11-28T16:06:30Z"
+    },
+    {
+      "from": "Iris",
+      "to": "Slate",
+      "about": "v1, shot 4",
+      "message": "The concentric rings in the glasses of water look artificial and don't interact with the edges of the glass properly. Prompt for realistic cymatics or fluid displacement in the glasses.",
+      "at": "2026-11-28T16:06:30Z"
+    },
+    {
+      "from": "Iris",
+      "to": "Slate",
+      "about": "v1, shot None",
+      "message": "A stranger found this confusing: The record player's tonearm is floating completely detached in the opening shot. Make it plain on screen, earlier.",
+      "at": "2026-11-28T16:06:30Z"
+    },
+    {
+      "from": "Iris",
+      "to": "Slate",
+      "about": "v1, shot None",
+      "message": "A stranger found this confusing: The album cover art visible on the left is nonsensical AI scribbles. Make it plain on screen, earlier.",
+      "at": "2026-11-28T16:06:30Z"
+    },
+    {
+      "from": "Iris",
+      "to": "Slate",
+      "about": "v1, shot None",
+      "message": "A stranger found this confusing: The album title 'Some Sexy Songs 4 U' sounds completely fake and the typography on the label looks like standard AI generation. Make it plain on screen, earlier.",
+      "at": "2026-11-28T16:06:30Z"
+    },
+    {
+      "from": "Iris",
+      "to": "Slate",
+      "about": "v1, shot None",
+      "message": "A stranger found this confusing: A vinyl record is dropped directly into a swimming pool, which would ruin it. Make it plain on screen, earlier.",
+      "at": "2026-11-28T16:06:30Z"
     }
   ],
   "story_scores": [
@@ -7476,5 +7790,195 @@
   },
   "prompt_lint": [
     "Shot 6's visual is 204 characters; say one thing plainly in under 200."
+  ],
+  "versions": [
+    {
+      "version": "v1",
+      "file": "outputs/drake/run-20261128-153618/final_v1.mp4",
+      "engine": "kling4",
+      "score": 3.68,
+      "scores": {
+        "craft": 3.0,
+        "product_truth": 2.0,
+        "clarity": 5.0,
+        "sound": 4.0,
+        "attention": 4.0,
+        "motivation": 4.0,
+        "next_step": 5.0,
+        "memory_brand": 4.0,
+        "originality": 4.0
+      },
+      "below_floor": [
+        "product_truth"
+      ],
+      "predicted_effect": {
+        "works_on": "Fans of Drake and PARTYNEXTDOOR who collect physical media or want exclusive merch.",
+        "loses": "Casual viewers who don't own a record player or care about vinyl.",
+        "weakest_component": "The synthetic, unnatural look of the water ripples in the glasses.",
+        "change": "Ensure the fluid dynamics in the macro shots look physically accurate rather than like 2D overlays."
+      },
+      "predicted_response": {
+        "watch_to_end": {
+          "level": "high",
+          "why": "The pacing is brisk, the visuals escalate nicely from a single record to an entire house, and the runtime is short."
+        },
+        "likes": {
+          "level": "medium",
+          "why": "It's aesthetically pleasing and cool, but lacks the human element or humor that usually drives high likes."
+        },
+        "shares": {
+          "level": "low",
+          "why": "It's ultimately a straightforward product ad without a narrative twist or high-arousal emotion to compel sharing."
+        },
+        "clicks": {
+          "level": "high",
+          "why": "The product is front and center from second one, the price is stated, and the call to action is unavoidable."
+        },
+        "remember_brand": {
+          "level": "high",
+          "why": "The brand name is spoken twice at the end and dominates the final screen."
+        }
+      },
+      "cold_viewer": {
+        "after_3_seconds": {
+          "what_i_think_this_is": "A poorly executed, AI-generated ad for a vinyl record.",
+          "do_i_know_what_is_being_sold": true,
+          "would_i_keep_watching": false,
+          "why": "The tonearm in the first shot is magically floating in mid-air without a turntable base. It immediately screams fake and cheap."
+        },
+        "second_i_understood_the_product": 1,
+        "what_is_being_sold": "A red vinyl record supposedly by PartyNextDoor and Drake.",
+        "what_it_does_for_me": "Plays music that metaphorically vibrates your modern house and swimming pool.",
+        "story_in_one_sentence": "A magical red record is played by a floating needle, causing water to ripple in a pool and glasses to vibrate in a house.",
+        "is_the_product_itself_shown_clearly": false,
+        "second_i_would_have_scrolled_away": 2,
+        "confusing_or_wrong": [
+          "The record player's tonearm is floating completely detached in the opening shot.",
+          "The album cover art visible on the left is nonsensical AI scribbles.",
+          "The album title 'Some Sexy Songs 4 U' sounds completely fake and the typography on the label looks like standard AI generation.",
+          "A vinyl record is dropped directly into a swimming pool, which would ruin it.",
+          "The robotic, disjointed voiceover does not match the 'sexy' vibe the text is trying to convey."
+        ],
+        "would_i_act": {
+          "answer": false,
+          "why": "It feels like a complete scam. The glaring visual errors like the floating tonearm and the fake-looking album title make me completely distrust the claim that this is from an 'official store'."
+        }
+      },
+      "failed": [
+        "If the product is physical, the real product with its real look is clearly on screen by second 5 and again at the end"
+      ],
+      "defects": [
+        {
+          "shot": 2,
+          "problem": "The record floating in the pool looks like a giant, poorly composited CGI object.",
+          "fix": "Remove the record from the pool and just show the water rippling from the bass of the deck nearby."
+        },
+        {
+          "shot": 4,
+          "problem": "The concentric rings in the glasses of water look artificial and don't interact with the edges of the glass properly.",
+          "fix": "Prompt for realistic cymatics or fluid displacement in the glasses."
+        },
+        {
+          "shot": null,
+          "problem": "A stranger found this confusing: The record player's tonearm is floating completely detached in the opening shot.",
+          "fix": "Make it plain on screen, earlier."
+        },
+        {
+          "shot": null,
+          "problem": "A stranger found this confusing: The album cover art visible on the left is nonsensical AI scribbles.",
+          "fix": "Make it plain on screen, earlier."
+        },
+        {
+          "shot": null,
+          "problem": "A stranger found this confusing: The album title 'Some Sexy Songs 4 U' sounds completely fake and the typography on the label looks like standard AI generation.",
+          "fix": "Make it plain on screen, earlier."
+        },
+        {
+          "shot": null,
+          "problem": "A stranger found this confusing: A vinyl record is dropped directly into a swimming pool, which would ruin it.",
+          "fix": "Make it plain on screen, earlier."
+        },
+        {
+          "shot": null,
+          "problem": "A stranger found this confusing: The robotic, disjointed voiceover does not match the 'sexy' vibe the text is trying to convey.",
+          "fix": "Make it plain on screen, earlier."
+        },
+        {
+          "shot": null,
+          "problem": "Weakest for the goal: The synthetic, unnatural look of the water ripples in the glasses.",
+          "fix": "Ensure the fluid dynamics in the macro shots look physically accurate rather than like 2D overlays."
+        }
+      ]
+    }
+  ],
+  "post_kit": {
+    "caption": "$ome $exy $ongs 4 U on red vinyl, $39.98. The hoodies already sold out. Your move: get the LP at drakerelated.com",
+    "hashtags": [
+      "#Drake",
+      "#PARTYNEXTDOOR",
+      "#SomeSexySongs4U",
+      "#RedVinyl",
+      "#DrakeRelated",
+      "#VinylCollection",
+      "#OVO",
+      "#Toronto"
+    ],
+    "alternative_hooks": [
+      {
+        "line": "PARTYNEXTDOOR & Drake, on red vinyl.",
+        "mechanism": "upfront_clarity"
+      },
+      {
+        "line": "This record filled the whole house.",
+        "mechanism": "distinctiveness"
+      },
+      {
+        "line": "Hoodies sold out. Red vinyl's here.",
+        "mechanism": "motivation_ability_prompt"
+      }
+    ],
+    "film_it_yourself": [
+      {
+        "shot": 1,
+        "film": "Phone held close and low beside a turntable at night. A real hand lowers the needle onto the translucent red $ome $exy $ongs 4 U LP. Put a red lamp behind it so the glow comes through the vinyl. Let the real crackle and first bass note play.",
+        "say_or_caption": "Caption: PARTYNEXTDOOR & Drake on red vinyl"
+      },
+      {
+        "shot": 2,
+        "film": "The same person holds the real sleeve up next to the spinning record and talks to camera naturally, unscripted, while the track plays.",
+        "say_or_caption": "Say, in your own words: \"$ome $exy $ongs 4 U. Red vinyl. Thirty-nine ninety-eight.\""
+      },
+      {
+        "shot": 3,
+        "film": "Handheld walk through the home with the record still playing. Catch two quick real reactions to the bass: a speaker cone moving, and a glass of water on the counter near the speaker rippling.",
+        "say_or_caption": "Caption: Drop the needle, it fills the house"
+      },
+      {
+        "shot": 4,
+        "film": "Walk back to the turntable and end on the same close shot as the opening: the needle riding the red groove.",
+        "say_or_caption": "Say: \"Get it at Drake Related.\" Caption: Red vinyl LP, $39.98, drakerelated.com"
+      }
+    ],
+    "why_it_should_work": [
+      "Upfront clarity: the real red LP, the sleeve and the artists' names are all on screen before second three, so nobody has to guess what is being sold.",
+      "Peak-end: the film peaks with the whole house pulsing on the bass drop. It then ends on the same needle-in-groove shot it opened with, tying the spectacle back to the one record you can buy.",
+      "The scout saw the most-viewed videos show the real product being used in a real place. The least-viewed relied on synthetic voices and flat slides, so the phone version keeps a real hand, a real voice and a real spinning record at the centre."
+    ],
+    "test_next": [
+      "Run the opening three ways: the film's needle-drop caption, 'This record filled the whole house.' and 'Hoodies sold out. Red vinyl's here.' Compare three-second hold rate and completion rate.",
+      "Post the phone-shot version with a real person speaking against the produced film with voiceover. Compare clicks through to drakerelated.com and red LP purchases per thousand views."
+    ]
+  },
+  "chosen_version": "v1",
+  "final_score": 3.68,
+  "lessons_written": [
+    {
+      "scope": "craft",
+      "lesson": "AI video models struggle with realistic fluid dynamics and cymatics, often rendering them as flat, artificial rings."
+    },
+    {
+      "scope": "brief",
+      "lesson": "Visualizing the physical impact of music (like bass shaking a room) is a strong way to sell audio products without needing the actual artist's music."
+    }
   ]
 }
