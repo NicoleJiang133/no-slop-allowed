@@ -1560,7 +1560,7 @@ def film_prompt(plan: dict, style: dict, elements: list[dict], fmt: dict) -> str
     blocks = [
         "ASSET ROLES\n" + "\n".join(roles) if roles else "",
         f"OVERALL\nA {t}-second vertical {fmt['aspect']} film in {len(shots)} shots joined by clean hard cuts. "
-        f"Every shot starts mid-action. Location, the same in every shot: {style.get('location') or 'one simple, uncluttered setting'}. "
+        f"Every shot starts mid-action. Location: {str(style.get('location') or 'one simple, uncluttered setting').rstrip('. ')}. "
         f"Look: {style.get('look', '')}",
         "SEQUENCE\n" + "\n".join(lines),
         "PHYSICS\nObjects sit firmly on surfaces with soft contact shadows. Liquids pour, swirl and settle the way real "
@@ -1771,7 +1771,9 @@ def make_sheets(trace: Trace, style: dict, photo: dict | None, work: Path, budge
     # In real runs, props given as references came back fused, floating or mismatched, and every
     # extra reference made the others less stable. The product and one person are what must not change.
     products = [c for c in everyone if c.get("kind") == "product"][:1]
-    people = [c for c in everyone if c.get("kind") in ("person", "character")][:1]
+    # Invented characters get no reference image: people stay still or out of frame, and a practice
+    # plan cast "a parent's hand" as a character. Only a real person who supplied their photo does.
+    people = [c for c in everyone if c.get("kind") == "person"][:1] if (photo or {}).get("subject") == "person" else []
     cast = products + people
     if not cast:
         return []
@@ -1862,6 +1864,8 @@ def make_video(trace: Trace, tag: str, plan: dict, style: dict, elements: list[d
     def kling4():
         common = {"duration": total, "aspect_ratio": aspect, "resolution": "720p" if args.draft else "1080p"}
         endpoint = KLING4_T2V
+        used = " ".join(str(sh.get("visual", "")) for sh in shots).lower()
+        elements = [e for e in elements if e["name"].lower() in used]
         if elements:
             endpoint = KLING4_REF
             common["elements"] = [{"frontal_image_url": e["frontal_image_url"],
@@ -2397,7 +2401,9 @@ def run_brief(path: Path, args) -> Path:
         trace.data["plan"] = plan
         trace.data["prompt_lint"] = prompt_lint(plan, style)
         if args.plan_only:
-            names = [{"name": c["name"]} for c in style.get("cast") or [] if c.get("kind") in ("product", "person", "character")][:2]
+            used = " ".join(str(sh.get("visual", "")) for sh in plan["shots"]).lower()
+            names = [{"name": c["name"]} for c in style.get("cast") or []
+                     if c.get("kind") in ("product", "person") and c["name"].lower() in used][:2]
             for c in style.get("cast") or []:
                 for n in names:
                     if n["name"] == c["name"]:
