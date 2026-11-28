@@ -10,6 +10,7 @@ For Ahmed's agent:
   - Run `--mock`.
   - Name the note number in the commit message, for example "Siar #4".
   - Tick the box here.
+- **These notes apply to the default fast lane too, not only to `--thorough`.** If a note costs too much time under the limit of 2 fal requests at a time, find a faster way to meet it, such as running the three story writers at the same time. Don't drop the note.
 
 ## 1. Styles must fit the brief and the brand
 
