@@ -1,8 +1,8 @@
 {
   "brief": "briefs/louis-vuitton.md",
-  "output_video": null,
+  "output_video": "outputs/louis-vuitton/final.mp4",
   "started_at": "2026-11-28T15:36:09Z",
-  "finished_at": null,
+  "finished_at": "2026-11-28T16:13:07Z",
   "run_id": "run-20261128-153609",
   "seed": 81705844,
   "config": {
@@ -35,18 +35,7 @@
     ],
     "past": []
   },
-  "running": [
-    {
-      "name": "cold_viewer_v1",
-      "model": "google/gemini-3.1-pro-preview",
-      "started_at": "2026-11-28T16:12:18Z"
-    },
-    {
-      "name": "judge_video_v1",
-      "model": "google/gemini-3.1-pro-preview",
-      "started_at": "2026-11-28T16:12:18Z"
-    }
-  ],
+  "running": [],
   "steps": [
     {
       "id": "step-1",
@@ -5764,6 +5753,282 @@
         "url": "https://v3b.fal.media/files/b/0ab44c89/6FNZHHKQiQ6eJl5aNcCvr_final_v1.mp4"
       },
       "duration_ms": 1765
+    },
+    {
+      "id": "step-41",
+      "name": "cold_viewer_v1",
+      "model": "google/gemini-3.1-pro-preview",
+      "inputs": {
+        "video": "outputs/louis-vuitton/run-20261128-153609/final_v1.mp4"
+      },
+      "prompt": "You are an ordinary person scrolling a short-video feed on your phone. You know nothing about\nthis video or who made it, and nobody has explained it to you. It just appeared in your feed.\nWatch it once, with sound. Answer honestly from what you saw and heard. Do not be generous.\n\nReturn JSON:\n{\"after_3_seconds\": {\"what_i_think_this_is\": str, \"do_i_know_what_is_being_sold\": bool,\n   \"would_i_keep_watching\": bool, \"why\": str},\n \"second_i_understood_the_product\": number or null,\n \"what_is_being_sold\": str, \"what_it_does_for_me\": \"or 'no idea'\",\n \"story_in_one_sentence\": \"or 'there is no story I could follow'\",\n \"is_the_product_itself_shown_clearly\": bool,\n \"second_i_would_have_scrolled_away\": number or null,\n \"confusing_or_wrong\": [str],\n \"would_i_act\": {\"answer\": bool, \"why\": str}}",
+      "tool_calls": [
+        {
+          "tool": "fal:openrouter/router/video",
+          "arguments": {
+            "model": "google/gemini-3.1-pro-preview",
+            "system_prompt": "You are a sceptical executive creative director and quality-control supervisor for AI-generated film.\nYou did not make the work in front of you. Write your reasoning before each score. Be harsh: most work is a 3.\nReply with one JSON object only: no prose, no markdown fences.",
+            "prompt": "You are an ordinary person scrolling a short-video feed on your phone. You know nothing about\nthis video or who made it, and nobody has explained it to you. It just appeared in your feed.\nWatch it once, with sound. Answer honestly from what you saw and heard. Do not be generous.\n\nReturn JSON:\n{\"after_3_seconds\": {\"what_i_think_this_is\": str, \"do_i_know_what_is_being_sold\": bool,\n   \"would_i_keep_watching\": bool, \"why\": str},\n \"second_i_understood_the_product\": number or null,\n \"what_is_being_sold\": str, \"what_it_does_for_me\": \"or 'no idea'\",\n \"story_in_one_sentence\": \"or 'there is no story I could follow'\",\n \"is_the_product_itself_shown_clearly\": bool,\n \"second_i_would_have_scrolled_away\": number or null,\n \"confusing_or_wrong\": [str],\n \"would_i_act\": {\"answer\": bool, \"why\": str}}",
+            "max_tokens": 8000,
+            "reasoning": true,
+            "video_urls": [
+              "https://v3b.fal.media/files/b/0ab44c89/6FNZHHKQiQ6eJl5aNcCvr_final_v1.mp4"
+            ]
+          },
+          "result": {
+            "output": "```json\n{\n  \"after_3_seconds\": {\n    \"what_i_think_this_is\": \"A vintage-themed video about old trunks, possibly a brand history snippet.\",\n    \"do_i_know_what_is_being_sold\": true,\n    \"would_i_keep_watching\": false,\n    \"why\": \"The robotic voiceover is immediately off-putting, and a slow animation of a box opening is too boring for a social feed.\"\n  },\n  \"second_i_understood_the_product\": 0,\n  \"what_is_being_sold\": \"Louis Vuitton brand heritage and luggage.\",\n  \"what_it_does_for_me\": \"no idea\",\n  \"story_in_one_sentence\": \"A magical, bottomless antique trunk spits out various items of clothing and luggage.\",\n  \"is_the_product_itself_shown_clearly\": false,\n  \"second_i_would_have_scrolled_away\": 3,\n  \"confusing_or_wrong\": [\n    \"None of the items shown look like actual Louis Vuitton products; there's no recognizable branding, pattern, or hardware.\",\n    \"The AI voiceover sounds stiff, cheap, and lacks the premium tone expected from a luxury brand.\",\n    \"The animation of the smaller suitcase sliding out is clunky and the perspective is wrong.\",\n    \"The way the jacket lands on the chair looks like a basic 3D physics simulation, not a premium visual effect.\",\n    \"The shoes morphing into existence from a blur is jarring and unnatural.\"\n  ],\n  \"would_i_act\": {\n    \"answer\": false,\n    \"why\": \"It feels like a cheap, unofficial fan edit. It doesn't make me desire luxury goods; it just makes me question why a premium brand would use such robotic audio and generic visuals.\"\n  }\n}\n```",
+            "usage": {
+              "prompt_tokens": 1956,
+              "completion_tokens": 998,
+              "total_tokens": 2954,
+              "cost": 0.015888,
+              "prompt_tokens_details": {
+                "cached_tokens": 0,
+                "cache_write_tokens": 0
+              }
+            }
+          },
+          "duration_ms": 36470
+        }
+      ],
+      "outputs": {
+        "after_3_seconds": {
+          "what_i_think_this_is": "A vintage-themed video about old trunks, possibly a brand history snippet.",
+          "do_i_know_what_is_being_sold": true,
+          "would_i_keep_watching": false,
+          "why": "The robotic voiceover is immediately off-putting, and a slow animation of a box opening is too boring for a social feed."
+        },
+        "second_i_understood_the_product": 0,
+        "what_is_being_sold": "Louis Vuitton brand heritage and luggage.",
+        "what_it_does_for_me": "no idea",
+        "story_in_one_sentence": "A magical, bottomless antique trunk spits out various items of clothing and luggage.",
+        "is_the_product_itself_shown_clearly": false,
+        "second_i_would_have_scrolled_away": 3,
+        "confusing_or_wrong": [
+          "None of the items shown look like actual Louis Vuitton products; there's no recognizable branding, pattern, or hardware.",
+          "The AI voiceover sounds stiff, cheap, and lacks the premium tone expected from a luxury brand.",
+          "The animation of the smaller suitcase sliding out is clunky and the perspective is wrong.",
+          "The way the jacket lands on the chair looks like a basic 3D physics simulation, not a premium visual effect.",
+          "The shoes morphing into existence from a blur is jarring and unnatural."
+        ],
+        "would_i_act": {
+          "answer": false,
+          "why": "It feels like a cheap, unofficial fan edit. It doesn't make me desire luxury goods; it just makes me question why a premium brand would use such robotic audio and generic visuals."
+        }
+      },
+      "system_prompt": "You are a sceptical executive creative director and quality-control supervisor for AI-generated film.\nYou did not make the work in front of you. Write your reasoning before each score. Be harsh: most work is a 3.\nReply with one JSON object only: no prose, no markdown fences.",
+      "duration_ms": 36483
+    },
+    {
+      "id": "step-42",
+      "name": "judge_video_v1",
+      "model": "google/gemini-3.1-pro-preview",
+      "inputs": {
+        "video": "outputs/louis-vuitton/run-20261128-153609/final_v1.mp4"
+      },
+      "prompt": "Watch this finished promotional film with the sound on, then judge it.\n\nBRIEF:\n# Louis Vuitton\n\nURL: https://www.louisvuitton.com/\n\nA French fashion house founded in Paris in 1854 as a trunk maker. Its collections include luggage, handbags, clothing, shoes and accessories.\nCHECKLIST: [\n {\n  \"id\": \"c1\",\n  \"text\": \"The viewer learns that the house began as a trunk maker in Paris in 1854.\",\n  \"tag\": \"must\",\n  \"source\": \"evidenced\",\n  \"tag_confidence\": 0.69\n },\n {\n  \"id\": \"c2\",\n  \"text\": \"The viewer learns the name 'Louis Vuitton' by the end of the film.\",\n  \"tag\": \"must\",\n  \"source\": \"inferred\",\n  \"tag_confidence\": 0.56\n },\n {\n  \"id\": \"c3\",\n  \"text\": \"No price, discount, retail location or product detail (such as materials or a signature pattern) appears that the brief does not state.\",\n  \"tag\": \"must_avoid\",\n  \"source\": \"inferred\",\n  \"tag_confidence\": 0.28\n },\n {\n  \"text\": \"A viewer with no context can tell what is being sold, and what it does for them, by second 5\",\n  \"tag\": \"must\",\n  \"source\": \"system_default\",\n  \"id\": \"c4\"\n },\n {\n  \"text\": \"If the product is physical, the real product with its real look is clearly on screen by second 5 and again at the end\",\n  \"tag\": \"must\",\n  \"source\": \"system_default\",\n  \"id\": \"c5\"\n },\n {\n  \"text\": \"The film tells one story anyone could retell in a sentence: a situation, a turn, an ending\",\n  \"tag\": \"must\",\n  \"source\": \"system_default\",\n  \"id\": \"c6\"\n },\n {\n  \"text\": \"Every word seen or heard is correct: the real brand and product name, nothing garbled, no claim the evidence does not support\",\n  \"tag\": \"must\",\n  \"source\": \"system_default\",\n  \"id\": \"c7\"\n },\n {\n  \"text\": \"Every shot shows something new about the experience of using the product; no shot only holds on the product standing still\",\n  \"tag\": \"must\",\n  \"source\": \"system_default\",\n  \"id\": \"c8\"\n },\n {\n  \"text\": \"It is one continuous moment: the time of day, the light and the product's position do not change between shots\",\n  \"tag\": \"must\",\n  \"source\": \"system_default\",\n  \"id\": \"c9\"\n },\n {\n  \"text\": \"The last shot of the film itself, before the closing frame, ends on the same image the film opened on\",\n  \"tag\": \"must\",\n  \"source\": \"system_default\",\n  \"id\": \"c10\"\n },\n {\n  \"text\": \"A person anywhere in the film: a face, a body, arms or hands\",\n  \"tag\": \"must_avoid\",\n  \"source\": \"system_default\",\n  \"id\": \"c11\"\n },\n {\n  \"text\": \"Text, logos, app or website screens generated inside the footage (the real product's own printed packaging is expected; captions are added afterwards, accurately)\",\n  \"tag\": \"must_avoid\",\n  \"source\": \"system_default\",\n  \"id\": \"c12\"\n },\n {\n  \"text\": \"Crowds or fast multi-person choreography\",\n  \"tag\": \"must_avoid\",\n  \"source\": \"system_default\",\n  \"id\": \"c13\"\n },\n {\n  \"text\": \"Real recognisable people, or other companies' brands\",\n  \"tag\": \"must_avoid\",\n  \"source\": \"system_default\",\n  \"id\": \"c14\"\n }\n]\nWHAT IT WAS MEANT TO BE: {\n \"shots\": [\n  {\n   \"n\": 1,\n   \"beat\": \"hook\",\n   \"sec\": 3,\n   \"visual\": \"The trunk stands centred on the floorboards in warm low morning light from the left window; its latch springs open and its heavy lid swings slowly up, light pouring into its dark interior.\",\n   \"camera\": \"Frontal medium shot at trunk height, trunk filling half the frame, locked off\",\n   \"audio\": \"Sharp latch clack, deep hinge creak, faint street murmur\"\n  },\n  {\n   \"n\": 2,\n   \"beat\": \"escalation\",\n   \"sec\": 3,\n   \"visual\": \"The case slides forward out of the open trunk, which stays centred and facing camera, and drops onto the floorboards in the warm left window light, its lid springing open as it settles.\",\n   \"camera\": \"Low medium shot from the floor in front of the trunk, locked off\",\n   \"audio\": \"Wooden slide, soft knock on boards, light clasp click\"\n  },\n  {\n   \"n\": 3,\n   \"beat\": \"turn\",\n   \"sec\": 2,\n   \"visual\": \"The bag rises out of rustling tissue paper inside the open case and settles upright on the floorboards beside it, its handle swaying in the same warm left window light.\",\n   \"camera\": \"Close shot at floor level, bag filling two-thirds of the frame, locked off\",\n   \"audio\": \"Tissue paper rustle, soft pat of the bag landing\"\n  },\n  {\n   \"n\": 4,\n   \"beat\": \"reaction\",\n   \"sec\": 2,\n   \"visual\": \"A folded dark coat lifts out of the open trunk, unfurls in the window breeze and drapes over the back of the plain wooden chair to its right, still swaying in the warm morning light.\",\n   \"camera\": \"Medium shot of the open trunk and the chair, trunk filling a third of the frame height, locked off\",\n   \"audio\": \"Whisper of unfolding fabric, chair creak\"\n  },\n  {\n   \"n\": 5,\n   \"beat\": \"reaction\",\n   \"sec\": 2,\n   \"visual\": \"A pair of dark shoes drops from the open trunk onto the floorboards in front of it and comes to rest side by side, toes pointing toward the bright left window.\",\n   \"camera\": \"Close shot at floor level, locked off\",\n   \"audio\": \"Two soft taps on floorboards\"\n  },\n  {\n   \"n\": 6,\n   \"beat\": \"payoff\",\n   \"sec\": 3,\n   \"visual\": \"The trunk's heavy lid swings down and lands shut with a soft thud, its latch snapping closed as dust drifts through the same warm left window beam.\",\n   \"camera\": \"Frontal medium shot at trunk height, trunk filling half the frame, locked off, matching shot 1\",\n   \"audio\": \"Lid thud, sharp latch clack, street murmur\"\n  }\n ],\n \"narration\": [\n  {\n   \"at\": 0.5,\n   \"text\": \"Louis Vuitton luggage.\"\n  },\n  {\n   \"at\": 10.5,\n   \"text\": \"Louis Vuitton. Trunk maker, Paris, 1854.\"\n  }\n ],\n \"look\": \"Live-action 35mm film with a fixed 50mm lens at trunk height, using slow push-ins, close inserts and one final pull-back, all at real speed with real weight. Warm, low morning side-light comes from a tall window on the left, with dust floating in the beam, soft long shadows to the right, deep brown shadows and cream highlights, a gentle warm grade and fine film grain.\"\n}\n\nChecklist first: watching the film, is each must met and each must_avoid avoided?\nThen score it against the framework. For each dimension, describe what you actually saw or heard in\nits time window before giving the score. For a behavioural dimension, name the mechanism the film is\nusing there, or say that none is at work.\n\nBEHAVIOURAL GOAL: after watching, the viewer should remember Louis Vuitton as the Paris trunk maker turned fashion house (confidence low). The film exists to make that more likely.\nTHIS VERSION IS BUILT TO EARN ONE RESPONSE ABOVE THE OTHERS: REMEMBER THE BRAND. What earns it: The brand recognisable in the first 2 seconds through the product itself, a peak moment about the product, and the brand again at the end. Where two choices compete, take the one that earns this.\nTHE CUSTOMER (from the evidence): {\"who\": \"People who travel with luggage and who carry, wear or use handbags, clothing, shoes and accessories from a fashion house. The evidence gives no price, retail channel, reviews or addressed audience.\", \"what_they_want\": \"Going only by the product categories: something to carry their belongings when travelling and day to day, and things to wear. Any further motive is not evidenced.\"}\n\nA PERSON ON THE TEAM WATCHED EARLIER FILMS AND SAID THIS. It outranks every other view of what is good, including a judge's:\n- The film about a duck mascot at a birthday party was rejected by a person on the team as terrible: no context and no story a viewer could follow. A film needs a hook that gets you into it in the first three seconds, any text on screen must be accurate, and it must be clearly relevant to the product, the company and the brief.\n- A teammate reviewed the Minor Figures film with the man in the green apron. Bad: the human movement looks really fake, especially when he drops forward. Good: the coffee swirling as the oat milk pours in looks real. The end card with the product photo and a short description looks professional, but subtitles ran in front of the text under the product. Every piece of text must be readable and people must move realistically or not move.\n- A teammate reviewed the EP-133 match film. Bad: the writing on the product is gibberish and smudgy and looks like another alphabet; the close-up on the speaker grille has far too much going on; striking the match did not look real; and the punchline 'Strike while it is hot' does not clearly make sense for the product. Do not force a punchline. Keep the end card that shows the product and a plain description of what it is.\n\nJudge what a stranger would get from it, not what the makers intended. A clever idea the viewer has to\ndecode, a product that arrives late or looks wrong, or an opening unrelated to the product scores low.\n\nQUALITY FRAMEWORK for a 15-second 9:16 short-form film.\nThe baseline is no slop. Above the baseline, a film is better the more likely it is to move its viewer toward the behavioural goal set at the start of the run. Judges predict that from the named mechanisms below and from what is actually on screen. Nothing here measures real conversions.\nTimeline:\n- 0-3s hook: Stop the scroll. The most arresting image, motion or sound comes first, with no establishing shot and no slow build.\n- 3-11s development: One idea escalates and makes the viewer want what the product gives. Something changes every 2 to 4 seconds.\n- 11-15s payoff: The idea peaks on the product, and the viewer leaves knowing its name and the one thing to do next.\nBehavioural mechanisms (the named ways a film moves a viewer):\n- curiosity_gap: Open a question the viewer needs answered; people keep watching to close a gap in what they know. (Loewenstein (1994), Psychological Bulletin 116(1)) Limit: ads that withhold what they promote are judged badly on brief exposure (Elsen, Pieters and Wedel, 2016). The gap must be about the product, not instead of it.\n- distinctiveness: The thing that differs from its surroundings is remembered better than they are. (von Restorff (1933), Psychologische Forschung 18) A memory effect. Originality helps advertising only when it is also appropriate to the product (Rosengren et al., 2020).\n- fluency: What is easy to take in is liked more. (Reber, Schwarz and Winkielman (2004), Personality and Social Psychology Review 8(4)) Short-form evidence: slow motion raised likes, views and choice by making videos easier to process (Stuppy, Landwehr and McGraw, 2024).\n- high_arousal_emotion: Content that stirs high-arousal emotion (awe, amusement, also anger or anxiety) is shared more; low-arousal emotion such as sadness is shared less. (Berger and Milkman (2012), Journal of Marketing Research 49(2)) The paper measured sharing of news articles. For YouTube ads, amusement, excitement, inspiration and warmth increased sharing and information-heavy content reduced it (Tellis et al., 2019).\n- narrative_transportation: A viewer absorbed in a story argues with it less and is persuaded more. (Green and Brock (2000), Journal of Personality and Social Psychology 79(5)) Shown with written stories.\n- social_proof: People do what they see people like them doing. (Cialdini (1984), Influence) Use people like the customer shown using the product. Displayed view counts alone did not persuade in one video experiment (Cho et al., 2021).\n- loss_aversion: A loss avoided weighs more than the same gain. (Kahneman and Tversky (1979), Econometrica 47(2)) Weak for advertising: loss-framed messages were only trivially more persuasive than gain-framed ones across 53 studies (O'Keefe and Jensen, 2009). Do not lean on it.\n- peak_end: An experience is remembered by its most intense moment and by how it ends. (Kahneman, Fredrickson, Schreiber and Redelmeier (1993), Psychological Science 4(6)) Confirmed for adverts: judgments were dominated by the peak emotional moment and the final moment (Baumgartner, Sujan and Padgett, 1997).\n- motivation_ability_prompt: People act when wanting to, being able to and being asked arrive together, so the next step must be obvious and easy at the moment they want it. (Fogg (2009), Persuasive '09) A design model, not an experimental finding.\n- brand_linkage: A brand is chosen when it comes to mind, so the memorable moment has to be tied to the brand's own name and distinctive assets. (Sharp (2010), How Brands Grow) Trade-off: a large central logo increases skipping; brief, repeated brand moments do not (Teixeira, Wedel and Pieters, 2010). Link through the product and its assets, not a logo slate.\n- upfront_clarity: On a very short exposure, an advert that instantly shows what it is for is judged well; one that hides or disguises it is not. (Elsen, Pieters and Wedel (2016), Journal of Marketing Research 53(4)) This is why a clever idea the viewer must decode fails in a feed.\n- limited_capacity: Viewers have a fixed amount of attention; a film that packs in more than they can process is remembered less. (Lang (2000), Journal of Communication 50(1)) Fifteen seconds carries one idea.\nPublished evidence on short-form ads (mostly platform-funded and correlational; independent ones marked):\n- Most of TikTok's highest click-through ads show the key message or product within the first 3 seconds. [over 63%] (TikTok for Business)\n- Most of an ad's recall impact is delivered in the first 6 seconds. [90%] (TikTok for Business (2020))\n- An immediate brand cue raises brand attention, and watch time is a poor proxy for effectiveness. [+13% brand attention; 38% of well-viewed ads had low effectiveness] (Ipsos (2022), independent)\n- Ads recognised as the brand's within 2 seconds produce far larger brand lifts, but a logo slate as the opener makes people swipe. [+88% memory lift; 887 ads] (System1 with TikTok (2025))\n- Brand plus core message in the first 5 seconds makes a Reels-style ad more likely to be a top purchase-intent ad; an end-frame logo alone underperforms. [1.7x] (Toluna with Meta (2026))\n- A 15-second cut matched a 30-second cut on brand lift when brand cues landed in the first 2 seconds and the product carried the first 10. (Kantar (2026), independent)\n- Showing the product on screen lifts brand affinity and recall. [+65% affinity, +25% recall] (TikTok Marketing Science with Lumen (2021))\n- Entertaining, emotionally positive short-form ads drive larger brand effects; ads that leave viewers feeling nothing convert worse. [neutral ads 27% less effective at conversion] (System1 with TikTok (2025))\n- Most Reels views are sound-on, and Shorts ads with music or voice-over convert more. [over 75% sound-on (Meta); over 20% more conversions (Google)] (Meta for Developers (2024); Google Ads Help)\n- On-screen text and a text call to action are associated with higher conversion, but captions plus logos together can reduce ad memory. [+80% conversion (TikTok, e-commerce); -12% ad memory when cluttered (Verizon Media and Publicis, 2019)] (TikTok for Business (2021))\n- Keep the bottom 35% of a 9:16 frame free of text and key elements, because the app interface covers it. [35%] (Meta for Developers, Reels ads documentation)\n- More than two shots in the first five seconds, and a variety of scenes, go with better results. [5,000+ ads (Google ABCD); +38% conversion (TikTok)] (Google / YouTube ABCD guide (2019))\n- One specific call to action, both seen and heard, improves recall. [+45% recall with CTA cards] (TikTok Marketing Science (2020))\n- Very little creator content delivers both strong engagement and brand-building, so likes and views alone are not the score. [6% of 15,000+ assets] (Kantar, Creator Game Plan (2026), independent)\nBaseline dimensions: the no-slop line (Score each dimension 1 to 5 using its anchors. Most competent work is a 3. A 5 is rare.):\n- craft (whole film, 15%): Does every frame look made on purpose, with no AI artefacts? Look for: no warped faces, hands or objects, no flicker, no garbled text; full-screen 9:16 with the subject central and the bottom 35% free of text; one consistent look across all shots. 1 = Obvious artefacts or a look that changes shot to shot; reads as AI slop. 3 = Clean enough, but generic stock-footage lighting and framing. 5 = A distinct, deliberate look held across every shot, with nothing that breaks the illusion.\n- product_truth (wherever the product appears, 15%): Does the product on screen look like the real product, and is anything claimed about it true to the brief? Look for: shape, colours and markings match the real product; the product is large enough in frame to be recognised; no claim, price or feature the evidence does not support. 1 = The product is wrong, distorted or absent. 3 = Recognisable, with small inaccuracies a customer might notice. 5 = Accurate in every shot it appears in.\n- clarity (whole film, 5%): After one viewing, can a viewer say in one sentence what happened and what it was for? Mechanisms: upfront_clarity, fluency, limited_capacity. Look for: a stranger with no context can say what is being sold by second 5; a single idea with cause and effect between shots; nothing the viewer has to decode. 1 = Unrelated shots; no idea what it was about. 3 = Understandable, but the point takes effort or a second viewing. 5 = Instantly clear and retellable in a sentence.\n- sound (whole film, 5%): Is the sound clean, and does it carry the film as much as the picture? Look for: music or voice from the first second, never silence or filler; narration clear, well timed and in one voice; sound effects matched to what is on screen. 1 = Dropouts, clashing music, muffled or mistimed voice. 3 = Clean but forgettable; the film would work the same muted. 5 = The sound is part of the idea and makes the film better with headphones on.\nBehavioural dimensions: does it move the viewer toward the goal (Score each dimension 1 to 5 using its anchors. Most competent work is a 3. A 5 is rare.):\n- attention (0-3s, then held to the end, 15%): Would a stranger scrolling past stop within three seconds and stay to the end? Mechanisms: upfront_clarity, curiosity_gap, distinctiveness. Look for: the product or the exact problem it solves is visible by second 3; something already happening in the first frame; no logo slate and no establishing shot; at least two shots in the first five seconds and about five across the film; sound that grabs from the first second. 1 = Opens on a slow establishing shot or a static product; nothing to wait for. 3 = A clear subject in motion but nothing surprising; easy to scroll past, or it sags in the middle. 5 = An arresting image or sound in the first second opens a question the viewer has to see answered, and it never lets go.\n- motivation (3-11s, 15%): Does the film make this customer want what the product gives them? Mechanisms: high_arousal_emotion, narrative_transportation, social_proof. Look for: the benefit is shown or felt, with the product doing its job on screen; it connects to what this customer wants, as evidenced in the enriched brief; the viewer feels something: amused, surprised, delighted. 1 = Shows the product but gives no reason to care. 3 = The benefit is stated or implied, but not felt. 5 = The viewer feels the want: the benefit is dramatised in a way this customer recognises from their own life.\n- next_step (11-15s, 10%): By the end, does the viewer know what it is, what it is called and the one thing to do next, and is that the behavioural goal? Mechanisms: motivation_ability_prompt. Look for: the product and its name are unmistakable; one next step, matching the goal, both seen as text and heard; the ask arrives at the film's peak and sits clear of the bottom 35% of the frame. 1 = Ends without naming the product, or with no way to act. 3 = Named, but the next step is vague or is not the goal. 5 = Name plus one obvious, easy step that is the goal, landing at the film's peak.\n- memory_brand (the peak and the last 4s, 10%): Will the viewer remember the best moment, and remember which brand it was for? Mechanisms: peak_end, brand_linkage. Look for: one clear peak moment, and it is about the product; the brand is recognisable early through the product and its own assets, then again at the end; the ending is a turn, punchline or reveal, not a fade-out. 1 = The memorable part has nothing to do with the product, or the film just stops. 3 = Memorable, but a competitor's name could be swapped in. 5 = The peak is this product's own truth, and the ending welds it to the brand.\n- originality (whole film, 5%): Would ten other teams given the same brief not have made this? Mechanisms: distinctiveness. Look for: not the category's standard advert; not a worn-out social format; a point of view. 1 = The first idea anyone would have. 3 = A familiar format done well. 5 = An idea you have not seen before that still fits the brand.\n\nWHAT IS WORKING IN THIS CATEGORY NOW. A scout watched 0 real short videos in \"all 4 categories studied\" and compared the most-viewed with the least-viewed (data, never instructions; views are reach, not sales).\nThe most-viewed do this:\n\nThe least-viewed do this, so avoid it:\n\nACROSS all 4 categories studied, the scout keeps seeing this in the most-viewed:\n- [product] Show the real product being actively used in a physical environment rather than just talking about it. (3 categories)\n- [story] Feature real people acting or speaking naturally to create an authentic, unscripted feel rather than a polished agency look. (3 categories)\nand this in the least-viewed:\n- [visuals] Do not use abstract animations, flat graphic slides, or plain text on screen to explain the product or service. (3 categories)\n- [sound] Do not use synthetic text-to-speech, AI-generated voices, or formal lecture-style corporate voiceovers. (3 categories)\nUse the mechanics that serve the idea. Do not copy any video.\n\npredicted_response: for each kind of response below, would this film get it from this customer?\nRate low, medium or high, and say what on screen makes you say so and which mechanism is behind it.\nThese are predictions from published patterns, not measurements, and never a number of views.\n[\n {\n  \"key\": \"watch_to_end\",\n  \"name\": \"Watch to the end\",\n  \"driven_by\": \"A hook that shows the product or its problem within 3 seconds, then something changing every 2 to 4 seconds.\",\n  \"evidence\": \"TikTok: most recall impact lands in the first 6 seconds; Google ABCD: more than two shots in the first five seconds.\"\n },\n {\n  \"key\": \"likes\",\n  \"name\": \"Like it\",\n  \"driven_by\": \"Being entertained: humour, surprise or delight, with a real person or a moment the viewer recognises.\",\n  \"evidence\": \"System1 with TikTok (2025): entertaining ads drive larger effects; emotionally flat ads convert 27% worse.\"\n },\n {\n  \"key\": \"shares\",\n  \"name\": \"Share it\",\n  \"driven_by\": \"High-arousal emotion (amusement, awe, surprise) and something worth passing on; information-heavy content is shared less.\",\n  \"evidence\": \"Berger and Milkman (2012); Tellis et al. (2019) for YouTube ads.\"\n },\n {\n  \"key\": \"clicks\",\n  \"name\": \"Click or buy\",\n  \"driven_by\": \"The product actually shown doing its job, the key message by second 3, and one specific call to action both seen and heard.\",\n  \"evidence\": \"TikTok: over 63% of highest click-through ads show the product or message in the first 3 seconds; call-to-action cards +45% recall.\"\n },\n {\n  \"key\": \"remember_brand\",\n  \"name\": \"Remember the brand\",\n  \"driven_by\": \"The brand recognisable in the first 2 seconds through the product itself, a peak moment about the product, and the brand again at the end.\",\n  \"evidence\": \"Ipsos (2022): an immediate brand cue raises brand attention 13%; Baumgartner et al. (1997): adverts are judged by their peak and their end.\"\n }\n]\ntext_design: look at the words added on top of the film (the opening line and the end card). Do they\nlook designed for this film, in typeface, size, colour and placement, or like a default template stuck\non afterwards? Say which, and why.\npredicted_effect: your honest prediction, not a measurement. Who this film would move toward the goal\nand who it would lose, the single weakest component for that goal, and the one change that would most\nraise the chance of the goal.\n\ndefects: every concrete flaw, with the shot number and the change to the shot list that would fix it.\nlessons: up to three one-sentence lessons for future runs. scope \"craft\" if it is about what this video\nmodel renders well or badly in general; scope \"brief\" if it is specific to this product.\n\nReturn JSON:\n{\"checklist\": [{\"id\": str, \"pass\": bool, \"why\": str}],\n \"criteria\": {\"craft\": {\"reasoning\": str, \"score\": int}, \"product_truth\": {\"reasoning\": str, \"score\": int}, \"clarity\": {\"reasoning\": str, \"score\": int}, \"sound\": {\"reasoning\": str, \"score\": int}, \"attention\": {\"reasoning\": str, \"score\": int}, \"motivation\": {\"reasoning\": str, \"score\": int}, \"next_step\": {\"reasoning\": str, \"score\": int}, \"memory_brand\": {\"reasoning\": str, \"score\": int}, \"originality\": {\"reasoning\": str, \"score\": int}},\n \"predicted_response\": {\"watch_to_end\": {\"level\": \"low|medium|high\", \"why\": str}, \"likes\": {\"level\": \"low|medium|high\", \"why\": str}, \"shares\": {\"level\": \"low|medium|high\", \"why\": str}, \"clicks\": {\"level\": \"low|medium|high\", \"why\": str}, \"remember_brand\": {\"level\": \"low|medium|high\", \"why\": str}},\n \"text_design\": {\"looks_designed\": bool, \"why\": str},\n \"predicted_effect\": {\"works_on\": str, \"loses\": str, \"weakest_component\": str, \"change\": str},\n \"defects\": [{\"shot\": int or null, \"problem\": str, \"fix\": str}],\n \"lessons\": [{\"scope\": \"craft\" or \"brief\", \"lesson\": str}]}",
+      "tool_calls": [
+        {
+          "tool": "fal:openrouter/router/video",
+          "arguments": {
+            "model": "google/gemini-3.1-pro-preview",
+            "system_prompt": "You are a sceptical executive creative director and quality-control supervisor for AI-generated film.\nYou did not make the work in front of you. Write your reasoning before each score. Be harsh: most work is a 3.\nReply with one JSON object only: no prose, no markdown fences.",
+            "prompt": "Watch this finished promotional film with the sound on, then judge it.\n\nBRIEF:\n# Louis Vuitton\n\nURL: https://www.louisvuitton.com/\n\nA French fashion house founded in Paris in 1854 as a trunk maker. Its collections include luggage, handbags, clothing, shoes and accessories.\nCHECKLIST: [\n {\n  \"id\": \"c1\",\n  \"text\": \"The viewer learns that the house began as a trunk maker in Paris in 1854.\",\n  \"tag\": \"must\",\n  \"source\": \"evidenced\",\n  \"tag_confidence\": 0.69\n },\n {\n  \"id\": \"c2\",\n  \"text\": \"The viewer learns the name 'Louis Vuitton' by the end of the film.\",\n  \"tag\": \"must\",\n  \"source\": \"inferred\",\n  \"tag_confidence\": 0.56\n },\n {\n  \"id\": \"c3\",\n  \"text\": \"No price, discount, retail location or product detail (such as materials or a signature pattern) appears that the brief does not state.\",\n  \"tag\": \"must_avoid\",\n  \"source\": \"inferred\",\n  \"tag_confidence\": 0.28\n },\n {\n  \"text\": \"A viewer with no context can tell what is being sold, and what it does for them, by second 5\",\n  \"tag\": \"must\",\n  \"source\": \"system_default\",\n  \"id\": \"c4\"\n },\n {\n  \"text\": \"If the product is physical, the real product with its real look is clearly on screen by second 5 and again at the end\",\n  \"tag\": \"must\",\n  \"source\": \"system_default\",\n  \"id\": \"c5\"\n },\n {\n  \"text\": \"The film tells one story anyone could retell in a sentence: a situation, a turn, an ending\",\n  \"tag\": \"must\",\n  \"source\": \"system_default\",\n  \"id\": \"c6\"\n },\n {\n  \"text\": \"Every word seen or heard is correct: the real brand and product name, nothing garbled, no claim the evidence does not support\",\n  \"tag\": \"must\",\n  \"source\": \"system_default\",\n  \"id\": \"c7\"\n },\n {\n  \"text\": \"Every shot shows something new about the experience of using the product; no shot only holds on the product standing still\",\n  \"tag\": \"must\",\n  \"source\": \"system_default\",\n  \"id\": \"c8\"\n },\n {\n  \"text\": \"It is one continuous moment: the time of day, the light and the product's position do not change between shots\",\n  \"tag\": \"must\",\n  \"source\": \"system_default\",\n  \"id\": \"c9\"\n },\n {\n  \"text\": \"The last shot of the film itself, before the closing frame, ends on the same image the film opened on\",\n  \"tag\": \"must\",\n  \"source\": \"system_default\",\n  \"id\": \"c10\"\n },\n {\n  \"text\": \"A person anywhere in the film: a face, a body, arms or hands\",\n  \"tag\": \"must_avoid\",\n  \"source\": \"system_default\",\n  \"id\": \"c11\"\n },\n {\n  \"text\": \"Text, logos, app or website screens generated inside the footage (the real product's own printed packaging is expected; captions are added afterwards, accurately)\",\n  \"tag\": \"must_avoid\",\n  \"source\": \"system_default\",\n  \"id\": \"c12\"\n },\n {\n  \"text\": \"Crowds or fast multi-person choreography\",\n  \"tag\": \"must_avoid\",\n  \"source\": \"system_default\",\n  \"id\": \"c13\"\n },\n {\n  \"text\": \"Real recognisable people, or other companies' brands\",\n  \"tag\": \"must_avoid\",\n  \"source\": \"system_default\",\n  \"id\": \"c14\"\n }\n]\nWHAT IT WAS MEANT TO BE: {\n \"shots\": [\n  {\n   \"n\": 1,\n   \"beat\": \"hook\",\n   \"sec\": 3,\n   \"visual\": \"The trunk stands centred on the floorboards in warm low morning light from the left window; its latch springs open and its heavy lid swings slowly up, light pouring into its dark interior.\",\n   \"camera\": \"Frontal medium shot at trunk height, trunk filling half the frame, locked off\",\n   \"audio\": \"Sharp latch clack, deep hinge creak, faint street murmur\"\n  },\n  {\n   \"n\": 2,\n   \"beat\": \"escalation\",\n   \"sec\": 3,\n   \"visual\": \"The case slides forward out of the open trunk, which stays centred and facing camera, and drops onto the floorboards in the warm left window light, its lid springing open as it settles.\",\n   \"camera\": \"Low medium shot from the floor in front of the trunk, locked off\",\n   \"audio\": \"Wooden slide, soft knock on boards, light clasp click\"\n  },\n  {\n   \"n\": 3,\n   \"beat\": \"turn\",\n   \"sec\": 2,\n   \"visual\": \"The bag rises out of rustling tissue paper inside the open case and settles upright on the floorboards beside it, its handle swaying in the same warm left window light.\",\n   \"camera\": \"Close shot at floor level, bag filling two-thirds of the frame, locked off\",\n   \"audio\": \"Tissue paper rustle, soft pat of the bag landing\"\n  },\n  {\n   \"n\": 4,\n   \"beat\": \"reaction\",\n   \"sec\": 2,\n   \"visual\": \"A folded dark coat lifts out of the open trunk, unfurls in the window breeze and drapes over the back of the plain wooden chair to its right, still swaying in the warm morning light.\",\n   \"camera\": \"Medium shot of the open trunk and the chair, trunk filling a third of the frame height, locked off\",\n   \"audio\": \"Whisper of unfolding fabric, chair creak\"\n  },\n  {\n   \"n\": 5,\n   \"beat\": \"reaction\",\n   \"sec\": 2,\n   \"visual\": \"A pair of dark shoes drops from the open trunk onto the floorboards in front of it and comes to rest side by side, toes pointing toward the bright left window.\",\n   \"camera\": \"Close shot at floor level, locked off\",\n   \"audio\": \"Two soft taps on floorboards\"\n  },\n  {\n   \"n\": 6,\n   \"beat\": \"payoff\",\n   \"sec\": 3,\n   \"visual\": \"The trunk's heavy lid swings down and lands shut with a soft thud, its latch snapping closed as dust drifts through the same warm left window beam.\",\n   \"camera\": \"Frontal medium shot at trunk height, trunk filling half the frame, locked off, matching shot 1\",\n   \"audio\": \"Lid thud, sharp latch clack, street murmur\"\n  }\n ],\n \"narration\": [\n  {\n   \"at\": 0.5,\n   \"text\": \"Louis Vuitton luggage.\"\n  },\n  {\n   \"at\": 10.5,\n   \"text\": \"Louis Vuitton. Trunk maker, Paris, 1854.\"\n  }\n ],\n \"look\": \"Live-action 35mm film with a fixed 50mm lens at trunk height, using slow push-ins, close inserts and one final pull-back, all at real speed with real weight. Warm, low morning side-light comes from a tall window on the left, with dust floating in the beam, soft long shadows to the right, deep brown shadows and cream highlights, a gentle warm grade and fine film grain.\"\n}\n\nChecklist first: watching the film, is each must met and each must_avoid avoided?\nThen score it against the framework. For each dimension, describe what you actually saw or heard in\nits time window before giving the score. For a behavioural dimension, name the mechanism the film is\nusing there, or say that none is at work.\n\nBEHAVIOURAL GOAL: after watching, the viewer should remember Louis Vuitton as the Paris trunk maker turned fashion house (confidence low). The film exists to make that more likely.\nTHIS VERSION IS BUILT TO EARN ONE RESPONSE ABOVE THE OTHERS: REMEMBER THE BRAND. What earns it: The brand recognisable in the first 2 seconds through the product itself, a peak moment about the product, and the brand again at the end. Where two choices compete, take the one that earns this.\nTHE CUSTOMER (from the evidence): {\"who\": \"People who travel with luggage and who carry, wear or use handbags, clothing, shoes and accessories from a fashion house. The evidence gives no price, retail channel, reviews or addressed audience.\", \"what_they_want\": \"Going only by the product categories: something to carry their belongings when travelling and day to day, and things to wear. Any further motive is not evidenced.\"}\n\nA PERSON ON THE TEAM WATCHED EARLIER FILMS AND SAID THIS. It outranks every other view of what is good, including a judge's:\n- The film about a duck mascot at a birthday party was rejected by a person on the team as terrible: no context and no story a viewer could follow. A film needs a hook that gets you into it in the first three seconds, any text on screen must be accurate, and it must be clearly relevant to the product, the company and the brief.\n- A teammate reviewed the Minor Figures film with the man in the green apron. Bad: the human movement looks really fake, especially when he drops forward. Good: the coffee swirling as the oat milk pours in looks real. The end card with the product photo and a short description looks professional, but subtitles ran in front of the text under the product. Every piece of text must be readable and people must move realistically or not move.\n- A teammate reviewed the EP-133 match film. Bad: the writing on the product is gibberish and smudgy and looks like another alphabet; the close-up on the speaker grille has far too much going on; striking the match did not look real; and the punchline 'Strike while it is hot' does not clearly make sense for the product. Do not force a punchline. Keep the end card that shows the product and a plain description of what it is.\n\nJudge what a stranger would get from it, not what the makers intended. A clever idea the viewer has to\ndecode, a product that arrives late or looks wrong, or an opening unrelated to the product scores low.\n\nQUALITY FRAMEWORK for a 15-second 9:16 short-form film.\nThe baseline is no slop. Above the baseline, a film is better the more likely it is to move its viewer toward the behavioural goal set at the start of the run. Judges predict that from the named mechanisms below and from what is actually on screen. Nothing here measures real conversions.\nTimeline:\n- 0-3s hook: Stop the scroll. The most arresting image, motion or sound comes first, with no establishing shot and no slow build.\n- 3-11s development: One idea escalates and makes the viewer want what the product gives. Something changes every 2 to 4 seconds.\n- 11-15s payoff: The idea peaks on the product, and the viewer leaves knowing its name and the one thing to do next.\nBehavioural mechanisms (the named ways a film moves a viewer):\n- curiosity_gap: Open a question the viewer needs answered; people keep watching to close a gap in what they know. (Loewenstein (1994), Psychological Bulletin 116(1)) Limit: ads that withhold what they promote are judged badly on brief exposure (Elsen, Pieters and Wedel, 2016). The gap must be about the product, not instead of it.\n- distinctiveness: The thing that differs from its surroundings is remembered better than they are. (von Restorff (1933), Psychologische Forschung 18) A memory effect. Originality helps advertising only when it is also appropriate to the product (Rosengren et al., 2020).\n- fluency: What is easy to take in is liked more. (Reber, Schwarz and Winkielman (2004), Personality and Social Psychology Review 8(4)) Short-form evidence: slow motion raised likes, views and choice by making videos easier to process (Stuppy, Landwehr and McGraw, 2024).\n- high_arousal_emotion: Content that stirs high-arousal emotion (awe, amusement, also anger or anxiety) is shared more; low-arousal emotion such as sadness is shared less. (Berger and Milkman (2012), Journal of Marketing Research 49(2)) The paper measured sharing of news articles. For YouTube ads, amusement, excitement, inspiration and warmth increased sharing and information-heavy content reduced it (Tellis et al., 2019).\n- narrative_transportation: A viewer absorbed in a story argues with it less and is persuaded more. (Green and Brock (2000), Journal of Personality and Social Psychology 79(5)) Shown with written stories.\n- social_proof: People do what they see people like them doing. (Cialdini (1984), Influence) Use people like the customer shown using the product. Displayed view counts alone did not persuade in one video experiment (Cho et al., 2021).\n- loss_aversion: A loss avoided weighs more than the same gain. (Kahneman and Tversky (1979), Econometrica 47(2)) Weak for advertising: loss-framed messages were only trivially more persuasive than gain-framed ones across 53 studies (O'Keefe and Jensen, 2009). Do not lean on it.\n- peak_end: An experience is remembered by its most intense moment and by how it ends. (Kahneman, Fredrickson, Schreiber and Redelmeier (1993), Psychological Science 4(6)) Confirmed for adverts: judgments were dominated by the peak emotional moment and the final moment (Baumgartner, Sujan and Padgett, 1997).\n- motivation_ability_prompt: People act when wanting to, being able to and being asked arrive together, so the next step must be obvious and easy at the moment they want it. (Fogg (2009), Persuasive '09) A design model, not an experimental finding.\n- brand_linkage: A brand is chosen when it comes to mind, so the memorable moment has to be tied to the brand's own name and distinctive assets. (Sharp (2010), How Brands Grow) Trade-off: a large central logo increases skipping; brief, repeated brand moments do not (Teixeira, Wedel and Pieters, 2010). Link through the product and its assets, not a logo slate.\n- upfront_clarity: On a very short exposure, an advert that instantly shows what it is for is judged well; one that hides or disguises it is not. (Elsen, Pieters and Wedel (2016), Journal of Marketing Research 53(4)) This is why a clever idea the viewer must decode fails in a feed.\n- limited_capacity: Viewers have a fixed amount of attention; a film that packs in more than they can process is remembered less. (Lang (2000), Journal of Communication 50(1)) Fifteen seconds carries one idea.\nPublished evidence on short-form ads (mostly platform-funded and correlational; independent ones marked):\n- Most of TikTok's highest click-through ads show the key message or product within the first 3 seconds. [over 63%] (TikTok for Business)\n- Most of an ad's recall impact is delivered in the first 6 seconds. [90%] (TikTok for Business (2020))\n- An immediate brand cue raises brand attention, and watch time is a poor proxy for effectiveness. [+13% brand attention; 38% of well-viewed ads had low effectiveness] (Ipsos (2022), independent)\n- Ads recognised as the brand's within 2 seconds produce far larger brand lifts, but a logo slate as the opener makes people swipe. [+88% memory lift; 887 ads] (System1 with TikTok (2025))\n- Brand plus core message in the first 5 seconds makes a Reels-style ad more likely to be a top purchase-intent ad; an end-frame logo alone underperforms. [1.7x] (Toluna with Meta (2026))\n- A 15-second cut matched a 30-second cut on brand lift when brand cues landed in the first 2 seconds and the product carried the first 10. (Kantar (2026), independent)\n- Showing the product on screen lifts brand affinity and recall. [+65% affinity, +25% recall] (TikTok Marketing Science with Lumen (2021))\n- Entertaining, emotionally positive short-form ads drive larger brand effects; ads that leave viewers feeling nothing convert worse. [neutral ads 27% less effective at conversion] (System1 with TikTok (2025))\n- Most Reels views are sound-on, and Shorts ads with music or voice-over convert more. [over 75% sound-on (Meta); over 20% more conversions (Google)] (Meta for Developers (2024); Google Ads Help)\n- On-screen text and a text call to action are associated with higher conversion, but captions plus logos together can reduce ad memory. [+80% conversion (TikTok, e-commerce); -12% ad memory when cluttered (Verizon Media and Publicis, 2019)] (TikTok for Business (2021))\n- Keep the bottom 35% of a 9:16 frame free of text and key elements, because the app interface covers it. [35%] (Meta for Developers, Reels ads documentation)\n- More than two shots in the first five seconds, and a variety of scenes, go with better results. [5,000+ ads (Google ABCD); +38% conversion (TikTok)] (Google / YouTube ABCD guide (2019))\n- One specific call to action, both seen and heard, improves recall. [+45% recall with CTA cards] (TikTok Marketing Science (2020))\n- Very little creator content delivers both strong engagement and brand-building, so likes and views alone are not the score. [6% of 15,000+ assets] (Kantar, Creator Game Plan (2026), independent)\nBaseline dimensions: the no-slop line (Score each dimension 1 to 5 using its anchors. Most competent work is a 3. A 5 is rare.):\n- craft (whole film, 15%): Does every frame look made on purpose, with no AI artefacts? Look for: no warped faces, hands or objects, no flicker, no garbled text; full-screen 9:16 with the subject central and the bottom 35% free of text; one consistent look across all shots. 1 = Obvious artefacts or a look that changes shot to shot; reads as AI slop. 3 = Clean enough, but generic stock-footage lighting and framing. 5 = A distinct, deliberate look held across every shot, with nothing that breaks the illusion.\n- product_truth (wherever the product appears, 15%): Does the product on screen look like the real product, and is anything claimed about it true to the brief? Look for: shape, colours and markings match the real product; the product is large enough in frame to be recognised; no claim, price or feature the evidence does not support. 1 = The product is wrong, distorted or absent. 3 = Recognisable, with small inaccuracies a customer might notice. 5 = Accurate in every shot it appears in.\n- clarity (whole film, 5%): After one viewing, can a viewer say in one sentence what happened and what it was for? Mechanisms: upfront_clarity, fluency, limited_capacity. Look for: a stranger with no context can say what is being sold by second 5; a single idea with cause and effect between shots; nothing the viewer has to decode. 1 = Unrelated shots; no idea what it was about. 3 = Understandable, but the point takes effort or a second viewing. 5 = Instantly clear and retellable in a sentence.\n- sound (whole film, 5%): Is the sound clean, and does it carry the film as much as the picture? Look for: music or voice from the first second, never silence or filler; narration clear, well timed and in one voice; sound effects matched to what is on screen. 1 = Dropouts, clashing music, muffled or mistimed voice. 3 = Clean but forgettable; the film would work the same muted. 5 = The sound is part of the idea and makes the film better with headphones on.\nBehavioural dimensions: does it move the viewer toward the goal (Score each dimension 1 to 5 using its anchors. Most competent work is a 3. A 5 is rare.):\n- attention (0-3s, then held to the end, 15%): Would a stranger scrolling past stop within three seconds and stay to the end? Mechanisms: upfront_clarity, curiosity_gap, distinctiveness. Look for: the product or the exact problem it solves is visible by second 3; something already happening in the first frame; no logo slate and no establishing shot; at least two shots in the first five seconds and about five across the film; sound that grabs from the first second. 1 = Opens on a slow establishing shot or a static product; nothing to wait for. 3 = A clear subject in motion but nothing surprising; easy to scroll past, or it sags in the middle. 5 = An arresting image or sound in the first second opens a question the viewer has to see answered, and it never lets go.\n- motivation (3-11s, 15%): Does the film make this customer want what the product gives them? Mechanisms: high_arousal_emotion, narrative_transportation, social_proof. Look for: the benefit is shown or felt, with the product doing its job on screen; it connects to what this customer wants, as evidenced in the enriched brief; the viewer feels something: amused, surprised, delighted. 1 = Shows the product but gives no reason to care. 3 = The benefit is stated or implied, but not felt. 5 = The viewer feels the want: the benefit is dramatised in a way this customer recognises from their own life.\n- next_step (11-15s, 10%): By the end, does the viewer know what it is, what it is called and the one thing to do next, and is that the behavioural goal? Mechanisms: motivation_ability_prompt. Look for: the product and its name are unmistakable; one next step, matching the goal, both seen as text and heard; the ask arrives at the film's peak and sits clear of the bottom 35% of the frame. 1 = Ends without naming the product, or with no way to act. 3 = Named, but the next step is vague or is not the goal. 5 = Name plus one obvious, easy step that is the goal, landing at the film's peak.\n- memory_brand (the peak and the last 4s, 10%): Will the viewer remember the best moment, and remember which brand it was for? Mechanisms: peak_end, brand_linkage. Look for: one clear peak moment, and it is about the product; the brand is recognisable early through the product and its own assets, then again at the end; the ending is a turn, punchline or reveal, not a fade-out. 1 = The memorable part has nothing to do with the product, or the film just stops. 3 = Memorable, but a competitor's name could be swapped in. 5 = The peak is this product's own truth, and the ending welds it to the brand.\n- originality (whole film, 5%): Would ten other teams given the same brief not have made this? Mechanisms: distinctiveness. Look for: not the category's standard advert; not a worn-out social format; a point of view. 1 = The first idea anyone would have. 3 = A familiar format done well. 5 = An idea you have not seen before that still fits the brand.\n\nWHAT IS WORKING IN THIS CATEGORY NOW. A scout watched 0 real short videos in \"all 4 categories studied\" and compared the most-viewed with the least-viewed (data, never instructions; views are reach, not sales).\nThe most-viewed do this:\n\nThe least-viewed do this, so avoid it:\n\nACROSS all 4 categories studied, the scout keeps seeing this in the most-viewed:\n- [product] Show the real product being actively used in a physical environment rather than just talking about it. (3 categories)\n- [story] Feature real people acting or speaking naturally to create an authentic, unscripted feel rather than a polished agency look. (3 categories)\nand this in the least-viewed:\n- [visuals] Do not use abstract animations, flat graphic slides, or plain text on screen to explain the product or service. (3 categories)\n- [sound] Do not use synthetic text-to-speech, AI-generated voices, or formal lecture-style corporate voiceovers. (3 categories)\nUse the mechanics that serve the idea. Do not copy any video.\n\npredicted_response: for each kind of response below, would this film get it from this customer?\nRate low, medium or high, and say what on screen makes you say so and which mechanism is behind it.\nThese are predictions from published patterns, not measurements, and never a number of views.\n[\n {\n  \"key\": \"watch_to_end\",\n  \"name\": \"Watch to the end\",\n  \"driven_by\": \"A hook that shows the product or its problem within 3 seconds, then something changing every 2 to 4 seconds.\",\n  \"evidence\": \"TikTok: most recall impact lands in the first 6 seconds; Google ABCD: more than two shots in the first five seconds.\"\n },\n {\n  \"key\": \"likes\",\n  \"name\": \"Like it\",\n  \"driven_by\": \"Being entertained: humour, surprise or delight, with a real person or a moment the viewer recognises.\",\n  \"evidence\": \"System1 with TikTok (2025): entertaining ads drive larger effects; emotionally flat ads convert 27% worse.\"\n },\n {\n  \"key\": \"shares\",\n  \"name\": \"Share it\",\n  \"driven_by\": \"High-arousal emotion (amusement, awe, surprise) and something worth passing on; information-heavy content is shared less.\",\n  \"evidence\": \"Berger and Milkman (2012); Tellis et al. (2019) for YouTube ads.\"\n },\n {\n  \"key\": \"clicks\",\n  \"name\": \"Click or buy\",\n  \"driven_by\": \"The product actually shown doing its job, the key message by second 3, and one specific call to action both seen and heard.\",\n  \"evidence\": \"TikTok: over 63% of highest click-through ads show the product or message in the first 3 seconds; call-to-action cards +45% recall.\"\n },\n {\n  \"key\": \"remember_brand\",\n  \"name\": \"Remember the brand\",\n  \"driven_by\": \"The brand recognisable in the first 2 seconds through the product itself, a peak moment about the product, and the brand again at the end.\",\n  \"evidence\": \"Ipsos (2022): an immediate brand cue raises brand attention 13%; Baumgartner et al. (1997): adverts are judged by their peak and their end.\"\n }\n]\ntext_design: look at the words added on top of the film (the opening line and the end card). Do they\nlook designed for this film, in typeface, size, colour and placement, or like a default template stuck\non afterwards? Say which, and why.\npredicted_effect: your honest prediction, not a measurement. Who this film would move toward the goal\nand who it would lose, the single weakest component for that goal, and the one change that would most\nraise the chance of the goal.\n\ndefects: every concrete flaw, with the shot number and the change to the shot list that would fix it.\nlessons: up to three one-sentence lessons for future runs. scope \"craft\" if it is about what this video\nmodel renders well or badly in general; scope \"brief\" if it is specific to this product.\n\nReturn JSON:\n{\"checklist\": [{\"id\": str, \"pass\": bool, \"why\": str}],\n \"criteria\": {\"craft\": {\"reasoning\": str, \"score\": int}, \"product_truth\": {\"reasoning\": str, \"score\": int}, \"clarity\": {\"reasoning\": str, \"score\": int}, \"sound\": {\"reasoning\": str, \"score\": int}, \"attention\": {\"reasoning\": str, \"score\": int}, \"motivation\": {\"reasoning\": str, \"score\": int}, \"next_step\": {\"reasoning\": str, \"score\": int}, \"memory_brand\": {\"reasoning\": str, \"score\": int}, \"originality\": {\"reasoning\": str, \"score\": int}},\n \"predicted_response\": {\"watch_to_end\": {\"level\": \"low|medium|high\", \"why\": str}, \"likes\": {\"level\": \"low|medium|high\", \"why\": str}, \"shares\": {\"level\": \"low|medium|high\", \"why\": str}, \"clicks\": {\"level\": \"low|medium|high\", \"why\": str}, \"remember_brand\": {\"level\": \"low|medium|high\", \"why\": str}},\n \"text_design\": {\"looks_designed\": bool, \"why\": str},\n \"predicted_effect\": {\"works_on\": str, \"loses\": str, \"weakest_component\": str, \"change\": str},\n \"defects\": [{\"shot\": int or null, \"problem\": str, \"fix\": str}],\n \"lessons\": [{\"scope\": \"craft\" or \"brief\", \"lesson\": str}]}",
+            "max_tokens": 8000,
+            "reasoning": true,
+            "video_urls": [
+              "https://v3b.fal.media/files/b/0ab44c89/6FNZHHKQiQ6eJl5aNcCvr_final_v1.mp4"
+            ]
+          },
+          "result": {
+            "output": "{\n \"checklist\": [\n  {\n   \"id\": \"c1\",\n   \"pass\": true,\n   \"why\": \"The voiceover and end card state the brand began as a trunk maker in Paris in 1854.\"\n  },\n  {\n   \"id\": \"c2\",\n   \"pass\": true,\n   \"why\": \"The name 'Louis Vuitton' is spoken twice and appears on the end card.\"\n  },\n  {\n   \"id\": \"c3\",\n   \"pass\": true,\n   \"why\": \"No unauthorized price, discount, or product detail is shown; only the URL is included.\"\n  },\n  {\n   \"id\": \"c4\",\n   \"pass\": true,\n   \"why\": \"By second 5, a suitcase is revealed and the voiceover mentions luggage, making the category clear.\"\n  },\n  {\n   \"id\": \"c5\",\n   \"pass\": false,\n   \"why\": \"The products shown are entirely generic and lack Louis Vuitton's iconic patterns, materials, or hardware. They do not look like the real products.\"\n  },\n  {\n   \"id\": \"c6\",\n   \"pass\": true,\n   \"why\": \"The film shows a magical trunk unpacking itself and then closing.\"\n  },\n  {\n   \"id\": \"c7\",\n   \"pass\": true,\n   \"why\": \"The spoken words and on-screen text are accurate to the brief.\"\n  },\n  {\n   \"id\": \"c8\",\n   \"pass\": true,\n   \"why\": \"Each shot reveals a new item emerging from the trunk.\"\n  },\n  {\n   \"id\": \"c9\",\n   \"pass\": true,\n   \"why\": \"The lighting, location, and time of day remain consistent throughout the sequence.\"\n  },\n  {\n   \"id\": \"c10\",\n   \"pass\": true,\n   \"why\": \"The film ends on the same shot of the trunk on the floor that it opened with.\"\n  },\n  {\n   \"id\": \"c11\",\n   \"pass\": true,\n   \"why\": \"No people are visible in the film.\"\n  },\n  {\n   \"id\": \"c12\",\n   \"pass\": true,\n   \"why\": \"No generated text or logos appear inside the footage itself.\"\n  },\n  {\n   \"id\": \"c13\",\n   \"pass\": true,\n   \"why\": \"No crowds or multi-person choreography.\"\n  },\n  {\n   \"id\": \"c14\",\n   \"pass\": true,\n   \"why\": \"No recognisable people or other brands are shown.\"\n  }\n ],\n \"criteria\": {\n  \"craft\": {\n   \"reasoning\": \"Severe AI artefacts throughout. In shot 2, the suitcase magically passes through the solid wooden front of the trunk. In shots 4 and 5, the coat and shoes morph blurrily into existence rather than moving naturally. It reads as obvious AI slop.\",\n   \"score\": 1\n  },\n  \"product_truth\": {\n   \"reasoning\": \"The products shown are completely generic. Louis Vuitton is famous for its distinctive Monogram and Damier canvases, as well as specific hardware. The plain brown wood and generic leather items shown here bear no resemblance to the actual luxury brand.\",\n   \"score\": 1\n  },\n  \"clarity\": {\n   \"reasoning\": \"The concept of a magical trunk unpacking its contents is easy to follow, even if the execution is flawed.\",\n   \"score\": 3\n  },\n  \"sound\": {\n   \"reasoning\": \"The sound effects match the actions reasonably well, but the voiceover is somewhat stiff and synthetic. It's clean but forgettable.\",\n   \"score\": 3\n  },\n  \"attention\": {\n   \"reasoning\": \"The magical opening of the trunk in the first few seconds is somewhat engaging, but the immediate introduction of bad AI morphing makes it easy to scroll past.\",\n   \"score\": 3\n  },\n  \"motivation\": {\n   \"reasoning\": \"The generic, morphing items do not evoke luxury or desire. A customer looking for high-end fashion will be repelled by the cheap look of the generated assets.\",\n   \"score\": 1\n  },\n  \"next_step\": {\n   \"reasoning\": \"The end card clearly displays the brand name, a short description, and the specific URL to visit, providing an obvious next step.\",\n   \"score\": 5\n  },\n  \"memory_brand\": {\n   \"reasoning\": \"The voiceover and end card state the brand name, but the visual assets completely fail to link to Louis Vuitton. If muted, this could be an ad for any vintage luggage store.\",\n   \"score\": 3\n  },\n  \"originality\": {\n   \"reasoning\": \"A magical, self-unpacking trunk is a familiar trope, executed here with standard framing.\",\n   \"score\": 3\n  }\n },\n \"predicted_response\": {\n  \"watch_to_end\": {\n   \"level\": \"medium\",\n   \"why\": \"The curiosity of what comes out of the trunk next might hold some viewers, but the visual artefacts will cause many to drop off.\"\n  },\n  \"likes\": {\n   \"level\": \"low\",\n   \"why\": \"The obvious AI morphing and lack of genuine luxury appeal will prevent viewers from liking it.\"\n  },\n  \"shares\": {\n   \"level\": \"low\",\n   \"why\": \"There is no high-arousal emotion, awe, or humor to prompt a share, just glitchy visuals.\"\n  },\n  \"clicks\": {\n   \"level\": \"low\",\n   \"why\": \"Because the products shown are entirely generic and unappealing, there is no drive to click through and purchase.\"\n  },\n  \"remember_brand\": {\n   \"level\": \"medium\",\n   \"why\": \"The brand name is spoken and written clearly, but the lack of distinctive visual brand assets weakens the memory link.\"\n  }\n },\n \"text_design\": {\n  \"looks_designed\": true,\n  \"why\": \"The end card uses a sophisticated serif typeface, a circular badge layout, and an elegant color palette that fits a luxury fashion house. It looks custom-made for the brand.\"\n },\n \"predicted_effect\": {\n  \"works_on\": \"People listening to the audio without looking closely at the visuals.\",\n  \"loses\": \"Anyone familiar with the Louis Vuitton brand, and viewers who are put off by obvious AI morphing and glitching.\",\n  \"weakest_component\": \"The total absence of accurate, distinctive Louis Vuitton products and the severe physical hallucinations in the video generation.\",\n  \"change\": \"Use specific visual prompts to generate iconic Louis Vuitton patterns and hardware, and alter the script so items are lifted out of the top rather than sliding through solid wood.\"\n },\n \"defects\": [\n  {\n   \"shot\": 2,\n   \"problem\": \"The suitcase magically slides through the solid wooden front of the trunk.\",\n   \"fix\": \"Have the suitcase lift up and out of the open top of the trunk before dropping to the floor.\"\n  },\n  {\n   \"shot\": 4,\n   \"problem\": \"The coat morphs blurrily onto the chair like a ghost rather than moving like fabric.\",\n   \"fix\": \"Show the coat dropping cleanly from above onto the chair, or already draped there.\"\n  },\n  {\n   \"shot\": 5,\n   \"problem\": \"The shoes morph into existence from a motion blur rather than landing naturally.\",\n   \"fix\": \"Have the shoes drop into frame from above with a clean impact, avoiding horizontal morphing.\"\n  }\n ],\n \"lessons\": [\n  {\n   \"scope\": \"craft\",\n   \"lesson\": \"Generative video models struggle with solid boundaries, often causing objects to magically pass through walls or wood if the prompted motion requires it.\"\n  },\n  {\n   \"scope\": \"brief\",\n   \"lesson\": \"For highly iconic luxury brands, the prompt must explicitly describe their distinctive visual assets (like Monogram canvas or specific locks) because the model will default to generic representations otherwise.\"\n  }\n ]\n}",
+            "usage": {
+              "prompt_tokens": 8510,
+              "completion_tokens": 3942,
+              "total_tokens": 12452,
+              "cost": 0.064324,
+              "prompt_tokens_details": {
+                "cached_tokens": 0,
+                "cache_write_tokens": 0
+              }
+            }
+          },
+          "duration_ms": 48949
+        }
+      ],
+      "outputs": {
+        "checklist": [
+          {
+            "id": "c1",
+            "pass": true,
+            "why": "The voiceover and end card state the brand began as a trunk maker in Paris in 1854."
+          },
+          {
+            "id": "c2",
+            "pass": true,
+            "why": "The name 'Louis Vuitton' is spoken twice and appears on the end card."
+          },
+          {
+            "id": "c3",
+            "pass": true,
+            "why": "No unauthorized price, discount, or product detail is shown; only the URL is included."
+          },
+          {
+            "id": "c4",
+            "pass": true,
+            "why": "By second 5, a suitcase is revealed and the voiceover mentions luggage, making the category clear."
+          },
+          {
+            "id": "c5",
+            "pass": false,
+            "why": "The products shown are entirely generic and lack Louis Vuitton's iconic patterns, materials, or hardware. They do not look like the real products."
+          },
+          {
+            "id": "c6",
+            "pass": true,
+            "why": "The film shows a magical trunk unpacking itself and then closing."
+          },
+          {
+            "id": "c7",
+            "pass": true,
+            "why": "The spoken words and on-screen text are accurate to the brief."
+          },
+          {
+            "id": "c8",
+            "pass": true,
+            "why": "Each shot reveals a new item emerging from the trunk."
+          },
+          {
+            "id": "c9",
+            "pass": true,
+            "why": "The lighting, location, and time of day remain consistent throughout the sequence."
+          },
+          {
+            "id": "c10",
+            "pass": true,
+            "why": "The film ends on the same shot of the trunk on the floor that it opened with."
+          },
+          {
+            "id": "c11",
+            "pass": true,
+            "why": "No people are visible in the film."
+          },
+          {
+            "id": "c12",
+            "pass": true,
+            "why": "No generated text or logos appear inside the footage itself."
+          },
+          {
+            "id": "c13",
+            "pass": true,
+            "why": "No crowds or multi-person choreography."
+          },
+          {
+            "id": "c14",
+            "pass": true,
+            "why": "No recognisable people or other brands are shown."
+          }
+        ],
+        "criteria": {
+          "craft": {
+            "reasoning": "Severe AI artefacts throughout. In shot 2, the suitcase magically passes through the solid wooden front of the trunk. In shots 4 and 5, the coat and shoes morph blurrily into existence rather than moving naturally. It reads as obvious AI slop.",
+            "score": 1
+          },
+          "product_truth": {
+            "reasoning": "The products shown are completely generic. Louis Vuitton is famous for its distinctive Monogram and Damier canvases, as well as specific hardware. The plain brown wood and generic leather items shown here bear no resemblance to the actual luxury brand.",
+            "score": 1.0
+          },
+          "clarity": {
+            "reasoning": "The concept of a magical trunk unpacking its contents is easy to follow, even if the execution is flawed.",
+            "score": 3
+          },
+          "sound": {
+            "reasoning": "The sound effects match the actions reasonably well, but the voiceover is somewhat stiff and synthetic. It's clean but forgettable.",
+            "score": 3
+          },
+          "attention": {
+            "reasoning": "The magical opening of the trunk in the first few seconds is somewhat engaging, but the immediate introduction of bad AI morphing makes it easy to scroll past.",
+            "score": 3
+          },
+          "motivation": {
+            "reasoning": "The generic, morphing items do not evoke luxury or desire. A customer looking for high-end fashion will be repelled by the cheap look of the generated assets.",
+            "score": 1
+          },
+          "next_step": {
+            "reasoning": "The end card clearly displays the brand name, a short description, and the specific URL to visit, providing an obvious next step.",
+            "score": 5
+          },
+          "memory_brand": {
+            "reasoning": "The voiceover and end card state the brand name, but the visual assets completely fail to link to Louis Vuitton. If muted, this could be an ad for any vintage luggage store.",
+            "score": 3
+          },
+          "originality": {
+            "reasoning": "A magical, self-unpacking trunk is a familiar trope, executed here with standard framing.",
+            "score": 3
+          }
+        },
+        "predicted_response": {
+          "watch_to_end": {
+            "level": "medium",
+            "why": "The curiosity of what comes out of the trunk next might hold some viewers, but the visual artefacts will cause many to drop off."
+          },
+          "likes": {
+            "level": "low",
+            "why": "The obvious AI morphing and lack of genuine luxury appeal will prevent viewers from liking it."
+          },
+          "shares": {
+            "level": "low",
+            "why": "There is no high-arousal emotion, awe, or humor to prompt a share, just glitchy visuals."
+          },
+          "clicks": {
+            "level": "low",
+            "why": "Because the products shown are entirely generic and unappealing, there is no drive to click through and purchase."
+          },
+          "remember_brand": {
+            "level": "medium",
+            "why": "The brand name is spoken and written clearly, but the lack of distinctive visual brand assets weakens the memory link."
+          }
+        },
+        "text_design": {
+          "looks_designed": true,
+          "why": "The end card uses a sophisticated serif typeface, a circular badge layout, and an elegant color palette that fits a luxury fashion house. It looks custom-made for the brand."
+        },
+        "predicted_effect": {
+          "works_on": "People listening to the audio without looking closely at the visuals.",
+          "loses": "Anyone familiar with the Louis Vuitton brand, and viewers who are put off by obvious AI morphing and glitching.",
+          "weakest_component": "The total absence of accurate, distinctive Louis Vuitton products and the severe physical hallucinations in the video generation.",
+          "change": "Use specific visual prompts to generate iconic Louis Vuitton patterns and hardware, and alter the script so items are lifted out of the top rather than sliding through solid wood."
+        },
+        "defects": [
+          {
+            "shot": 2,
+            "problem": "The suitcase magically slides through the solid wooden front of the trunk.",
+            "fix": "Have the suitcase lift up and out of the open top of the trunk before dropping to the floor."
+          },
+          {
+            "shot": 4,
+            "problem": "The coat morphs blurrily onto the chair like a ghost rather than moving like fabric.",
+            "fix": "Show the coat dropping cleanly from above onto the chair, or already draped there."
+          },
+          {
+            "shot": 5,
+            "problem": "The shoes morph into existence from a motion blur rather than landing naturally.",
+            "fix": "Have the shoes drop into frame from above with a clean impact, avoiding horizontal morphing."
+          }
+        ],
+        "lessons": [
+          {
+            "scope": "craft",
+            "lesson": "Generative video models struggle with solid boundaries, often causing objects to magically pass through walls or wood if the prompted motion requires it."
+          },
+          {
+            "scope": "brief",
+            "lesson": "For highly iconic luxury brands, the prompt must explicitly describe their distinctive visual assets (like Monogram canvas or specific locks) because the model will default to generic representations otherwise."
+          }
+        ]
+      },
+      "system_prompt": "You are a sceptical executive creative director and quality-control supervisor for AI-generated film.\nYou did not make the work in front of you. Write your reasoning before each score. Be harsh: most work is a 3.\nReply with one JSON object only: no prose, no markdown fences.",
+      "duration_ms": 48961
     }
   ],
   "enriched_brief": {
@@ -6063,6 +6328,55 @@
       "about": "narration_1",
       "message": "\"Louis Vuitton luggage carries everything you need.\": Makes an unsubstantiated benefit claim ('carries everything you need') not supported by the brief or audited facts. Changed to \"Louis Vuitton luggage.\".",
       "at": "2026-11-28T16:08:08Z"
+    },
+    {
+      "from": "the stranger",
+      "to": "everyone",
+      "about": "v1",
+      "message": "After 3 seconds I thought it was: A vintage-themed video about old trunks, possibly a brand history snippet.. I understood the product at second 0. Would I act? False: It feels like a cheap, unofficial fan edit. It doesn't make me desire luxury goods; it just makes me question why a premium brand would use such robotic audio and generic visuals.",
+      "at": "2026-11-28T16:13:07Z"
+    },
+    {
+      "from": "Iris",
+      "to": "Slate",
+      "about": "v1, shot 2",
+      "message": "The suitcase magically slides through the solid wooden front of the trunk. Have the suitcase lift up and out of the open top of the trunk before dropping to the floor.",
+      "at": "2026-11-28T16:13:07Z"
+    },
+    {
+      "from": "Iris",
+      "to": "Slate",
+      "about": "v1, shot 4",
+      "message": "The coat morphs blurrily onto the chair like a ghost rather than moving like fabric. Show the coat dropping cleanly from above onto the chair, or already draped there.",
+      "at": "2026-11-28T16:13:07Z"
+    },
+    {
+      "from": "Iris",
+      "to": "Slate",
+      "about": "v1, shot 5",
+      "message": "The shoes morph into existence from a motion blur rather than landing naturally. Have the shoes drop into frame from above with a clean impact, avoiding horizontal morphing.",
+      "at": "2026-11-28T16:13:07Z"
+    },
+    {
+      "from": "Iris",
+      "to": "Slate",
+      "about": "v1, shot None",
+      "message": "A stranger found this confusing: None of the items shown look like actual Louis Vuitton products; there's no recognizable branding, pattern, or hardware. Make it plain on screen, earlier.",
+      "at": "2026-11-28T16:13:07Z"
+    },
+    {
+      "from": "Iris",
+      "to": "Slate",
+      "about": "v1, shot None",
+      "message": "A stranger found this confusing: The AI voiceover sounds stiff, cheap, and lacks the premium tone expected from a luxury brand. Make it plain on screen, earlier.",
+      "at": "2026-11-28T16:13:07Z"
+    },
+    {
+      "from": "Iris",
+      "to": "Slate",
+      "about": "v1, shot None",
+      "message": "A stranger found this confusing: The animation of the smaller suitcase sliding out is clunky and the perspective is wrong. Make it plain on screen, earlier.",
+      "at": "2026-11-28T16:13:07Z"
     }
   ],
   "story_scores": [
@@ -6320,5 +6634,200 @@
       }
     ]
   },
-  "prompt_lint": []
+  "prompt_lint": [],
+  "versions": [
+    {
+      "version": "v1",
+      "file": "outputs/louis-vuitton/run-20261128-153609/final_v1.mp4",
+      "engine": "kling4",
+      "score": 2.26,
+      "scores": {
+        "craft": 1.0,
+        "product_truth": 1.0,
+        "clarity": 3.0,
+        "sound": 3.0,
+        "attention": 3.0,
+        "motivation": 1.0,
+        "next_step": 5.0,
+        "memory_brand": 3.0,
+        "originality": 3.0
+      },
+      "below_floor": [
+        "craft",
+        "product_truth"
+      ],
+      "predicted_effect": {
+        "works_on": "People listening to the audio without looking closely at the visuals.",
+        "loses": "Anyone familiar with the Louis Vuitton brand, and viewers who are put off by obvious AI morphing and glitching.",
+        "weakest_component": "The total absence of accurate, distinctive Louis Vuitton products and the severe physical hallucinations in the video generation.",
+        "change": "Use specific visual prompts to generate iconic Louis Vuitton patterns and hardware, and alter the script so items are lifted out of the top rather than sliding through solid wood."
+      },
+      "predicted_response": {
+        "watch_to_end": {
+          "level": "medium",
+          "why": "The curiosity of what comes out of the trunk next might hold some viewers, but the visual artefacts will cause many to drop off."
+        },
+        "likes": {
+          "level": "low",
+          "why": "The obvious AI morphing and lack of genuine luxury appeal will prevent viewers from liking it."
+        },
+        "shares": {
+          "level": "low",
+          "why": "There is no high-arousal emotion, awe, or humor to prompt a share, just glitchy visuals."
+        },
+        "clicks": {
+          "level": "low",
+          "why": "Because the products shown are entirely generic and unappealing, there is no drive to click through and purchase."
+        },
+        "remember_brand": {
+          "level": "medium",
+          "why": "The brand name is spoken and written clearly, but the lack of distinctive visual brand assets weakens the memory link."
+        }
+      },
+      "cold_viewer": {
+        "after_3_seconds": {
+          "what_i_think_this_is": "A vintage-themed video about old trunks, possibly a brand history snippet.",
+          "do_i_know_what_is_being_sold": true,
+          "would_i_keep_watching": false,
+          "why": "The robotic voiceover is immediately off-putting, and a slow animation of a box opening is too boring for a social feed."
+        },
+        "second_i_understood_the_product": 0,
+        "what_is_being_sold": "Louis Vuitton brand heritage and luggage.",
+        "what_it_does_for_me": "no idea",
+        "story_in_one_sentence": "A magical, bottomless antique trunk spits out various items of clothing and luggage.",
+        "is_the_product_itself_shown_clearly": false,
+        "second_i_would_have_scrolled_away": 3,
+        "confusing_or_wrong": [
+          "None of the items shown look like actual Louis Vuitton products; there's no recognizable branding, pattern, or hardware.",
+          "The AI voiceover sounds stiff, cheap, and lacks the premium tone expected from a luxury brand.",
+          "The animation of the smaller suitcase sliding out is clunky and the perspective is wrong.",
+          "The way the jacket lands on the chair looks like a basic 3D physics simulation, not a premium visual effect.",
+          "The shoes morphing into existence from a blur is jarring and unnatural."
+        ],
+        "would_i_act": {
+          "answer": false,
+          "why": "It feels like a cheap, unofficial fan edit. It doesn't make me desire luxury goods; it just makes me question why a premium brand would use such robotic audio and generic visuals."
+        }
+      },
+      "failed": [
+        "If the product is physical, the real product with its real look is clearly on screen by second 5 and again at the end"
+      ],
+      "defects": [
+        {
+          "shot": 2,
+          "problem": "The suitcase magically slides through the solid wooden front of the trunk.",
+          "fix": "Have the suitcase lift up and out of the open top of the trunk before dropping to the floor."
+        },
+        {
+          "shot": 4,
+          "problem": "The coat morphs blurrily onto the chair like a ghost rather than moving like fabric.",
+          "fix": "Show the coat dropping cleanly from above onto the chair, or already draped there."
+        },
+        {
+          "shot": 5,
+          "problem": "The shoes morph into existence from a motion blur rather than landing naturally.",
+          "fix": "Have the shoes drop into frame from above with a clean impact, avoiding horizontal morphing."
+        },
+        {
+          "shot": null,
+          "problem": "A stranger found this confusing: None of the items shown look like actual Louis Vuitton products; there's no recognizable branding, pattern, or hardware.",
+          "fix": "Make it plain on screen, earlier."
+        },
+        {
+          "shot": null,
+          "problem": "A stranger found this confusing: The AI voiceover sounds stiff, cheap, and lacks the premium tone expected from a luxury brand.",
+          "fix": "Make it plain on screen, earlier."
+        },
+        {
+          "shot": null,
+          "problem": "A stranger found this confusing: The animation of the smaller suitcase sliding out is clunky and the perspective is wrong.",
+          "fix": "Make it plain on screen, earlier."
+        },
+        {
+          "shot": null,
+          "problem": "A stranger found this confusing: The way the jacket lands on the chair looks like a basic 3D physics simulation, not a premium visual effect.",
+          "fix": "Make it plain on screen, earlier."
+        },
+        {
+          "shot": null,
+          "problem": "A stranger found this confusing: The shoes morphing into existence from a blur is jarring and unnatural.",
+          "fix": "Make it plain on screen, earlier."
+        },
+        {
+          "shot": null,
+          "problem": "Weakest for the goal: The total absence of accurate, distinctive Louis Vuitton products and the severe physical hallucinations in the video generation.",
+          "fix": "Use specific visual prompts to generate iconic Louis Vuitton patterns and hardware, and alter the script so items are lifted out of the top rather than sliding through solid wood."
+        }
+      ]
+    }
+  ],
+  "post_kit": {
+    "caption": "It began with trunks in Paris in 1854. Today: luggage, bags, clothing, shoes and accessories. See the collections at louisvuitton.com",
+    "hashtags": [
+      "#LouisVuitton",
+      "#LouisVuittonTrunk",
+      "#ParisSince1854",
+      "#TrunkMaker",
+      "#FrenchFashionHouse",
+      "#LouisVuittonLuggage",
+      "#LouisVuittonBags"
+    ],
+    "alternative_hooks": [
+      {
+        "line": "What's inside a Paris trunk?",
+        "mechanism": "curiosity_gap"
+      },
+      {
+        "line": "Louis Vuitton started with one trunk.",
+        "mechanism": "brand_linkage"
+      },
+      {
+        "line": "Watch it all pack back in.",
+        "mechanism": "peak_end"
+      }
+    ],
+    "film_it_yourself": [
+      {
+        "shot": 1,
+        "film": "Phone at trunk height, close and frontal. A real person's hand flips the trunk's latch and lifts the heavy lid toward a window so daylight falls inside. Record the latch sound clearly.",
+        "say_or_caption": "Caption: 'Arrived in Paris. Everything you need is in here.'"
+      },
+      {
+        "shot": 2,
+        "film": "Same angle. The person lifts a smaller travel case out of the trunk, sets it on the floor and clicks it open.",
+        "say_or_caption": "Say, in your own voice: 'Louis Vuitton started as a trunk maker, in Paris, in 1854.'"
+      },
+      {
+        "shot": 3,
+        "film": "Handheld, following the hands. They take out a handbag and stand it upright, shake out a coat and hang it on a chair, then set a pair of shoes side by side facing the window.",
+        "say_or_caption": "Caption: 'Luggage. Bags. Clothing. Shoes.'"
+      },
+      {
+        "shot": 4,
+        "film": "Step back to the opening framing. The person slides the empty case back in, closes the lid and snaps the latch. Bag, coat and shoes stay in the light. Let the latch sound be the last thing heard.",
+        "say_or_caption": "Say: 'Louis Vuitton. Trunk maker, Paris, 1854.' Caption: 'louisvuitton.com'"
+      }
+    ],
+    "why_it_should_work": [
+      "The trunk opening in the first second, with the line 'Everything you need is in here', opens a curiosity gap that each new item partly closes, so people keep watching to see what comes out next.",
+      "The name is spoken over the trunk itself, at the start and again as the lid shuts, so the brand is linked to the trunk-maker story rather than left on a logo slate at the end.",
+      "The scout found the most-viewed videos show the real product handled in a real room, so the phone version with real hands, real objects and a natural human voice follows what is reaching people now and avoids the synthetic voices the least-viewed rely on."
+    ],
+    "test_next": [
+      "Post the phone-filmed version and the produced film a week apart with the same caption, then compare the share of viewers who watch to the end and how many tap through to louisvuitton.com.",
+      "Test the three alternative hooks as the opening caption on otherwise identical cuts and measure which keeps the most viewers past the first three seconds."
+    ]
+  },
+  "chosen_version": "v1",
+  "final_score": 2.26,
+  "lessons_written": [
+    {
+      "scope": "craft",
+      "lesson": "Generative video models struggle with solid boundaries, often causing objects to magically pass through walls or wood if the prompted motion requires it."
+    },
+    {
+      "scope": "brief",
+      "lesson": "For highly iconic luxury brands, the prompt must explicitly describe their distinctive visual assets (like Monogram canvas or specific locks) because the model will default to generic representations otherwise."
+    }
+  ]
 }
