@@ -108,7 +108,7 @@ const cut = (s, n = 110) => { s = String(s ?? ""); return s.length > n ? s.slice
 
 // The crew. `match` decides which trace steps belong to a desk; judges visit the desk they review.
 const CREW = [
-  { id: "scout", name: "Pip", role: "Scout: reads the brief and the website", colour: "#ffb59e", tool: "🔍", match: /^research_/ },
+  { id: "scout", name: "Pip", role: "Scout: researches the brand and rebuilds the brief from evidence", colour: "#ffb59e", tool: "🔍", match: /^(research_|brief_(web_research|enrich|final))/ },
   { id: "tally", name: "Tally", role: "Checklist keeper: what the film must and must not do", colour: "#ffd97a", tool: "📋", match: /^checklist_(extract|merge)/ },
   { id: "quill", name: "Quill", role: "Writer: three stories through three lenses", colour: "#b6e3a8", tool: "✍️", match: /^story_/ },
   { id: "hue", name: "Hue", role: "Art director: the style bible", colour: "#f6a6c9", tool: "🎨", match: /^style_bible/ },
@@ -119,7 +119,7 @@ const CREW = [
   { id: "splice", name: "Splice", role: "Editor: cuts, end card, final mix", colour: "#f4e285", tool: "✂️", match: /^(assemble_|upload_|sample_frames_)/ },
 ];
 const JUDGES = [
-  { id: "jev", visits: [[/^checklist_gaps/, "tally"], [/^(judge_story_|tiebreak_)/, "quill"], [/^shot_list_review/, "slate"]] },
+  { id: "jev", visits: [[/^brief_verify/, "scout"], [/^checklist_gaps/, "tally"], [/^(judge_story_|tiebreak_)/, "quill"], [/^shot_list_review/, "slate"]] },
   { id: "iris", visits: [[/^(product_image_check|character_sheets_review)/, "mimic"], [/^(judge_video_|judge_frames_)/, "splice"]] },
 ];
 
@@ -134,7 +134,11 @@ const all = (steps, re) => steps.filter(s => re.test(s.name));
 
 // What each character says, built only from that step's real output in the trace.
 const SAY = {
-  scout: t => { const o = last(t.steps, /^research_/)?.outputs || {}; return o.title ? `Read “${esc(cut(o.title, 70))}”.` : esc(o.note || ""); },
+  scout: t => {
+    const o = last(t.steps, /^research_/)?.outputs || {}, b = last(t.steps, /^brief_final/)?.outputs;
+    const read = o.title ? `Read “${esc(cut(o.title, 50))}” and ${(o.pages || []).length} more pages.` : esc(o.note || "");
+    return read + (b ? ` ${b.claims.length} sourced claims; Jev struck ${b.claims_struck.length}. Customer confidence: <b>${esc(b.customer.confidence)}</b>.` : "");
+  },
   tally: t => {
     const items = last(t.steps, /^checklist_merge/)?.outputs?.items; if (!items) return "";
     const n = k => items.filter(i => i.tag === k).length;
