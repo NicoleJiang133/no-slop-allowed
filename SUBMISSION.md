@@ -6,7 +6,7 @@ Fill this in before the submission deadline and submit your fork link through th
 
 - **Team name**: ANZ
 - **Members**: Ahmed Elamin, Nicole Jiang, Zafer Siar Konyar
-- **Hidden brief(s) run**: louis-vuitton (1 films; several per brief, each built to earn a different response)
+- **Hidden brief(s) run**: drake, louis-vuitton (2 films; several per brief, each built to earn a different response)
 
 ## How it works
 
@@ -49,6 +49,7 @@ Include the final video (repo path or public link) and `traces.json` path for ea
 | Brief | Final video | Trace |
 |---|---|---|
 | louis-vuitton: built for shares | `outputs/louis-vuitton--shares/final.mp4` | `outputs/louis-vuitton--shares/traces.json` |
+| drake: built for the brief's own goal | `outputs/drake/final.mp4` | `outputs/drake/traces.json` |
 
 ## Notes for judges
 
