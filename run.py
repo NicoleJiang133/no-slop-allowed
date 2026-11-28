@@ -864,7 +864,10 @@ At most 250 characters.
 Return JSON: {{"appearance": str}}""", {"image": "supplied"}, judge=True, fast=True, images=[hosted])
         out["appearance"] = look.get("appearance")
         return out
-    candidates = site.get("images") or []
+    from urllib.parse import urljoin
+    # A site can give a picture's address relative to itself ("/og-image.png"); make every one a full address.
+    candidates = [urljoin(brief.get("url") or "", str(c)) for c in (site.get("images") or [])]
+    candidates = list(dict.fromkeys(c for c in candidates if c.startswith("http")))
     if not candidates:
         return page_as_product(trace, brief, work)
     seen = ask(trace, "product_photo", f"""These {len(candidates)} images come from the brand's website, in order.
