@@ -1321,8 +1321,14 @@ def shot_text(shot: dict, style: dict, elements: list[dict], limit: int | None) 
     visual = str(shot.get("visual", "")).strip()
     described = ""
     if limit:
-        for i, e in enumerate(elements):
-            visual = re.sub(rf"\b{re.escape(e['name'])}\b", f"@Element{i + 1}", visual, flags=re.I)
+        names = {c["name"] for c in style.get("cast", [])} | {e["name"] for e in elements}
+        tags = {e["name"]: f"@Element{i + 1}" for i, e in enumerate(elements)}
+        hold = {}
+        for n, name in enumerate(sorted(names, key=len, reverse=True)):  # longest first, via placeholders
+            visual = re.sub(rf"\b{re.escape(name)}\b", f"\x00{n}\x00", visual, flags=re.I)
+            hold[f"\x00{n}\x00"] = tags.get(name) or (name if not name.lower().startswith("the ") else name)
+        for k, v in hold.items():
+            visual = visual.replace(k, v)
     else:
         for c in style.get("cast", []):
             if re.search(rf"\b{re.escape(c['name'])}\b", visual, flags=re.I):
@@ -1334,14 +1340,58 @@ def shot_text(shot: dict, style: dict, elements: list[dict], limit: int | None) 
     return f"{visual}{described}{tail}"
 
 
+SLOP_PATTERNS = [
+    # (what to look for in a shot's visual, why it produced a defect in a real run)
+    (r"\b(no|not|without|never|none|nothing)\b", "it says what should NOT be there; a video model draws what is named. Describe only what is in the shot"),
+    (r"\b(plate|composit\w*|comped|hard cut|cut to|iris|title card|intertitle|poster|sign|banner|caption\w*|subtitle\w*|overlay|text|logo|label\w*|screen|ui)\b",
+     "it uses editing words or names something that carries writing; the model either ignores it or draws gibberish lettering"),
+    (r"\b(then|before|after which|and then|as soon as|while)\b", "it chains more than one action; a shot of a few seconds can render one action cleanly"),
+    (r"\b(fingers?|grips?|grabs?|holds?|holding|clutch\w*|pinch\w*|typing|taps? (?:the|a) (?:pad|key|button))\b",
+     "it puts hands on an object; hands holding or pressing things came out malformed"),
+    (r"\b(push-?in|zoom\w*|orbit\w*|dolly|pan\w*|whip|tracking|pull\w* back|handheld)\b", None),  # judged with the product below
+    (r"\b(grin\w*|eyes widen|jaw drops?|gasp\w*|scream\w*|danc\w*|jig|jump\w*|run\w*|spins?)\b",
+     "it asks for a big facial reaction or fast body movement; both came out distorted"),
+]
+
+
+def prompt_lint(plan: dict, style: dict) -> list[str]:
+    """Checks each shot against the patterns that produced AI-looking defects in our own real runs."""
+    out = []
+    product_names = [c["name"] for c in style.get("cast") or [] if c.get("kind") in ("product", "person")]
+    for sh in plan.get("shots") or []:
+        visual = str(sh.get("visual", ""))
+        low = visual.lower()
+        for pattern, why in SLOP_PATTERNS:
+            hit = re.search("(?i)" + pattern, visual)
+            if not hit:
+                continue
+            if why is None:  # camera movement only matters when printed packaging is in the shot
+                if any(n.lower() in low for n in product_names if any(c.get("kind") == "product" and c["name"] == n
+                                                                      for c in style.get("cast") or [])):
+                    out.append(f"Shot {sh.get('n')} moves the camera (\"{hit.group(0)}\") while the product is in frame; "
+                               "printed packaging warps when the camera moves. Lock the camera off.")
+                continue
+            out.append(f"Shot {sh.get('n')} says \"{hit.group(0)}\": {why}.")
+        try:
+            if int(sh.get("sec", 0)) < 3:
+                out.append(f"Shot {sh.get('n')} is {sh.get('sec')}s; under 3 seconds the model rushes the action. "
+                           "Use fewer, longer shots.")
+        except (TypeError, ValueError):
+            pass
+        if len(visual) > 200:
+            out.append(f"Shot {sh.get('n')}'s visual is {len(visual)} characters; say one thing plainly in under 200.")
+    return out
+
+
 def plan_problems(plan: dict, style: dict, duration: int) -> list[str]:
     """Deterministic checks. Returned as feedback sentences."""
     out, shots = [], plan.get("shots") or []
     total = sum(int(s.get("sec", 0) or 0) for s in shots)
     if total != duration:
         out.append(f"Shot seconds add up to {total}; they must add up to exactly {duration}.")
-    if not 3 <= len(shots) <= 6:
-        out.append(f"There are {len(shots)} shots; use between 3 and 6.")
+    if not 3 <= len(shots) <= 5:
+        out.append(f"There are {len(shots)} shots; use 3 to 5, each at least 3 seconds.")
+    out += prompt_lint(plan, style)
     overhead = len(style.get("look_line", "")) + 60
     for s in shots:
         n = len(str(s.get("visual", ""))) + len(str(s.get("audio", ""))) + overhead
@@ -1363,8 +1413,8 @@ def plan_problems(plan: dict, style: dict, duration: int) -> list[str]:
 
 def force_fit(plan: dict, duration: int):
     """Last resort after the revise round: make the plan valid in code."""
-    shots = (plan.get("shots") or [])[:6]
-    secs = [max(1, int(round(float(s.get("sec") or 3)))) for s in shots]
+    shots = (plan.get("shots") or [])[:5]
+    secs = [max(3, int(round(float(s.get("sec") or 3)))) for s in shots]
     while shots and sum(secs) != duration:
         over = sum(secs) > duration
         i = secs.index(max(secs)) if over else secs.index(min(secs))
@@ -1410,7 +1460,12 @@ CHECKLIST: {json.dumps(gates(cl), indent=1)}
 - People are the risky part of generated footage. Keep them in simple medium shots with one plain
   action, hands away from the lens, never holding something up close, and never cut across by
   furniture. Give the close-ups to the product and what it does: pours, textures, the result.
-- 3 to 6 shots, whole seconds, adding up to exactly {duration}. Frame is {aspect}. Every story beat gets a shot.
+- 3 to 5 shots, whole seconds, each at least 3 seconds, adding up to exactly {duration}. Frame is {aspect}.
+  Merge story beats so each shot is long enough to render one action cleanly.
+- You are writing for a video model, not an editor. Each visual is one plain sentence of what the
+  camera sees: one subject, one action, where, and the framing. Never write what is absent ("no jug",
+  "without text"), never use editing words (cut, plate, composite, card), and never chain actions
+  with "then".
 - visual: at most 220 characters. One clear action. Say who or what, doing what, where, and the camera.
   Refer to cast members by their exact names from the style bible; never re-describe them.
 - audio: at most 60 characters of sound effects for that shot. No music and no speech in the shots.
@@ -1496,7 +1551,12 @@ def make_sheets(trace: Trace, style: dict, photo: dict | None, work: Path, budge
                 draft: bool, pool: ThreadPoolExecutor) -> list[dict]:
     """A frontal image and a second angle per cast member: the shape Kling elements take.
     The product's frontal image is its real photo whenever the photo is large enough."""
-    cast = style.get("cast") or []
+    everyone = style.get("cast") or []
+    # In real runs, props given as references came back fused, floating or mismatched, and every
+    # extra reference made the others less stable. The product and one person are what must not change.
+    products = [c for c in everyone if c.get("kind") == "product"][:1]
+    people = [c for c in everyone if c.get("kind") in ("person", "character")][:1]
+    cast = products + people
     if not cast:
         return []
 
@@ -2092,13 +2152,28 @@ def run_brief(path: Path, args) -> Path:
         trace.data["style_bible"] = style
 
         log(slug, "shot list and character sheets")
-        sheets_job = pool.submit(make_sheets, trace, style, photo, work, budget, args.draft, pool)
+        sheets_job = (pool.submit(lambda: []) if args.plan_only  # plan-only never pays for images
+                      else pool.submit(make_sheets, trace, style, photo, work, budget, args.draft, pool))
         plan = write_shot_list(trace, brief, cl, story, style, mem, trends)
         if not plan.get("shots"):
             raise RuntimeError("the shot list came back empty")
         if not plan.get("hook_text"):
             plan["hook_text"] = (story.get("hook") or {}).get("hook_text")
         fact_check(trace, brief, rich, plan)
+        trace.data["plan"] = plan
+        trace.data["prompt_lint"] = prompt_lint(plan, style)
+        if args.plan_only:
+            names = [{"name": c["name"]} for c in style.get("cast") or [] if c.get("kind") in ("product", "person", "character")][:2]
+            trace.data["video_prompts"] = [shot_text(sh, style, names, SHOT_PROMPT_LIMIT) for sh in plan["shots"]]
+            trace.data["finished_at"] = now()
+            trace.save()
+            shutil.copy(trace.path, slug_dir / "plan.json")
+            log(slug, f"plan only -> {rel(slug_dir / 'plan.json')}")
+            for i, pr in enumerate(trace.data["video_prompts"], 1):
+                log(slug, f"shot {i} ({plan['shots'][i - 1]['sec']}s): {pr}")
+            for w in trace.data["prompt_lint"]:
+                log(slug, f"lint: {w}")
+            return slug_dir / "plan.json"
         try:
             elements = sheets_job.result(timeout=170)
         except Exception as e:
@@ -2477,6 +2552,10 @@ def main():
     ap.add_argument("briefs", nargs="*", type=Path, help="one or more brief files; several run in parallel")
     ap.add_argument("--scoreboard", action="store_true", help="print every recorded run's scores and exit")
     ap.add_argument("--write-docs", action="store_true", help="regenerate docs/quality-framework.md and exit")
+    ap.add_argument("--url", help="make a brief from a website address (use with --prompt)")
+    ap.add_argument("--prompt", help="a sentence or two saying what to promote and what you want from the viewer")
+    ap.add_argument("--plan-only", action="store_true",
+                    help="stop after the shot list: research, story and prompts only, no images or video (cents, not dollars)")
     ap.add_argument("--voice", type=Path, help="an audio file of someone saying the brief; it is transcribed and run")
     ap.add_argument("--record", type=int, metavar="SECONDS", help="record the brief from the microphone, then run it")
     ap.add_argument("--feedback", nargs=2, metavar=("BRIEF", "TEXT"),
@@ -2511,6 +2590,17 @@ def main():
     if args.scoreboard:
         scoreboard(ROOT / "outputs" / ".mock" / "memory" if MOCK else ROOT / "memory")
         return
+    if args.url or args.prompt:
+        site = (args.url or "").strip()
+        if site and not site.startswith("http"):
+            site = "https://" + site
+        host = urlparse(site).netloc.removeprefix("www.") if site else ""
+        title = host.split(".")[0].replace("-", " ").title() if host else " ".join((args.prompt or "brief").split()[:5])
+        slug = re.sub(r"[^a-z0-9]+", "-", (host.split(".")[0] if host else title).lower()).strip("-") or "brief"
+        path = ROOT / "briefs" / f"{slug}.md"
+        path.write_text(f"# {title}\n\n" + (f"URL: {site}\n\n" if site else "") + f"{(args.prompt or '').strip()}\n")
+        print(f"Brief saved as {rel(path)}", flush=True)
+        args.briefs = list(args.briefs) + [path]
     if (args.voice or args.record) and not MOCK:
         if not os.getenv("FAL_KEY"):
             sys.exit("FAL_KEY is not set. Put FAL_KEY=... in .env (see .env.example).")
