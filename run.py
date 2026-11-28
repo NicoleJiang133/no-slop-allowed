@@ -145,7 +145,9 @@ VIDEO_LIMITS = """What current AI video models render badly, so design around it
 - legible on-screen text, logos, app or website screens, and anything that naturally carries writing:
   posters, signs, title cards, newspapers, labels
 - a product that is small in the frame: it loses its shape and detail unless it is large and near the camera
-- hands doing precise manipulation, crowds, fast multi-person choreography
+- hands doing precise manipulation or holding objects near the camera, full-length bodies partly hidden
+  by furniture, exaggerated facial reactions, crowds, fast multi-person choreography
+- printed text on a product while the camera moves
 - real, recognisable people
 What they render well: one clear subject doing one clear action, strong lighting, deliberate camera moves,
 texture, atmosphere, stylised worlds and rich sound effects."""
@@ -1291,6 +1293,13 @@ def plan_problems(plan: dict, style: dict, duration: int) -> list[str]:
         if n > SHOT_PROMPT_LIMIT:
             out.append(f"Shot {s.get('n')} comes to {n} characters once the style line is added; the limit "
                        f"is {SHOT_PROMPT_LIMIT}. Shorten its visual.")
+    for l in plan.get("narration") or []:
+        try:
+            if float(l.get("at", 0)) > duration - 4 and len(str(l.get("text", "")).split()) > 6:
+                out.append(f"The narration line starting at {l.get('at')}s is too long to finish before the film "
+                           f"ends at {duration}s. Start the last line by {duration - 4}s and keep it short.")
+        except (TypeError, ValueError):
+            pass
     words = sum(len(str(l.get("text", "")).split()) for l in plan.get("narration") or [])
     if words > duration * 2.3:
         out.append(f"The narration is {words} words; at most {int(duration * 2.3)} fit in {duration} seconds.")
@@ -1338,8 +1347,14 @@ CHECKLIST: {json.dumps(gates(cl), indent=1)}
 - Shot 1 is the story's hook: it starts mid-action and shows the product or the exact problem it
   solves, so a stranger knows what this is about within three seconds. The real product is clearly on
   screen by second 5.
-- Each narration line is under 12 words. Captions for the narration and the hook_text are added
-  afterwards as accurate on-screen text, so the film works with the sound off.
+- Each narration line is under 10 words and takes under 3 seconds to say. The last line starts at
+  least 4 seconds before the end, so it finishes before the end card. Captions for the narration and
+  the hook_text are added afterwards as accurate on-screen text, so the film works with the sound off.
+- When the product's printing is visible the camera is locked off: no push-in, zoom or orbit on the
+  pack, because moving the camera warps printed text. Movement comes from what happens around it.
+- People are the risky part of generated footage. Keep them in simple medium shots with one plain
+  action, hands away from the lens, never holding something up close, and never cut across by
+  furniture. Give the close-ups to the product and what it does: pours, textures, the result.
 - 3 to 6 shots, whole seconds, adding up to exactly {duration}. Frame is {aspect}. Every story beat gets a shot.
 - visual: at most 220 characters. One clear action. Say who or what, doing what, where, and the camera.
   Refer to cast members by their exact names from the style bible; never re-describe them.
@@ -1702,7 +1717,7 @@ def caption_image(text: str, size: tuple[int, int], kind: str, dest: Path):
         else:
             line = trial
     lines.append(line)
-    y = h * (0.17 if kind == "hook" else 0.56)
+    y = h * (0.17 if kind == "hook" else 0.61)
     for ln in lines[:3]:
         draw.text((w / 2, y), ln, font=f, fill="white", anchor="mm", stroke_width=max(2, px // 9), stroke_fill="black")
         y += px * 1.25
@@ -2055,12 +2070,16 @@ def run_brief(path: Path, args) -> Path:
             captions = []
             if plan.get("hook_text"):
                 captions.append({"text": str(plan["hook_text"]), "start": 0.15, "end": 3.0, "kind": "hook"})
+            body_end = fmt["duration_s"] - 0.1  # the end card has its own text; captions stop before it
             for (at, path), line in zip(narration, plan.get("narration") or []):
                 try:
-                    captions.append({"text": line["text"], "start": at, "end": at + probe(path)["duration"] + 0.3,
-                                     "kind": "caption"})
+                    end = min(at + probe(path)["duration"] + 0.3, body_end)
+                    shown = re.sub(r"(?i)\s+dot\s+(com|co|io|ai|org|net)\b", r".\1", line["text"])
+                    if end - at > 0.8:
+                        captions.append({"text": shown, "start": at, "end": end, "kind": "caption"})
                 except Exception:
                     pass
+            captions = [c for c in captions if c["start"] < body_end]
             assemble(trace, tag, video, narration, music,
                      None if args.no_endcard else plan.get("end_card"), size, work, final, captions)
             verdict = judge_final(trace, tag, final, brief, cl, plan, style, elements, work, pool, trends, mem)

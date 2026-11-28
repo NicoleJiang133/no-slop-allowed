@@ -64,5 +64,17 @@
   "brief": "03-minor-figures",
   "run_id": "human-20261128-130033",
   "lesson": "The film about a duck mascot at a birthday party was rejected by a person on the team as terrible: no context and no story a viewer could follow. A film needs a hook that gets you into it in the first three seconds, any text on screen must be accurate, and it must be clearly relevant to the product, the company and the brief."
+ },
+ {
+  "scope": "craft",
+  "brief": "03-minor-figures",
+  "run_id": "run-20261128-130037",
+  "lesson": "AI video models still struggle to maintain sharp, stable typography on physical objects during camera movements like push-ins."
+ },
+ {
+  "scope": "craft",
+  "brief": "03-minor-figures",
+  "run_id": "run-20261128-130037",
+  "lesson": "Always double-check text overlays added in post-production, as careless typos instantly destroy the professional illusion."
  }
 ]
