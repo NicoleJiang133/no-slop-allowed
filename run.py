@@ -674,11 +674,13 @@ def viral_patterns(trace: Trace, brief: dict, pool: ThreadPoolExecutor) -> dict:
             return entry
     entry = scout(trace, brief["raw"], pool)
     library_write(brief["slug"], entry)
+    entry = library_read().get(brief["slug"], entry)
     return entry
 
 
 def trends_block(trends: dict) -> str:
-    if not (trends.get("do") or trends.get("avoid") or (trends.get("social") or {}).get("do")):
+    if not (trends.get("do") or trends.get("avoid") or (trends.get("social") or {}).get("do")
+            or (library_read().get("_general") or {}).get("do")):
         return ""
     views = {v["id"]: v["views"] for v in trends.get("videos") or []}
 
@@ -689,8 +691,14 @@ def trends_block(trends: dict) -> str:
 
     social = trends.get("social") or {}
     extra = ""
+    general = library_read().get("_general") or {}
+    if general.get("do") or general.get("avoid"):
+        extra += (f"ACROSS {general.get('category')}, the scout keeps seeing this in the most-viewed:\n"
+                  + "\n".join(f"- [{r.get('aspect')}] {r.get('rule')} ({r.get('categories')} categories)" for r in general.get("do") or [])
+                  + "\nand this in the least-viewed:\n"
+                  + "\n".join(f"- [{r.get('aspect')}] {r.get('rule')} ({r.get('categories')} categories)" for r in general.get("avoid") or []) + "\n")
     if social.get("do") or social.get("avoid"):
-        extra = ("ON TIKTOK AND INSTAGRAM (" + "; ".join(f"{x['platform']}: {x['what']}" for x in social.get("sources") or [])
+        extra += ("ON TIKTOK AND INSTAGRAM (" + "; ".join(f"{x['platform']}: {x['what']}" for x in social.get("sources") or [])
                  + "). The most-viewed and most-liked do this:\n"
                  + "\n".join(f"- [{r.get('aspect')}] {r.get('rule')} {r.get('evidence', '')}" for r in social.get("do") or [])
                  + "\nThe least-viewed do this, so avoid it:\n"
@@ -1876,7 +1884,11 @@ decode, a product that arrives late or looks wrong, or an opening unrelated to t
 
 {framework_text(True)}
 
-{trends_block(trends)}predicted_effect: your honest prediction, not a measurement. Who this film would move toward the goal
+{trends_block(trends)}predicted_response: for each kind of response below, would this film get it from this customer?
+Rate low, medium or high, and say what on screen makes you say so and which mechanism is behind it.
+These are predictions from published patterns, not measurements, and never a number of views.
+{json.dumps([{k: r[k] for k in ("key", "name", "driven_by", "evidence")} for r in FRAMEWORK.get("responses", [])], indent=1)}
+predicted_effect: your honest prediction, not a measurement. Who this film would move toward the goal
 and who it would lose, the single weakest component for that goal, and the one change that would most
 raise the chance of the goal.
 
@@ -1887,6 +1899,7 @@ model renders well or badly in general; scope "brief" if it is specific to this 
 Return JSON:
 {{"checklist": [{{"id": str, "pass": bool, "why": str}}],
  "criteria": {{{", ".join(f'"{d["key"]}": {{"reasoning": str, "score": int}}' for d in JUDGED)}}},
+ "predicted_response": {{{", ".join(f'"{r["key"]}": {{"level": "low|medium|high", "why": str}}' for r in FRAMEWORK.get("responses", []))}}},
  "predicted_effect": {{"works_on": str, "loses": str, "weakest_component": str, "change": str}},
  "defects": [{{"shot": int or null, "problem": str, "fix": str}}],
  "lessons": [{{"scope": "craft" or "brief", "lesson": str}}]}}""",
@@ -1986,7 +1999,8 @@ Return JSON: {{"shots": [{{"shot": int, "ok": bool, "problem": str, "text_seen":
     for d in defects[:6]:
         say(trace, "Iris", "Slate", f"{d.get('problem')} {d.get('fix')}", f"{tag}, shot {d.get('shot')}")
     return {"score": score, "scores": scores, "below_floor": below, "failed": failed, "defects": defects,
-            "predicted_effect": effect, "cold_viewer": stranger,
+            "predicted_effect": effect, "predicted_response": v.get("predicted_response") or {},
+            "cold_viewer": stranger,
             "lessons": v.get("lessons") or [], "passed": score >= PASS_SCORE and not failed and not below}
 
 
@@ -2144,6 +2158,7 @@ def run_brief(path: Path, args) -> Path:
                              "scores": verdict["scores"] if verdict else {},
                              "below_floor": verdict["below_floor"] if verdict else [],
                              "predicted_effect": verdict["predicted_effect"] if verdict else {},
+                             "predicted_response": verdict["predicted_response"] if verdict else {},
                              "cold_viewer": verdict["cold_viewer"] if verdict else None,
                              "failed": verdict["failed"] if verdict else [],
                              "defects": verdict["defects"] if verdict else []})
@@ -2172,12 +2187,16 @@ def run_brief(path: Path, args) -> Path:
         memory.record({"brief": slug, "run_id": run_id, "title": story.get("title"), "lens": story.get("lens"),
                        "logline": story.get("logline"), "look": style.get("look_line"),
                        "score": best["score"], "scores": best["scores"], "engine": best["engine"],
+                       "predicted_response": {k: (x or {}).get("level") for k, x in (best.get("predicted_response") or {}).items()},
                        "defects": [d.get("problem") for d in best["defects"]][:4]}, lessons)
         trace.data.update({"chosen_version": best["version"], "final_score": best["score"],
                            "lessons_written": lessons, "output_video": rel(published), "finished_at": now()})
         trace.save()
         shutil.copy(trace.path, slug_dir / "traces.json")
         log(slug, f"done -> {rel(published)} ({best['version']}, score {best['score']})")
+        if best.get("predicted_response"):
+            log(slug, "predicted response: " + ", ".join(f"{k} {(x or {}).get('level')}"
+                                                          for k, x in best["predicted_response"].items()))
         return published
 
 
@@ -2222,6 +2241,8 @@ def mock_llm(step: str) -> dict:
                 "sound": "mock", "visual_style": "mock", "product_first_seen_at_s": 1, "ending": "mock",
                 "call_to_action": None, "mechanisms": ["curiosity_gap"],
                 "scores": {"attention": 4, "motivation": 3, "next_step": 2, "memory_brand": 3, "originality": 3}}
+    if step == "viral_general":
+        return {"do": [{"rule": "mock general rule", "aspect": "hook", "categories": 2}], "avoid": []}
     if step == "viral_compare":
         return {"do": [{"rule": "Show the product in the first second", "aspect": "hook", "mechanism": "distinctiveness",
                         "seen_in": ["mock0", "mock6"], "evidence": "mock"}],
@@ -2315,6 +2336,7 @@ def mock_llm(step: str) -> dict:
         return {"checklist": [{"id": "c1", "pass": True, "why": "mock"}],
                 "criteria": crit([d["key"] for d in JUDGED], 3 if first else 4.5),
                 "predicted_effect": {"works_on": "mock", "loses": "mock", "weakest_component": "the ask", "change": "name the product earlier"},
+                "predicted_response": {r["key"]: {"level": "medium", "why": "mock"} for r in FRAMEWORK.get("responses", [])},
                 "defects": [{"shot": 2, "problem": "sleeve changes colour", "fix": "hold the cup still"}] if first else [],
                 "lessons": [{"scope": "craft", "lesson": "Mock lesson: keep props still when colour matters."}]}
     if step.startswith("judge_frames_"):
@@ -2364,6 +2386,30 @@ def scout_forever(briefs: list[Path], every: float, once: bool):
                                    f"{len(entry['do'])} do, {len(entry['avoid'])} avoid")
             except Exception as e:
                 log(brief["slug"], f"scout failed: {type(e).__name__}: {str(e)[:200]}")
+        try:  # after each round, state what holds across every category studied so far
+            lib = library_read()
+            cats = {k: {"category": v.get("category"), "do": v.get("do"), "avoid": v.get("avoid"),
+                        "social_do": (v.get("social") or {}).get("do"), "social_avoid": (v.get("social") or {}).get("avoid")}
+                    for k, v in lib.items() if not k.startswith("_") and (v.get("do") or v.get("avoid"))}
+            if len(cats) >= 2:
+                trace = Trace(folder / "_general.json", "all briefs", {"kind": "viral_scout_general"})
+                g = ask(trace, "viral_general", f"""A scout studied real short videos in {len(cats)} product categories, comparing the most-viewed with the least-viewed in each.
+
+{json.dumps(cats, indent=1)}
+
+State what recurs. A rule counts only if it shows up in at least three categories, or in two when only
+two or three were studied. Say how many categories support each. Keep each rule concrete enough for a
+director to act on. Do not invent anything the findings above do not show.
+
+Return JSON: {{"do": [{{"rule": str, "aspect": str, "categories": int}}, ...],
+ "avoid": [{{"rule": str, "aspect": str, "categories": int}}, ...]}}""", {"categories": len(cats)}, judge=True)
+                library_write("_general", {"category": f"all {len(cats)} categories studied", "videos": [], "queries": [],
+                                           "do": g.get("do") or [], "avoid": g.get("avoid") or [],
+                                           "caveats": "Recurring patterns across categories. Views are reach, not sales.",
+                                           "updated_at": now()})
+                log("scout", f"across {len(cats)} categories: {len(g.get('do') or [])} do, {len(g.get('avoid') or [])} avoid")
+        except Exception as e:
+            log("scout", f"cross-category summary failed: {type(e).__name__}: {str(e)[:160]}")
         if once:
             return
         time.sleep(every * 60)
@@ -2380,6 +2426,11 @@ def write_framework_doc():
             "| Finding | Number | Publisher | Independent |", "|---|---|---|---|"]
     out += [f"| [{e['claim']}]({e['url']}) | {e.get('number') or ''} | {e['publisher']} | {'yes' if e.get('independent') else 'no'} |"
             for e in f.get("evidence", [])]
+    out += ["", "## What response a film is predicted to get", "",
+            "The final judge rates each of these low, medium or high for every film, with its reason. "
+            "It is a prediction from the published patterns, not a measurement, and never a view count.", "",
+            "| Response | Driven by | Evidence |", "|---|---|---|"]
+    out += [f"| {r['name']} | {r['driven_by']} | {r['evidence']} |" for r in f.get("responses", [])]
     out += ["", "## The behavioural goal", "",
             "Every run starts by working out the one action the client wants from a viewer: buy, book a call, "
             "sign up, download. It is taken from the brief, or from the calls to action on the brand's own site, "

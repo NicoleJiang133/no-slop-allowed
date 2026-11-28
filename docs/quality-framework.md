@@ -35,6 +35,18 @@ Almost every number here is correlational and comes from a platform or a platfor
 | [One specific call to action, both seen and heard, improves recall.](https://ads.tiktok.com/business/en/blog/creative-best-practices-top-performing-ads/) | +45% recall with CTA cards | TikTok Marketing Science (2020) | no |
 | [Very little creator content delivers both strong engagement and brand-building, so likes and views alone are not the score.](https://www.kantar.com/north-america/company-news/fewer-than-1-in-15-pieces-of-creator-content-delivers-both-audience-engagement-and-roi) | 6% of 15,000+ assets | Kantar, Creator Game Plan (2026) | yes |
 
+## What response a film is predicted to get
+
+The final judge rates each of these low, medium or high for every film, with its reason. It is a prediction from the published patterns, not a measurement, and never a view count.
+
+| Response | Driven by | Evidence |
+|---|---|---|
+| Watch to the end | A hook that shows the product or its problem within 3 seconds, then something changing every 2 to 4 seconds. | TikTok: most recall impact lands in the first 6 seconds; Google ABCD: more than two shots in the first five seconds. |
+| Like it | Being entertained: humour, surprise or delight, with a real person or a moment the viewer recognises. | System1 with TikTok (2025): entertaining ads drive larger effects; emotionally flat ads convert 27% worse. |
+| Share it | High-arousal emotion (amusement, awe, surprise) and something worth passing on; information-heavy content is shared less. | Berger and Milkman (2012); Tellis et al. (2019) for YouTube ads. |
+| Click or buy | The product actually shown doing its job, the key message by second 3, and one specific call to action both seen and heard. | TikTok: over 63% of highest click-through ads show the product or message in the first 3 seconds; call-to-action cards +45% recall. |
+| Remember the brand | The brand recognisable in the first 2 seconds through the product itself, a peak moment about the product, and the brand again at the end. | Ipsos (2022): an immediate brand cue raises brand attention 13%; Baumgartner et al. (1997): adverts are judged by their peak and their end. |
+
 ## The behavioural goal
 
 Every run starts by working out the one action the client wants from a viewer: buy, book a call, sign up, download. It is taken from the brief, or from the calls to action on the brand's own site, and audited. If there is no evidence, the goal is awareness and is marked low confidence. Writers build toward the goal and judges score against it.

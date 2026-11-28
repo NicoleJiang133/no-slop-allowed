@@ -457,5 +457,37 @@
       "url": "https://www.kantar.com/north-america/company-news/fewer-than-1-in-15-pieces-of-creator-content-delivers-both-audience-engagement-and-roi"
     }
   ],
-  "evidence_note": "Almost every number here is correlational and comes from a platform or a platform-commissioned study; the independent ones are marked. Where they agree, the judge is on firmest ground: product or brand recognisable within 2 to 5 seconds, the product actually shown, sound designed in, 9:16 with the bottom 35% clear, legible on-screen text, a call to action seen and heard, and an emotional payoff."
+  "evidence_note": "Almost every number here is correlational and comes from a platform or a platform-commissioned study; the independent ones are marked. Where they agree, the judge is on firmest ground: product or brand recognisable within 2 to 5 seconds, the product actually shown, sound designed in, 9:16 with the bottom 35% clear, legible on-screen text, a call to action seen and heard, and an emotional payoff.",
+  "responses": [
+    {
+      "key": "watch_to_end",
+      "name": "Watch to the end",
+      "driven_by": "A hook that shows the product or its problem within 3 seconds, then something changing every 2 to 4 seconds.",
+      "evidence": "TikTok: most recall impact lands in the first 6 seconds; Google ABCD: more than two shots in the first five seconds."
+    },
+    {
+      "key": "likes",
+      "name": "Like it",
+      "driven_by": "Being entertained: humour, surprise or delight, with a real person or a moment the viewer recognises.",
+      "evidence": "System1 with TikTok (2025): entertaining ads drive larger effects; emotionally flat ads convert 27% worse."
+    },
+    {
+      "key": "shares",
+      "name": "Share it",
+      "driven_by": "High-arousal emotion (amusement, awe, surprise) and something worth passing on; information-heavy content is shared less.",
+      "evidence": "Berger and Milkman (2012); Tellis et al. (2019) for YouTube ads."
+    },
+    {
+      "key": "clicks",
+      "name": "Click or buy",
+      "driven_by": "The product actually shown doing its job, the key message by second 3, and one specific call to action both seen and heard.",
+      "evidence": "TikTok: over 63% of highest click-through ads show the product or message in the first 3 seconds; call-to-action cards +45% recall."
+    },
+    {
+      "key": "remember_brand",
+      "name": "Remember the brand",
+      "driven_by": "The brand recognisable in the first 2 seconds through the product itself, a peak moment about the product, and the brand again at the end.",
+      "evidence": "Ipsos (2022): an immediate brand cue raises brand attention 13%; Baumgartner et al. (1997): adverts are judged by their peak and their end."
+    }
+  ]
 }
