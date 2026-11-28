@@ -884,8 +884,8 @@
   $("brief-field").addEventListener("input", e => { grow(e.target); if (S.view === "home") renderHome(); });
   $("brief-field").addEventListener("paste", e => { const ring = $("ring-home"); ring.classList.remove("nod"); void ring.offsetWidth; ring.classList.add("nod"); setTimeout(() => { grow(e.target); ring.classList.remove("nod"); }, 700); });
   // hovering or tapping an agent on the landing view says, in one line, what it does
-  const HOME_LINE = $("home-line").textContent;
-  const tell = id => { $("home-line").textContent = id ? `${BY_ID[id].name}. ${BY_ID[id].does}` : HOME_LINE; };
+  const HOME_LINE = $("home-sub").textContent;
+  const tell = id => { $("home-sub").textContent = id ? `${BY_ID[id].name}. ${BY_ID[id].does}` : HOME_LINE; };
   $("ring-home").addEventListener("pointerover", e => { const b = e.target.closest(".rf"); if (b) tell(b.dataset.agent); });
   $("ring-home").addEventListener("pointerout", e => { if (e.target.closest(".rf")) tell(null); });
   $("ring-home").addEventListener("click", e => { const b = e.target.closest(".rf"); if (b) tell(b.dataset.agent); });
