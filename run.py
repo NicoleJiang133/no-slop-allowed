@@ -409,10 +409,19 @@ def parse_brief(path: Path) -> dict:
     raw = path.read_text().strip()
     lines = [l.strip() for l in raw.splitlines() if l.strip()]
     heading = re.search(r"^#\s+(.+)$", raw, re.M)
-    url = re.search(r"https?://\S+", raw)
-    return {"slug": path.stem, "raw": raw,
+    image = re.search(r"(?im)^(image|photo|selfie):\s*(\S.*)$", raw)
+    person = bool(re.search(r"(?im)^(subject|type):\s*person\b", raw))
+    text = re.sub(r"(?im)^(image|photo|selfie):.*$", "", raw).strip()  # the path is ours, not the model's
+    urls = [u.rstrip(".,)") for u in re.findall(r"https?://\S+", text)]
+    if not urls:  # a spoken or casual brief names a site without the https
+        urls = ["https://" + d for d in re.findall(
+            r"(?i)\b((?:[a-z0-9-]+\.)+(?:com|co\.uk|org|net|io|ai|app|dev|co|shop|store))\b", text)][:2]
+    img = image.group(2).strip() if image else None
+    if img and not img.startswith("http"):
+        img = str((path.parent / img).resolve()) if not Path(img).is_absolute() else img
+    return {"slug": path.stem, "raw": text,
             "name": (heading.group(1) if heading else lines[0].lstrip("# ")).strip(),
-            "url": url.group(0).rstrip(".,)") if url else None}
+            "url": urls[0] if urls else None, "urls": urls, "image": img, "person": person}
 
 
 UA = {"User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 "
@@ -489,7 +498,14 @@ def research(trace: Trace, brief: dict, pool: ThreadPoolExecutor) -> dict:
             return {"url": url, "title": sp.title.get_text(strip=True) if sp.title else None,
                     "text": page_text(sp)[:2000]}
 
-        pages = [pg for pg in pool.map(sub, sorted(links, key=links.get, reverse=True)[:4]) if pg]
+        follow = sorted(links, key=links.get, reverse=True)[:4]
+        if "github.com" in host:  # a profile's pinned projects say more than its navigation links
+            user = urlparse(brief["url"]).path.strip("/").split("/")[0]
+            repos = [urljoin(brief["url"], a["href"]) for a in soup.select("a[href]")
+                     if re.fullmatch(rf"/{re.escape(user)}/[^/]+/?", a["href"] or "", flags=re.I)]
+            follow = list(dict.fromkeys(repos))[:5]
+        follow = list(dict.fromkeys([u for u in brief.get("urls", [])[1:4]] + follow))[:6]
+        pages = [pg for pg in pool.map(sub, follow) if pg]
         s["outputs"] = {
             "title": title,
             "description": meta("description", "og:description"),
@@ -691,6 +707,29 @@ def trends_block(trends: dict) -> str:
 def pick_product_photo(trace: Trace, brief: dict, site: dict, work: Path) -> dict | None:
     """Choose the site image that shows the real product and describe it from the pixels, so nothing
     downstream has to imagine what the product looks like."""
+    if brief.get("image"):
+        from PIL import Image, ImageOps
+        with trace.step("subject_photo_prepare", inputs={"supplied": True}) as s:
+            src = brief["image"]
+            raw = download(src, work / "subject_source") if src.startswith("http") else Path(src)
+            im = ImageOps.exif_transpose(Image.open(raw)).convert("RGB")  # phone photos carry a rotation flag
+            pixels = list(im.size)
+            im.thumbnail((1600, 1600), Image.LANCZOS)
+            flat = work / "product_reference.png"
+            im.save(flat)
+            hosted = upload(s, flat)
+            s["outputs"] = {"source_url": "supplied with the brief", "pixels": pixels, "url": hosted, "file": rel(flat),
+                            "cutout": rel(flat), "subject": "person" if brief.get("person") else "product"}
+            out = s["outputs"]
+        look = ask(trace, "subject_photo_describe", f"""This photo was supplied with a brief for: {brief['name']}.
+Describe what is visible so an artist could keep it consistent: for a person, hair, build, what
+they are wearing and their general look, in neutral words with no guesses about age, origin or
+anything not plainly visible; for an object, its shape, colours, materials and markings.
+At most 250 characters.
+
+Return JSON: {{"appearance": str}}""", {"image": "supplied"}, judge=True, fast=True, images=[hosted])
+        out["appearance"] = look.get("appearance")
+        return out
     candidates = site.get("images") or []
     if not candidates:
         return None
@@ -1213,9 +1252,16 @@ Return JSON: {{"reasoning": str, "winner": "first" or "second"}}""",
 
 def write_style_bible(trace: Trace, brief: dict, cl: dict, story: dict, mem: dict,
                       photo: dict | None) -> dict:
-    real = (f"REAL PRODUCT APPEARANCE (described from the product's own photo): {photo['appearance']}\n"
-            "If the product is in the cast, its description is this text word for word. Do not restyle the "
-            "product to match the film: it looks like itself in every world.\n" if photo and photo.get("appearance") else "")
+    real = ""
+    if photo and photo.get("subject") == "person":
+        real = (f"THE SUBJECT IS A REAL PERSON who supplied their own photo for this film: {photo.get('appearance')}\n"
+                f"They are in the cast with kind \"person\", named by their first name, and their description is "
+                "that text word for word. Their face and look come from the photo and are never restyled. "
+                "No other real person appears.\n")
+    elif photo and photo.get("appearance"):
+        real = (f"REAL PRODUCT APPEARANCE (described from the product's own photo): {photo['appearance']}\n"
+                "If the product is in the cast, its description is this text word for word. Do not restyle the "
+                "product to match the film: it looks like itself in every world.\n")
     style = ask(trace, "style_bible", f"""Write the style bible for this film. Every later prompt reuses your exact words, so be concrete.
 
 BRIEF:
@@ -1234,7 +1280,8 @@ MUST AVOID: {json.dumps([i['text'] for i in cl['items'] if i['tag'] == 'must_avo
 - palette: three hex colours taken from the brand where it has them.
 - cast: at most three recurring things that must look identical in every shot: characters, the product,
   key props. Give each a short unique name and a fixed physical description of at most 200 characters.
-  kind is "character", "product" or "prop". Invented people only, never real ones.
+  kind is "character", "product" or "prop" (or "person" for a real subject who supplied their photo).
+  Other people are invented, never real ones.
   If the product is physical, it is in the cast with kind "product" and described as the real product
   looks, including its real packaging and printing. It is never made blank or generic. If the product is software or a service, do not put a screen in the cast.
 
@@ -1448,7 +1495,8 @@ def make_sheets(trace: Trace, style: dict, photo: dict | None, work: Path, budge
     def one(i: int, c: dict, note: str = "") -> dict | None:
         slug = re.sub(r"[^a-z0-9]+", "_", c["name"].lower()).strip("_") or f"cast{i}"
         kind = c.get("kind")
-        real = photo if kind == "product" else None
+        real = photo if kind == (photo or {}).get("subject", "product") or \
+            (kind == "product" and (photo or {}).get("subject") is None) else None
         pose = ("Standing in a neutral pose facing the camera, arms relaxed at the sides, face fully visible, "
                 "whole body in frame" if kind == "character"
                 else "The whole object with its main face toward the camera")
@@ -1470,7 +1518,7 @@ def make_sheets(trace: Trace, style: dict, photo: dict | None, work: Path, budge
             else:
                 front = fal_call(s, IMAGE_EP, {"prompt": base, "aspect_ratio": "1:1"})["images"][0]["url"]
             side = front
-            if kind in ("character", "product"):  # props need no second angle, and skipping it saves a call
+            if kind in ("character", "product", "person"):  # props need no second angle, and skipping it saves a call
                 res = fal_call(s, EDIT_EP, {"prompt": "The same subject exactly, identical design, colours, "
                                                       "markings and proportions, seen from a three-quarter side "
                                                       "angle. " + clean,
@@ -1975,7 +2023,11 @@ def run_brief(path: Path, args) -> Path:
 
     with ThreadPoolExecutor(max_workers=12) as pool:
         log(slug, f"researching {brief['url']} and the web")
-        web_job = pool.submit(web_research, trace, brief)
+        if brief.get("person"):  # never search the open web for a private individual
+            web_job = pool.submit(lambda: {"findings": [], "note": "Subject is a person: only the links and words "
+                                                                   "they supplied are used. No open-web search."})
+        else:
+            web_job = pool.submit(web_research, trace, brief)
         trends_job = pool.submit(viral_patterns, trace, brief, pool)  # needed only once the stories are written
         site = research(trace, brief, pool)
         photo_job = pool.submit(pick_product_photo, trace, brief, site, work)
@@ -1998,6 +2050,10 @@ def run_brief(path: Path, args) -> Path:
                   f"customer confidence {rich['customer']['confidence']}")
         log(slug, "checklist")
         cl = build_checklist(trace, brief, rich, args.aspect or FRAMEWORK["format"]["aspect"])
+        if brief.get("person"):  # the subject is real and consenting; nobody else may be
+            for it in cl["items"]:
+                if it["text"].startswith("Real recognisable people"):
+                    it["text"] = "Any real person other than the subject who supplied their photo, or other companies' brands"
         if args.aspect:
             cl["format"]["aspect"] = args.aspect
         if args.duration:
@@ -2222,6 +2278,8 @@ def mock_llm(step: str) -> dict:
                              "visual_world": "mock", "sound": "mock", "closing_line": None,
                              "beats": [{"beat": b, "what_happens": "mock"} for b in ("hook", "turn", "payoff")]}
                             for i in "ABC"]}
+    if step == "subject_photo_describe":
+        return {"appearance": "mock person: short dark hair, navy jumper"}
     if step == "product_photo":
         return {"what_each_shows": ["mock"], "best": 1, "appearance": "mock carton, cream with purple line art"}
     if step.startswith("story_fix_"):
@@ -2267,6 +2325,28 @@ def mock_llm(step: str) -> dict:
 
 
 # ---------------------------------------------------------------- cli
+
+SPEECH_EP = "fal-ai/whisper"
+
+
+def spoken_brief(audio: Path | None, record_seconds: int | None) -> Path:
+    """A brief can be spoken. The recording is transcribed and saved as an ordinary brief file, so the
+    run that follows is the same as for a typed one and the words are on record."""
+    stamp = datetime.now().strftime("%H%M%S")
+    if record_seconds:
+        audio = ROOT / "briefs" / f"spoken-{stamp}.m4a"
+        print(f"Recording for {record_seconds} seconds. Speak now.", flush=True)
+        subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "avfoundation", "-i", ":0",
+                        "-t", str(record_seconds), str(audio)], check=True)
+    res = fal_client.subscribe(SPEECH_EP, arguments={"audio_url": fal_client.upload_file(str(audio)), "task": "transcribe"})
+    text = re.sub(r"\s+", " ", str(res.get("text") or "")).strip()
+    if not text:
+        sys.exit("Nothing could be heard in the recording.")
+    path = ROOT / "briefs" / f"spoken-{stamp}.md"
+    path.write_text(f"# {' '.join(text.split()[:6]).rstrip('.,')}\n\n{text}\n")
+    print(f"Heard: {text}\nSaved as {rel(path)}", flush=True)
+    return path
+
 
 def scout_forever(briefs: list[Path], every: float, once: bool):
     """The always-on agent. Each round re-studies every brief's category and rewrites its library entry."""
@@ -2346,6 +2426,8 @@ def main():
     ap.add_argument("briefs", nargs="*", type=Path, help="one or more brief files; several run in parallel")
     ap.add_argument("--scoreboard", action="store_true", help="print every recorded run's scores and exit")
     ap.add_argument("--write-docs", action="store_true", help="regenerate docs/quality-framework.md and exit")
+    ap.add_argument("--voice", type=Path, help="an audio file of someone saying the brief; it is transcribed and run")
+    ap.add_argument("--record", type=int, metavar="SECONDS", help="record the brief from the microphone, then run it")
     ap.add_argument("--feedback", nargs=2, metavar=("BRIEF", "TEXT"),
                     help="record what a person thought of a film; later runs and judges are held to it")
     ap.add_argument("--scout", action="store_true",
@@ -2378,6 +2460,10 @@ def main():
     if args.scoreboard:
         scoreboard(ROOT / "outputs" / ".mock" / "memory" if MOCK else ROOT / "memory")
         return
+    if (args.voice or args.record) and not MOCK:
+        if not os.getenv("FAL_KEY"):
+            sys.exit("FAL_KEY is not set. Put FAL_KEY=... in .env (see .env.example).")
+        args.briefs = list(args.briefs) + [spoken_brief(args.voice, args.record)]
     if not args.briefs:
         ap.error("give at least one brief file")
     if args.duration and not 8 <= args.duration <= 15:
