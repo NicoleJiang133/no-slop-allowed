@@ -112,5 +112,23 @@
   "brief": "10-target-audiology",
   "run_id": "run-20261128-140650",
   "lesson": "For sensitive topics like hearing loss, prioritize warm, natural-sounding voiceovers over synthetic ones to build trust."
+ },
+ {
+  "scope": "craft",
+  "brief": "06-aesop",
+  "run_id": "run-20261128-142142",
+  "lesson": "AI video models struggle to maintain object states (like liquid levels) across different shots without explicit, heavy prompting."
+ },
+ {
+  "scope": "craft",
+  "brief": "06-aesop",
+  "run_id": "run-20261128-142142",
+  "lesson": "Small text on generated objects will inevitably scramble; it must be composited in post if legibility is required."
+ },
+ {
+  "scope": "brief",
+  "brief": "06-aesop",
+  "run_id": "run-20261128-142142",
+  "lesson": "For a brand defined by typographic rigor and authentic materials, synthetic voices and default system fonts break the illusion immediately."
  }
 ]
