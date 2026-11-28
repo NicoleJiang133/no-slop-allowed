@@ -51,8 +51,29 @@ TTS_EP, MUSIC_EP = "fal-ai/elevenlabs/tts/multilingual-v2", "fal-ai/ace-step/pro
 KLING4_REF, KLING4_T2V = "kling/v4/reference-to-video", "kling/v4/text-to-video"
 KLING3_T2V, VEO_FAST = "fal-ai/kling-video/v3/pro/text-to-video", "fal-ai/veo3.1/fast"
 SHOT_PROMPT_LIMIT = 512   # Kling 4 multi_prompt item limit
-PASS_SCORE = 3.8          # final judge, 1-5
 MOCK = False
+
+# The one definition of quality. The director builds to it and every judge scores against it.
+FRAMEWORK = json.loads((ROOT / "quality_framework.json").read_text())
+PASS_SCORE = FRAMEWORK["pass_score"]
+FINAL_WEIGHTS = {d["key"]: d["weight"] for d in FRAMEWORK["dimensions"]}
+FLOORS = {d["key"]: d["floor"] for d in FRAMEWORK["dimensions"] if d.get("floor")}
+JUDGED = [d for d in FRAMEWORK["dimensions"] if not d.get("computed")]  # scored by watching the film
+
+
+def framework_text(anchors: bool) -> str:
+    """The framework as prompt text. Judges of the finished film get the anchors; planners get the questions."""
+    f = FRAMEWORK["format"]
+    lines = [f"QUALITY FRAMEWORK for a {f['duration_s']}-second {f['aspect']} short-form film.", "Timeline:"]
+    lines += [f"- {t['window']} {t['name']}: {t['job']}" for t in f["timeline"]]
+    lines.append("Dimensions" + (f" ({FRAMEWORK['scale']})" if anchors else " the finished film is scored on") + ":")
+    for d in JUDGED:
+        line = f"- {d['key']} ({d['window']}, {int(d['weight'] * 100)}%): {d['question']}"
+        if anchors:
+            line += (f" Look for: {'; '.join(d['look_for'])}."
+                     f" 1 = {d['anchors']['1']} 3 = {d['anchors']['3']} 5 = {d['anchors']['5']}")
+        lines.append(line)
+    return "\n".join(lines)
 
 DEFAULT_AVOID = [
     "Close-up hands doing precise manipulation",
@@ -100,8 +121,6 @@ ANCHORS = """Scores are 1-5: 1 fails outright, 2 weak or generic, 3 competent bu
 4 strong enough to hold a stranger's attention, 5 exceptional."""
 
 STORY_WEIGHTS = {"watchability": 0.35, "feasibility": 0.30, "brand_fit": 0.20, "originality": 0.15}
-FINAL_WEIGHTS = {"hook": 0.25, "craft": 0.25, "coherence": 0.15, "audio": 0.10, "brand_fit": 0.15,
-                 "consistency": 0.10}
 
 
 # ---------------------------------------------------------------- tracing, memory, budget
@@ -160,7 +179,7 @@ class Memory:
                 past = [json.loads(l) for l in self.runs_file.read_text().splitlines() if l.strip()]
         craft = [l["lesson"] for l in lessons if l.get("scope") != "brief"][-12:]
         own = [l["lesson"] for l in lessons if l.get("scope") == "brief" and l.get("brief") == slug][-6:]
-        keep = ("run_id", "title", "lens", "logline", "look", "score", "defects")
+        keep = ("run_id", "title", "lens", "logline", "look", "score", "scores", "defects")
         return {"lessons": craft + own,
                 "past": [{k: r.get(k) for k in keep} for r in past if r.get("brief") == slug][-6:]}
 
@@ -560,7 +579,7 @@ The brief is short, so write down what the client would have said in a full brie
    the tone that fits this brand, and what the brand and product look like. Restate the enriched
    brief; add no new facts. Customer confidence is "{rich.get('customer', {}).get('confidence', 'low')}":
    if it is low, keep the audience as broad as the evidence and build the insight on the product truth.
-2. format: use what the brief states. If it states nothing: 15 seconds, {default_aspect}.
+2. format: use what the brief states. If it states nothing: {FRAMEWORK['format']['duration_s']} seconds, {default_aspect}.
 3. items: every requirement the finished film will be checked against, one sentence each, written so
    a reviewer watching the film can answer yes or no.
    - source "stated": the client's own brief says it in words. source "evidenced": a claim in the
@@ -632,9 +651,9 @@ Return JSON:
             it["id"] = f"c{i + 1}"
         fmt = first.get("format") or {}
         try:
-            duration = max(8, min(15, int(fmt.get("duration_s") or 15)))
+            duration = max(8, min(15, int(fmt.get("duration_s") or FRAMEWORK["format"]["duration_s"])))
         except (TypeError, ValueError):
-            duration = 15
+            duration = FRAMEWORK["format"]["duration_s"]
         strategy = {**(first.get("strategy") or {}),
                     "audience_confidence": (rich.get("customer") or {}).get("confidence", "low")}
         s["outputs"] = {"strategy": strategy, "items": final,
@@ -681,7 +700,10 @@ STRATEGY: {json.dumps(cl['strategy'])}
 CONCEPT: {json.dumps(c)}
 CHECKLIST (every must has to be met, every must_avoid avoided): {json.dumps(gates(cl), indent=1)}
 
-4-6 beats. The first beat hooks inside two seconds; the last makes the product the point.
+{framework_text(False)}
+
+4-6 beats that follow the framework's timeline: a hook, one escalating idea, a payoff that makes the
+product the point.
 {VIDEO_LIMITS}
 
 Return JSON:
@@ -712,9 +734,11 @@ CHECKLIST: {json.dumps(gates(cl), indent=1)}
 
 {VIDEO_LIMITS}
 
+{framework_text(False)}
+
 First the checklist: for each item, does the story as written meet it (must) or steer clear of it (must_avoid)?
-Then four criteria. {ANCHORS}
-- watchability: would a stranger watch to the end and remember it?
+Then four criteria, predicting how the finished film would do against the framework. {ANCHORS}
+- watchability: would a stranger stop for the hook, watch to the end and remember it?
 - feasibility: will an AI video model render this cleanly?
 - brand_fit: is it unmistakably for this product and audience?
 - originality: would ten other teams with the same brief NOT have made this?
@@ -915,6 +939,10 @@ CHECKLIST: {json.dumps(gates(cl), indent=1)}
   empty if the film is stronger without words. Any line the checklist requires goes here, not on screen.
 - music_prompt: one instrumental track for the whole film (genre, tempo, instruments, mood), or null.
 - No on-screen text in any shot. The brand name appears on the end card.
+- Build to the framework below: shot 1 is the hook and starts mid-action, something changes every
+  2 to 4 seconds, and the last shot is the payoff. Compose every shot for the {aspect} frame, with the
+  subject in the central area.
+{framework_text(False)}
 {VIDEO_LIMITS}"""
     plan = ask(trace, "shot_list", f"Turn the story into a shot list.\n\n{task}\n\nReturn JSON:\n{schema}",
                {"story": story.get("title")})
@@ -929,10 +957,12 @@ SHOT LIST: {json.dumps(plan, indent=1)}
 
 {VIDEO_LIMITS}
 
+{framework_text(False)}
+
 - must_coverage: for each checklist item, is it met (or avoided) by the shots plus narration plus end card?
 - issues: any shot an AI video model is likely to render badly, any shot that breaks a must_avoid, a weak
   hook, a narrator tone that fights the film. Give the exact fix. An empty list is a fine answer.
-- hook: 1-5, does the first shot stop a scroll inside two seconds?
+- hook: 1-5 against the framework's hook dimension: does shot 1 stop a scroll, starting mid-action?
 
 Return JSON:
 {{"must_coverage": [{{"id": str, "covered": bool, "why": str}}],
@@ -1292,20 +1322,18 @@ WHAT IT WAS MEANT TO BE: {json.dumps({'shots': plan.get('shots'), 'narration': p
                                        'look': style.get('look')}, indent=1)}
 
 Checklist first: watching the film, is each must met and each must_avoid avoided?
-Then five criteria. {ANCHORS}
-- hook: do the first two seconds stop a scroll?
-- craft: image quality, motion, no warped faces, hands, objects or stray text.
-- coherence: does it read as one film with one idea, and does the ending land?
-- audio: narration clear and well timed, music continuous, sound fits the picture.
-- brand_fit: unmistakably for this product, and the viewer knows what it is by the end.
+Then score it against the framework. For each dimension, describe what you actually saw or heard in
+its time window before giving the score.
+
+{framework_text(True)}
+
 defects: every concrete flaw, with the shot number and the change to the shot list that would fix it.
 lessons: up to three one-sentence lessons for future runs. scope "craft" if it is about what this video
 model renders well or badly in general; scope "brief" if it is specific to this product.
 
 Return JSON:
 {{"checklist": [{{"id": str, "pass": bool, "why": str}}],
- "criteria": {{"hook": {{"reasoning": str, "score": int}}, "craft": {{...}}, "coherence": {{...}},
-   "audio": {{...}}, "brand_fit": {{...}}}},
+ "criteria": {{{", ".join(f'"{d["key"]}": {{"reasoning": str, "score": int}}' for d in JUDGED)}}},
  "defects": [{{"shot": int or null, "problem": str, "fix": str}}],
  "lessons": [{{"scope": "craft" or "brief", "lesson": str}}]}}""",
                    {"video": rel(final)}, judge=True, videos=[url])
@@ -1350,8 +1378,15 @@ Return JSON: {{"shots": [{{"shot": int, "ok": bool, "problem": str}}, ...]}}""",
     failed = [by_id[c["id"]]["text"] for c in v.get("checklist") or []
               if c.get("pass") is False and c.get("id") in by_id]
     score = weighted(criteria, FINAL_WEIGHTS)
-    return {"score": score, "failed": failed, "defects": defects, "lessons": v.get("lessons") or [],
-            "passed": score >= PASS_SCORE and not failed}
+    scores = {}
+    for k in FINAL_WEIGHTS:
+        try:
+            scores[k] = float(criteria[k]["score"])
+        except (KeyError, TypeError, ValueError):
+            pass
+    below = [k for k, floor in FLOORS.items() if k in scores and scores[k] < floor]
+    return {"score": score, "scores": scores, "below_floor": below, "failed": failed, "defects": defects,
+            "lessons": v.get("lessons") or [], "passed": score >= PASS_SCORE and not failed and not below}
 
 
 # ---------------------------------------------------------------- one run
@@ -1399,7 +1434,7 @@ def run_brief(path: Path, args) -> Path:
         log(slug, f"brief enriched: {len(rich['claims'])} sourced claims, {len(rich['claims_struck'])} struck, "
                   f"customer confidence {rich['customer']['confidence']}")
         log(slug, "checklist")
-        cl = build_checklist(trace, brief, rich, args.aspect or "16:9")
+        cl = build_checklist(trace, brief, rich, args.aspect or FRAMEWORK["format"]["aspect"])
         if args.aspect:
             cl["format"]["aspect"] = args.aspect
         if args.duration:
@@ -1460,6 +1495,8 @@ def run_brief(path: Path, args) -> Path:
             verdict = judge_final(trace, tag, final, brief, cl, plan, style, elements, work, pool)
             versions.append({"version": tag, "file": rel(final), "engine": engine,
                              "score": verdict["score"] if verdict else None,
+                             "scores": verdict["scores"] if verdict else {},
+                             "below_floor": verdict["below_floor"] if verdict else [],
                              "failed": verdict["failed"] if verdict else [],
                              "defects": verdict["defects"] if verdict else []})
             trace.data["versions"] = versions
@@ -1470,6 +1507,8 @@ def run_brief(path: Path, args) -> Path:
                 break
             issues = [f"Shot {d.get('shot')}: {d.get('problem')} Fix: {d.get('fix')}" for d in verdict["defects"]]
             issues += [f"Not met in the finished film: {t}" for t in verdict["failed"]]
+            issues += [f"Scored {verdict['scores'][k]} on {k}, below the floor of {FLOORS[k]}: "
+                       f"{next(d['question'] for d in JUDGED if d['key'] == k)}" for k in verdict["below_floor"]]
             revised = revise_shot_list(trace, "shot_list_revise_after_judge", plan, issues,
                                        f"STYLE BIBLE: {json.dumps(style)}\nShots must still add up to "
                                        f"{fmt['duration_s']} seconds, visuals at most 220 characters.",
@@ -1484,7 +1523,7 @@ def run_brief(path: Path, args) -> Path:
         shutil.copy(ROOT / best["file"], published)
         memory.record({"brief": slug, "run_id": run_id, "title": story.get("title"), "lens": story.get("lens"),
                        "logline": story.get("logline"), "look": style.get("look_line"),
-                       "score": best["score"], "engine": best["engine"],
+                       "score": best["score"], "scores": best["scores"], "engine": best["engine"],
                        "defects": [d.get("problem") for d in best["defects"]][:4]}, lessons)
         trace.data.update({"chosen_version": best["version"], "final_score": best["score"],
                            "lessons_written": lessons, "output_video": rel(published), "finished_at": now()})
@@ -1549,7 +1588,7 @@ def mock_llm(step: str) -> dict:
     if step == "checklist_extract":
         return {"strategy": {"product_truth": "mock", "audience": "mock", "insight": "mock", "tone": "mock",
                              "visual_identity": {"palette": ["#ff5500"], "look": "mock", "product_appearance": "mock"}},
-                "format": {"duration_s": 15, "aspect": "16:9", "why": "default"},
+                "format": {"duration_s": 15, "aspect": "9:16", "why": "default"},
                 "items": [{"text": "The product is clearly visible", "tag": "must", "source": "inferred"},
                           {"text": "Features a celebrity", "tag": "irrelevant", "source": "inferred"},
                           {"text": "Playful tone", "tag": "nice_to_have", "source": "inferred"}]}
@@ -1591,7 +1630,7 @@ def mock_llm(step: str) -> dict:
     if step.startswith("judge_video_"):
         first = step.endswith("v1")
         return {"checklist": [{"id": "c1", "pass": True, "why": "mock"}],
-                "criteria": crit(("hook", "craft", "coherence", "audio", "brand_fit"), 3 if first else 4.5),
+                "criteria": crit([d["key"] for d in JUDGED], 3 if first else 4.5),
                 "defects": [{"shot": 2, "problem": "sleeve changes colour", "fix": "hold the cup still"}] if first else [],
                 "lessons": [{"scope": "craft", "lesson": "Mock lesson: keep props still when colour matters."}]}
     if step.startswith("judge_frames_"):
@@ -1601,13 +1640,26 @@ def mock_llm(step: str) -> dict:
 
 # ---------------------------------------------------------------- cli
 
+def scoreboard(folder: Path):
+    """Every recorded run against the framework's dimensions, oldest first within each brief."""
+    path = folder / "runs.jsonl"
+    runs = [json.loads(l) for l in path.read_text().splitlines() if l.strip()] if path.exists() else []
+    keys = list(FINAL_WEIGHTS)
+    print(f"{'brief':18} {'run':20} {'total':>5}  " + " ".join(f"{k[:9]:>9}" for k in keys) + "  title")
+    for r in sorted(runs, key=lambda r: (r["brief"], r["run_id"])):
+        cells = " ".join(f"{r.get('scores', {}).get(k, ''):>9}" for k in keys)
+        print(f"{r['brief'][:18]:18} {r['run_id']:20} {str(r.get('score')):>5}  {cells}  {str(r.get('title'))[:40]}")
+
+
 def main():
     global MOCK
     ap = argparse.ArgumentParser(description="Turn a brief into a finished video.")
-    ap.add_argument("briefs", nargs="+", type=Path, help="one or more brief files; several run in parallel")
+    ap.add_argument("briefs", nargs="*", type=Path, help="one or more brief files; several run in parallel")
+    ap.add_argument("--scoreboard", action="store_true", help="print every recorded run's scores and exit")
     ap.add_argument("--video", choices=["auto", "kling4", "kling3", "veo"], default=os.getenv("VIDEO_ENGINE", "auto"),
                     help="auto tries Kling 4 (multi-shot with reference sheets), then Kling 3, then stitched Veo shots")
-    ap.add_argument("--aspect", choices=["16:9", "9:16"], default=None, help="override the checklist's choice")
+    ap.add_argument("--aspect", choices=["16:9", "9:16"], default=None,
+                    help="override the format; the default is the framework's (vertical 9:16)")
     ap.add_argument("--duration", type=int, default=None, help="override the checklist's choice (8-15 seconds)")
     ap.add_argument("--budget", type=float, default=16, help="minutes per brief; optional loops are skipped near the end")
     ap.add_argument("--draft", action="store_true", help="cheap test run: 720p, no sheet or video regeneration")
@@ -1617,6 +1669,11 @@ def main():
     ap.add_argument("--mock", action="store_true", help="no API calls; fake LLM, images, video and audio")
     args = ap.parse_args()
     MOCK = args.mock
+    if args.scoreboard:
+        scoreboard(ROOT / "outputs" / ".mock" / "memory" if MOCK else ROOT / "memory")
+        return
+    if not args.briefs:
+        ap.error("give at least one brief file")
     if args.duration and not 8 <= args.duration <= 15:
         ap.error("--duration must be between 8 and 15")
     if not MOCK and not os.getenv("FAL_KEY"):

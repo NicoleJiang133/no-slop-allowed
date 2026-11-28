@@ -1,0 +1,69 @@
+{
+  "about": "The single definition of quality. The director builds to it, every judge scores against it, and people can hand-score a film with it to check the judges. Edit this file to change what good means; no code change is needed.",
+  "format": {
+    "aspect": "9:16",
+    "duration_s": 15,
+    "timeline": [
+      {"window": "0-3s", "name": "hook", "job": "Stop the scroll. The most arresting image, motion or sound comes first, with no establishing shot and no slow build."},
+      {"window": "3-11s", "name": "development", "job": "One idea escalates. Something changes every 2 to 4 seconds, and every shot adds information the last one did not."},
+      {"window": "11-15s", "name": "payoff", "job": "The idea lands with a turn, a punchline or a reveal, and the viewer learns what the product is and what it is called."}
+    ]
+  },
+  "pass_score": 3.8,
+  "scale": "Score each dimension 1 to 5 using its anchors. Most competent work is a 3. A 5 is rare.",
+  "dimensions": [
+    {
+      "key": "hook", "name": "Hook", "weight": 0.20, "window": "0-3s", "floor": 3,
+      "question": "Would a stranger scrolling past stop within the first three seconds?",
+      "look_for": ["something already happening in the first frame", "a question, tension or surprise that needs resolving", "sound that grabs from the first second"],
+      "anchors": {"1": "Opens on a slow establishing shot or a static product; nothing to wait for.", "3": "A clear subject in motion, but nothing surprising; easy to scroll past.", "5": "An arresting image or sound in the first second that makes you need to see what happens next."}
+    },
+    {
+      "key": "craft", "name": "Visual craft", "weight": 0.20, "window": "whole film", "floor": 3,
+      "question": "Does every frame look made on purpose, with no AI artefacts?",
+      "look_for": ["no warped faces, hands or objects, no flicker, no garbled text", "composed for a vertical frame with the subject in the central safe area", "one consistent look across all shots"],
+      "anchors": {"1": "Obvious artefacts or a look that changes shot to shot; reads as AI slop.", "3": "Clean enough, but generic stock-footage lighting and framing.", "5": "A distinct, deliberate look held across every shot, with nothing that breaks the illusion."}
+    },
+    {
+      "key": "product_truth", "name": "Product and brand truth", "weight": 0.20, "window": "whole film, especially 11-15s", "floor": 3,
+      "question": "Is the product shown accurately, and could this film only be for this brand?",
+      "look_for": ["the product looks like the real product wherever it appears", "tone and world fit this brand, not its category in general", "by the end the viewer knows the name and what it is"],
+      "anchors": {"1": "The product is wrong, distorted or absent, or the film could be for any competitor.", "3": "The product is recognisable and named, but the film is generic for its category.", "5": "The product is accurate and central, and the idea would stop working for any other brand."}
+    },
+    {
+      "key": "clarity", "name": "One clear idea", "weight": 0.10, "window": "whole film",
+      "question": "After one viewing, can a viewer say in one sentence what happened and what it was for?",
+      "look_for": ["a single idea, not a montage of unrelated shots", "cause and effect between shots", "nothing that needs explaining"],
+      "anchors": {"1": "Unrelated shots; no idea what it was about.", "3": "Understandable, but the point takes effort or a second viewing.", "5": "Instantly clear and retellable in a sentence."}
+    },
+    {
+      "key": "sound", "name": "Sound", "weight": 0.10, "window": "whole film",
+      "question": "Does the sound carry the film as much as the picture?",
+      "look_for": ["narration clear, well timed and in one voice", "music continuous with no dropouts or clashes", "sound effects matched to what is on screen"],
+      "anchors": {"1": "Dropouts, clashing music, muffled or mistimed voice.", "3": "Clean but forgettable; the film would work the same muted.", "5": "The sound is part of the idea and makes the film better with headphones on."}
+    },
+    {
+      "key": "pacing_payoff", "name": "Pacing and payoff", "weight": 0.10, "window": "3-15s",
+      "question": "Is there no dead second, and does the ending land?",
+      "look_for": ["something changes every 2 to 4 seconds", "the ending is a turn, punchline or reveal, not a fade-out", "it rewards watching to the end or watching again"],
+      "anchors": {"1": "Drags or repeats; ends by simply stopping.", "3": "Moves along, and ends tidily with no real payoff.", "5": "Tight throughout, and the last beat makes the whole film click."}
+    },
+    {
+      "key": "originality", "name": "Originality", "weight": 0.05, "window": "whole film",
+      "question": "Would ten other teams given the same brief not have made this?",
+      "look_for": ["not the category's standard advert", "not a worn-out social format", "a point of view"],
+      "anchors": {"1": "The first idea anyone would have.", "3": "A familiar format done well.", "5": "An idea you have not seen before that still fits the brand."}
+    },
+    {
+      "key": "consistency", "name": "Subject consistency", "weight": 0.05, "window": "one frame per shot", "computed": true,
+      "question": "Do recurring characters and the product match their reference sheets in every shot?",
+      "look_for": ["measured by comparing a frame from each shot with the reference sheets"],
+      "anchors": {"1": "No shot matches.", "3": "About half the shots match.", "5": "Every shot matches."}
+    }
+  ],
+  "gates": [
+    "Every checklist must is met and every must-avoid is avoided.",
+    "No dimension with a floor scores below its floor (hook, visual craft, product and brand truth: 3).",
+    "The weighted score is at least the pass score."
+  ]
+}
