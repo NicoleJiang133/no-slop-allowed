@@ -309,10 +309,12 @@
       `<button type="button" class="rf" data-agent="${c.id}" title="${esc(c.name)}: ${esc(c.does)}">${av(c.id)}<span class="rf-name">${esc(c.name)}</span><span class="rf-badge"></span><span class="rf-bub"></span></button>`).join(""));
     // a slow drift of a few pixels, each on its own path and period
     el.querySelectorAll(".rf").forEach((b, i) => {
-      const v = n => ((i * n) % 9) - 4;
+      const v = n => ((i + n) % 2 ? 1 : -1) * (5 + ((i * n) % 4)); // 5 to 8 px each way, so every agent travels 10 to 16 px
       b.style.setProperty("--ax", v(5) + "px"); b.style.setProperty("--ay", v(7) + "px");
       b.style.setProperty("--bx", -v(11) + "px"); b.style.setProperty("--by", -v(4) + "px");
-      b.style.setProperty("--dp", 7 + (i * 3) % 6 + "s"); b.style.setProperty("--dd", -(i * 1.7) + "s");
+      b.style.setProperty("--cx", v(2) + "px"); b.style.setProperty("--cy", -v(8) + "px");
+      b.style.setProperty("--tilt", (3 + (i % 3)) * (i % 2 ? 1 : -1) + "deg");
+      b.style.setProperty("--dp", 4.5 + (i * 3) % 4 + "s"); b.style.setProperty("--dd", -(i * 1.7) + "s");
       b.style.width = (9.4 * JIT[b.dataset.agent][2]).toFixed(2) + "%";
       b.classList.toggle("is-left", Math.cos(ANG[b.dataset.agent] * Math.PI / 180) < -0.05);
     });
@@ -324,7 +326,7 @@
     if (fx.wire) svg += `<path class="ring-wire" pathLength="100" d="${wirePath(fx.wire[0], fx.wire[1])}"/><circle class="ring-end" r="7" cx="${pt(fx.wire[1], R_IN - 26)[0].toFixed(1)}" cy="${pt(fx.wire[1], R_IN - 26)[1].toFixed(1)}"/>`;
     setHTML(el.querySelector(".ring-svg"), svg);
     el.querySelectorAll(".rf").forEach(b => {
-      const id = b.dataset.agent, f = F[id] || {}, p = pt(id, (f.state === "working" ? R_IN : R_RING) - (f.lean ? 18 : 0), true);
+      const id = b.dataset.agent, f = F[id] || {}, p = pt(id, (f.state === "working" ? R_IN : R_RING) - (f.lean ? 30 : 0), true);
       b.className = `rf is-${f.state || "idle"}${f.flash ? " flash-" + f.flash : ""}${S.sel === id ? " is-sel" : ""}${b.classList.contains("is-left") ? " is-left" : ""}${b.classList.contains("has-bub") ? " has-bub" : ""}`;
       b.style.left = p[0] / 10 + "%"; b.style.top = p[1] / 10 + "%";
       const face = b.querySelector(".av");
@@ -344,6 +346,9 @@
       const r = b.getBoundingClientRect(), dx = ptr[0] - (r.left + r.width / 2), dy = ptr[1] - (r.top + r.height / 2), d = Math.hypot(dx, dy) || 1, k = Math.min(1, d / 140) * 3.2;
       const face = b.querySelector(".av");
       face.style.setProperty("--lx", (dx / d * k).toFixed(1) + "px"); face.style.setProperty("--ly", (dy / d * k).toFixed(1) + "px");
+      // the whole avatar leans a few degrees and a few pixels toward the pointer
+      b.style.setProperty("--lean", (dx / d * Math.min(1, d / 200) * 6).toFixed(1) + "deg");
+      b.style.setProperty("--px", (dx / d * k * 1.2).toFixed(1) + "px"); b.style.setProperty("--py", (dy / d * k * 1.2).toFixed(1) + "px");
     });
   }
   addEventListener("pointermove", e => { ptr = [e.clientX, e.clientY]; const now = performance.now(); if (now - aimAt > 40) { aimAt = now; aimAll(); } });
@@ -482,9 +487,8 @@
       if (c && c.judged && c.score != null) bits.push(`<span title="The critic's score out of 5${c.below.length ? `. Below the floor on ${esc(c.below.map(dimName).join(", "))}` : ""}">${av("iris")}${chip(c.below.length || c.failed.length ? "fail" : "pass", `${c.score} / 5`)}</span>`);
       const sec = c && c.cold && c.cold.second_i_understood_the_product;
       if (typeof sec === "number") bits.push(`<span title="The second at which the cold viewer understood what is being sold. The limit is second 5.">${av("stranger")}${chip(sec <= 5 ? "pass" : "fail", `got it at ${sec}s`)}</span>`);
-      h += versionsHTML(V) + `<div class="film-row">${opts.length > 1 ? `<div class="seg">${opts.map(o => `<button type="button" data-cut="${esc(o.key)}" aria-pressed="${o === pick}">${esc(o.label)}</button>`).join("")}</div>` : ""}
-        <code title="${esc(pick.file)}">${esc(baseName(pick.file))}</code>${bits.join("")}
-        <a class="btn btn-go" href="${esc(url)}" target="_blank" rel="noopener">Open</a><a class="btn btn-quiet" href="${esc(url)}" download="${esc(S.slug + "-" + baseName(pick.file))}">Download</a></div>`;
+      h += versionsHTML(V) + `<div class="film-row">${V.cuts.length > 1 ? `<div class="seg">${opts.map(o => `<button type="button" data-cut="${esc(o.key)}" aria-pressed="${o === pick}">${esc(o.label)}</button>`).join("")}</div>` : ""}
+        <a class="btn btn-go" href="${esc(url)}" target="_blank" rel="noopener" title="${esc(pick.file)}">Open</a><a class="btn btn-quiet" href="${esc(url)}" download="${esc(S.slug + "-" + baseName(pick.file))}" title="${esc(pick.file)}">Download</a></div>`;
     }
     setHTML(under, h);
     const vb = $("vbar"), done = V.state.key === "complete" && !S.replay && !DEMO;
@@ -503,11 +507,13 @@
   }
   function versionsHTML(V) {
     const list = arr(S.versions), aimed = obj(V.t.aimed_at), me = list.find(v => v.slug === S.slug);
-    const label = aimed.label || (me && me.goal_label) || "";
-    const pred = Object.entries(obj(me && me.predicted)).filter(x => x[1]).map(([k, v]) => `${k.replace(/_/g, " ")} ${typeof v === "object" ? obj(v).level || "" : v}`).join(", ");
+    const BUILT = { clicks: "Built for clicks", shares: "Built for shares", likes: "Built for likes", watch_to_end: "Built to be watched to the end", remember_brand: "Built to be remembered" };
+    const goal = aimed.response || (me && me.goal) || "", raw = aimed.label || (me && me.goal_label) || "";
+    const label = BUILT[goal] || (raw ? `Built for ${String(raw).toLowerCase()}` : "");
+    const pred = Object.entries(obj(me && me.predicted)).filter(x => x[1]).map(([k, v]) => `${k === "remember_brand" ? "brand memory" : k.replace(/_/g, " ")} ${typeof v === "object" ? obj(v).level || "" : v}`).join(" · ");
     let h = "";
     if (list.length > 1) h += `<div class="seg">${list.map((v, i) => `<button type="button" data-run="${esc(v.slug)}" aria-pressed="${v.slug === S.slug}" title="${esc(v.state === "running" ? "Being made now" : v.score != null ? `Score ${v.score}` : "")}">${i + 1} · ${esc(v.goal_label || v.goal || "First")}${v.state === "running" ? " …" : ""}</button>`).join("")}</div>`;
-    if (label || pred) h += `<p class="built"${aimed.why ? ` title="${esc(aimed.why)}"` : ""}>${label ? `Built for ${esc(String(label).toLowerCase())}.` : ""}${pred ? ` Predicted: ${esc(pred)}` : ""}</p>`;
+    if (label || pred) h += `<p class="built"${aimed.why ? ` title="${esc(aimed.why)}"` : ""}>${label ? `${esc(label)}.` : ""}${pred ? ` Predicted: ${esc(pred)}` : ""}</p>`;
     return h;
   }
   async function makeVersion(goal) {

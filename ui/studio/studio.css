@@ -399,7 +399,16 @@ body[data-view="home"] { min-height: 100vh; }
 .rf { position: absolute; width: 9.4%; aspect-ratio: 1; padding: 0; border: 0; border-radius: 50%; background: none; transform: translate(-50%, -50%);
   transition: left 0.7s cubic-bezier(0.3, 0.7, 0.2, 1), top 0.7s cubic-bezier(0.3, 0.7, 0.2, 1);
   animation: drift var(--dp, 9s) ease-in-out var(--dd, 0s) infinite alternate; }
-@keyframes drift { from { translate: var(--ax, 0px) var(--ay, 0px); } to { translate: var(--bx, 0px) var(--by, 0px); } }
+@keyframes drift { 0% { translate: var(--ax, 0px) var(--ay, 0px); } 50% { translate: var(--bx, 0px) var(--by, 0px); } 100% { translate: var(--cx, 0px) var(--cy, 0px); } }
+/* the avatar tilts a little as it wanders, leans toward the pointer, and hops once when it speaks */
+.rf .mk { animation: tilt var(--dp, 9s) ease-in-out var(--dd, 0s) infinite alternate; }
+@keyframes tilt { from { rotate: calc(var(--tilt, 3deg) * -1); } to { rotate: var(--tilt, 3deg); } }
+.rf .av { rotate: var(--lean, 0deg); translate: var(--px, 0px) var(--py, 0px); transition: rotate 0.5s ease-out, translate 0.5s ease-out, transform 0.2s; }
+.rf.has-bub .mk { animation: hop 0.55s ease-out 1, tilt var(--dp, 9s) ease-in-out var(--dd, 0s) infinite alternate; }
+@keyframes hop { 0%, 100% { translate: 0 0; } 40% { translate: 0 -9px; } }
+.rf.is-working .mk { animation: pulse 2.6s ease-in-out infinite, tilt var(--dp, 9s) ease-in-out var(--dd, 0s) infinite alternate; }
+.rf.is-working.has-bub .mk { animation: hop 0.55s ease-out 1, pulse 2.6s ease-in-out 0.55s infinite, tilt var(--dp, 9s) ease-in-out var(--dd, 0s) infinite alternate; }
+@keyframes pulse { 0%, 100% { scale: 1; } 50% { scale: 1.07; } }
 .loop.nod .rf .av { animation: nod 0.6s ease-in-out; }
 @keyframes nod { 35% { translate: 0 5px; } 70% { translate: 0 -1px; } }
 body.is-rec .home .rf .av { scale: calc(1 + var(--lvl, 0) * 0.16); transition: scale 0.08s linear; }
@@ -411,7 +420,6 @@ body.is-rec .lvl { display: inline-block; }
 .rf.is-working .rf-name, .rf.is-sel .rf-name { color: var(--ink); }
 .rf.is-waiting .rf-name { color: var(--faint); }
 .rf:hover .av { transform: scale(1.06); }
-.rf .av { transition: transform 0.2s; }
 /* finished: a quiet mark; failed: a red one */
 .rf.is-done::after, .rf.is-failed::after, .rf.is-stalled::after { content: ""; position: absolute; right: 2%; top: 2%; width: 16%; height: 16%; border-radius: 50%; background: var(--pass); box-shadow: 0 0 0 2px var(--bg); }
 .rf.is-failed::after, .rf.is-stalled::after { background: var(--fail); }

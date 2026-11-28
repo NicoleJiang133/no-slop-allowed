@@ -98,6 +98,14 @@ appears in the trace-driven counts but belongs to no agent. To check a trace wit
   Watch to end, posting `{"brief": <base slug>, "mode": "draft", "goal"}`. `/api/versions` feeds the switcher and
   the "Built for ... Predicted: ..." line under the film; if it errors, both are hidden.
 
+## Fifth pass
+
+- **Motion on the whole avatar** (portrait included): each `.rf` wanders 10 to 16 px on its own period (`drift`),
+  its picture tilts (`tilt`), it leans toward the pointer (`--lean`, `--px`, `--py` set in `aimAll`), a working
+  agent pulses, and an agent whose bubble has just appeared hops once. All are off under reduced motion.
+- **Under the film**: the "Built ... Predicted ..." line, Open, Download, and the cut toggle only when a run
+  has two or more cuts. The file path is the buttons' tooltip.
+
 ## What was checked, and how
 
 - `node --check` on the three scripts; `trace.js` run in Node over every trace in `outputs/` and the mock.
