@@ -13,7 +13,7 @@ python serve.py                                   # already how the team runs it
 .venv/bin/python run.py briefs/04-granola.md --mock   # makes mock data, free, about 15 seconds
 ```
 
-On `?root=outputs/.mock` the page says so in a banner, calls `/api/transcribe?mock=1`, and switches off
+On `?root=outputs/.mock` the page shows a "mock" tag, calls `/api/transcribe?mock=1`, and switches off
 Start and feedback (see "Back-end gaps"). Add `&mock=1` to the real page to keep only the microphone free.
 
 Links for the presentation (all can be combined with `root`):
@@ -33,7 +33,7 @@ In a replay: space plays and pauses, the arrow keys step, the slider scrubs, and
 |---|---|
 | `index.html` | The two views' skeleton: the landing composer and the studio (roster, conversation, film). No content |
 | `studio.css` | All styling. Colours are the variables at the top. Orange means working now, green passed, red failed |
-| `crew.js` | The 14 agents, the table that maps a step name to an agent, each step name in plain words, and the line marks |
+| `crew.js` | The 14 agents, the table that maps a step name to an agent, each step name in plain words, and the faces |
 | `trace.js` | Pure functions that turn one trace into what the page shows. No DOM, so it runs in Node |
 | `app.js` | Polling, drawing, the composer, recording, feedback, the agent panel and the replay |
 
@@ -66,9 +66,16 @@ appears in the trace-driven counts but belongs to no agent. To check a trace wit
 
 - **Default mode is Plan** (`DEFAULT_MODE` at the top of `app.js`) because credits are tight. Change it to
   `"draft"` if judges should get a video from one click.
-- **The agents are marks, not characters.** The Gawa folder has no agent artwork (its pictures are trek maps
-  and photos), so each agent is a small flat-colour disc with a line drawing of its job, drawn in `crew.js`.
-  A mark moves only while its agent is in `running`.
+- **The agents are faces drawn in `crew.js`** (`FACES`): a flat-colour form with two eyes, round for the film
+  crew and a rounded square for the checkers, each with its own eye shape, spacing and tilt. The Gawa folder
+  has no agent artwork to reuse. The eyes are driven by trace state through CSS classes in `studio.css`:
+  a slow blink when idle, reading plus an orange ring while the agent is in `running`, the newest message's
+  speaker and listener looking at each other (`is-speaking`), narrowed eyes when failed or stopped, dim when
+  not yet called. On the landing view the crew looks down at the composer while it has focus.
+- **The stage** above the conversation (`renderStage` in `app.js`) shows up to three large faces: who sent
+  the newest message and to whom, plus whoever is working.
+- **Almost no explanatory text.** The landing view is the crew and the composer. Mode meanings, the feedback
+  note and score explanations are in `title` tooltips. Mock data shows as a small "mock" tag by the name.
 - **The feedback box sits under the conversation**, like a chat composer, and what you send appears in the
   thread once the API accepts it.
 - **Old traces.** A gate step whose `model` is not Jev (the first runs audited the brief with the judge LLM)

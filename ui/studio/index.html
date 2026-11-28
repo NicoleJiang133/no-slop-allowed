@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ANZ Studio</title>
+<link rel="stylesheet" href="studio.css">
+</head>
+<body data-view="home">
+
+<header class="bar">
+  <a class="brand" id="brand" href="./" title="Back to the start">
+    <span class="brand-mark" aria-hidden="true"></span>ANZ Studio
+  </a>
+  <span class="tag" id="mock-tag" hidden title="Mock data: no paid model made any of it. Starting a run and sending feedback are off.">mock</span>
+  <div class="bar-run" id="bar-run" hidden>
+    <label class="sr" for="run-pick">Run</label>
+    <select id="run-pick"></select>
+    <span class="state" id="run-state"></span>
+    <span class="bar-meta" id="run-meta"></span>
+  </div>
+  <div class="bar-actions">
+    <button class="btn btn-quiet" id="replay-btn" hidden>Replay this run</button>
+    <button class="btn btn-quiet" id="new-btn" hidden>New brief</button>
+  </div>
+</header>
+
+<div class="notice" id="notice" hidden></div>
+
+<!-- ============================== the landing view: one field, one microphone, one start -->
+<main class="home" id="home">
+  <h1 class="sr">ANZ Studio: a brief in, a finished video out</h1>
+  <div class="faces" id="faces"></div>
+
+  <form class="composer" id="composer" autocomplete="off">
+    <div class="stored-chip" id="stored-chip" hidden></div>
+    <label class="sr" for="brief-field">Your brief</label>
+    <textarea id="brief-field" rows="2" placeholder="Your brief or website"></textarea>
+    <div class="composer-row">
+      <div class="modes" id="modes" role="radiogroup" aria-label="How far to go">
+        <button type="button" role="radio" data-mode="plan" aria-checked="false" title="Research, story, shot list and the exact video prompt. No video. Costs cents.">Plan</button>
+        <button type="button" role="radio" data-mode="draft" aria-checked="false" title="One 720p video.">Draft</button>
+        <button type="button" role="radio" data-mode="full" aria-checked="false" title="A 1080p video. A cut that fails review is remade once.">Full</button>
+      </div>
+      <span class="composer-gap"></span>
+      <button type="button" class="mic" data-rec="brief-field" aria-label="Record the brief" title="Record the brief">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.500 11.500a6.500 6.500 0 0 0 13 0M12 18v3"/></svg>
+      </button>
+      <button type="submit" class="go" id="start-btn" aria-label="Start" title="Start">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5.500 11.500 12 5l6.500 6.500"/></svg>
+      </button>
+    </div>
+  </form>
+  <p class="composer-status" id="composer-status" role="status"></p>
+
+  <details class="stored" id="stored" hidden>
+    <summary>Stored briefs</summary>
+    <div class="stored-list" id="stored-list"></div>
+  </details>
+
+  <section class="runs" id="runs" hidden>
+    <h2>Runs</h2>
+    <div class="runs-list" id="runs-list"></div>
+  </section>
+</main>
+
+<!-- ============================== the studio: roster, conversation, film -->
+<main class="studio" id="studio" hidden>
+  <nav class="rail" id="rail" aria-label="The crew"></nav>
+
+  <section class="pane" aria-label="The conversation">
+    <div class="replay" id="replay-bar" hidden></div>
+    <div class="stage" id="stage"></div>
+    <div class="stream" id="stream" tabindex="0"></div>
+    <form class="say" id="say" autocomplete="off">
+      <label class="sr" for="say-field">What you thought of this film</label>
+      <textarea id="say-field" rows="1" placeholder="What did you think?" title="Your note goes in the notebook. Every later run reads it first, and it outranks the judges."></textarea>
+      <button type="button" class="mic" data-rec="say-field" aria-label="Record your feedback" title="Record your feedback">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.500 11.500a6.500 6.500 0 0 0 13 0M12 18v3"/></svg>
+      </button>
+      <button type="submit" class="btn btn-go" id="say-btn" title="Your note goes in the notebook. Every later run reads it first.">Add to notebook</button>
+      <p class="say-status" id="say-status" role="status"></p>
+    </form>
+  </section>
+
+  <aside class="side" aria-label="The film and the checks">
+    <section class="output" id="output"></section>
+    <div class="tabs" id="tabs" role="tablist"></div>
+    <section class="tabpane" id="tabpane"></section>
+  </aside>
+
+  <aside class="drawer" id="drawer" hidden aria-label="Agent detail"></aside>
+</main>
+
+<script src="crew.js"></script>
+<script src="trace.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

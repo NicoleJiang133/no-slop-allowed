@@ -1140,5 +1140,36 @@
    ],
    "caveats": "Likes are not sales, and account size differs a lot between these videos. The clearest pattern is the bottom of the list: the most 'produced' and abstract launch videos did worst. That is a warning for any generated video: it must look like the real product in a real place, not like a generic advert."
   }
+ },
+ "_general": {
+  "category": "all 4 categories studied",
+  "videos": [],
+  "queries": [],
+  "do": [
+   {
+    "rule": "Show the real product being actively used in a physical environment rather than just talking about it.",
+    "aspect": "product",
+    "categories": 3
+   },
+   {
+    "rule": "Feature real people acting or speaking naturally to create an authentic, unscripted feel rather than a polished agency look.",
+    "aspect": "story",
+    "categories": 3
+   }
+  ],
+  "avoid": [
+   {
+    "rule": "Do not use abstract animations, flat graphic slides, or plain text on screen to explain the product or service.",
+    "aspect": "visuals",
+    "categories": 3
+   },
+   {
+    "rule": "Do not use synthetic text-to-speech, AI-generated voices, or formal lecture-style corporate voiceovers.",
+    "aspect": "sound",
+    "categories": 3
+   }
+  ],
+  "caveats": "Recurring patterns across categories. Views are reach, not sales.",
+  "updated_at": "2026-11-28T14:28:20Z"
  }
 }

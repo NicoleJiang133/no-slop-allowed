@@ -3034,7 +3034,8 @@ def scout_summary(folder: Path):
             lib = library_read()
             cats = {k: {"category": v.get("category"), "do": v.get("do"), "avoid": v.get("avoid"),
                         "social_do": (v.get("social") or {}).get("do"), "social_avoid": (v.get("social") or {}).get("avoid")}
-                    for k, v in lib.items() if not k.startswith("_") and (v.get("do") or v.get("avoid"))}
+                    for k, v in lib.items() if not k.startswith("_")
+                    and (v.get("do") or v.get("avoid") or (v.get("social") or {}).get("do"))}
             if len(cats) >= 2:
                 trace = Trace(folder / "_general.json", "all briefs", {"kind": "viral_scout_general"})
                 g = ask(trace, "viral_general", f"""A scout studied real short videos in {len(cats)} product categories, comparing the most-viewed with the least-viewed in each.
