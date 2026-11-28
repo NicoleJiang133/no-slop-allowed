@@ -68,3 +68,4 @@ One real run has completed on the EP-133 brief in draft mode: 7 minutes 37 secon
 - Run `--mock` after any change to `run.py` before spending credits.
 - Roughly $150 of fal credit in total. A full run is $5 to $9; a draft is about $3.
 - Commit small and often. Public commits during the day are part of the judging.
+- Never cap or shrink a video to fit GitHub. No file-size limit, no higher CRF, no lower bitrate or resolution, no re-encode to make it smaller. Quality comes first. If a `final.mp4` is over GitHub's 100 MB limit, it stays out of git: `traces.json` is committed and the video is linked in `SUBMISSION.md`, as the README allows. `scripts/hidden.sh` already does this.
