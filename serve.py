@@ -30,6 +30,39 @@ from urllib.parse import parse_qs, urlparse
 ROOT = Path(__file__).resolve().parent
 LOGS = ROOT / "outputs" / "logs"
 MODES = {"plan": ["--plan-only"], "draft": ["--draft"], "full": []}
+AIMS = ["watch_to_end", "likes", "shares", "clicks", "remember_brand"]
+
+
+def versions(slug: str) -> list:
+    """Every version made of one brief: what each was built to earn, and what the judge predicts it will."""
+    base = slug.split("--")[0]
+    out, live = [], {}
+    try:
+        live = json.loads((ROOT / "outputs" / "live.json").read_text())
+    except (OSError, ValueError):
+        pass
+    names = sorted({d.name for d in (ROOT / "outputs").glob(f"{base}*") if d.is_dir() and d.name.split("--")[0] == base}
+                   | {k for k in live if k.split("--")[0] == base}, key=lambda n: (n != base, n))
+    for name in names:
+        trace = None
+        for f in ([ROOT / live[name]] if name in live else []) + [ROOT / "outputs" / name / "traces.json"]:
+            try:
+                trace = json.loads(f.read_text())
+                break
+            except (OSError, ValueError):
+                continue
+        if not trace:
+            continue
+        aim = trace.get("aimed_at") or {}
+        last = (trace.get("versions") or [{}])[-1]
+        video = ROOT / "outputs" / name / "final.mp4"
+        done = bool(trace.get("finished_at"))
+        out.append({"slug": name, "goal": aim.get("response"), "goal_label": aim.get("label"), "why": aim.get("why"),
+                    "state": "done" if done else "running", "score": trace.get("final_score") if done else None,
+                    "predicted": {k: (v or {}).get("level") if isinstance(v, dict) else v
+                                  for k, v in (last.get("predicted_response") or {}).items()} if done else {},
+                    "video": f"outputs/{name}/final.mp4" if done and video.exists() else None})
+    return out
 
 
 def brief_from(url: str, prompt: str) -> Path:
@@ -90,6 +123,8 @@ class Handler(SimpleHTTPRequestHandler):
                 head = re.search(r"^#\s+(.+)$", text, re.M)
                 out.append({"slug": f.stem, "name": head.group(1) if head else f.stem, "has_url": "http" in text})
             return self.reply(200, out)
+        if u.path == "/api/versions":
+            return self.reply(200, versions(re.sub(r"[^a-zA-Z0-9_-]", "", (parse_qs(u.query).get("slug") or [""])[0])))
         if u.path == "/api/log":
             slug = re.sub(r"[^a-zA-Z0-9_-]", "", (parse_qs(u.query).get("slug") or [""])[0])
             f = LOGS / f"{slug}.log"
@@ -136,10 +171,15 @@ class Handler(SimpleHTTPRequestHandler):
             else:
                 return self.reply(400, {"error": "give a brief, or a url and a prompt"})
             LOGS.mkdir(parents=True, exist_ok=True)
-            cmd = [sys.executable, str(ROOT / "run.py"), str(brief), *MODES[mode]]
-            with open(LOGS / f"{brief.stem}.log", "w") as log:
+            goal = str(body.get("goal") or "")
+            if goal and goal not in AIMS:
+                return self.reply(400, {"error": f"goal must be one of {AIMS}"})
+            extra = ["--aim", goal] if goal else []
+            slug = f"{brief.stem}--{goal}" if goal else brief.stem
+            cmd = [sys.executable, str(ROOT / "run.py"), str(brief), *MODES[mode], *extra]
+            with open(LOGS / f"{slug}.log", "w") as log:
                 subprocess.Popen(cmd, cwd=ROOT, stdout=log, stderr=subprocess.STDOUT, start_new_session=True)
-            return self.reply(200, {"slug": brief.stem, "command": " ".join(["python", "run.py", f"briefs/{brief.name}", *MODES[mode]])})
+            return self.reply(200, {"slug": slug, "command": " ".join(["python", "run.py", f"briefs/{brief.name}", *MODES[mode], *extra])})
         if path == "/api/feedback":
             slug, text = re.sub(r"[^a-zA-Z0-9_-]", "", str(body.get("brief", ""))), str(body.get("text", "")).strip()
             if not slug or not text:

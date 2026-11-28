@@ -98,10 +98,30 @@ def framework_text(anchors: bool) -> str:
     return "\n".join(lines)
 
 
+AIM_FOR_GOAL = {"purchase": "clicks", "sign_up": "clicks", "book_call": "clicks", "download": "clicks", "visit": "clicks",
+                "awareness": "remember_brand"}
+
+
+def aim_for(key: str | None, goal: dict) -> dict:
+    """Which response this version is built to earn. Asked for by the person, or read off the brief's goal."""
+    by_key = {r["key"]: r for r in FRAMEWORK.get("responses", [])}
+    asked = key in by_key
+    key = key if asked else AIM_FOR_GOAL.get(str(goal.get("type") or ""), "remember_brand")
+    r = by_key.get(key) or {"key": key, "name": key.replace("_", " ")}
+    return {"response": key, "label": r.get("name"), "driven_by": r.get("driven_by"), "evidence": r.get("evidence"),
+            "why": "asked for: a version built to earn this response" if asked
+                   else f"read from the brief's goal: {goal.get('action') or 'know and remember the product'}"}
+
+
 def goal_text(cl: dict) -> str:
     g = (cl.get("strategy") or {}).get("behavioural_goal") or {}
-    return (f"BEHAVIOURAL GOAL: after watching, the viewer should {g.get('action', 'know and remember the product')} "
+    text = (f"BEHAVIOURAL GOAL: after watching, the viewer should {g.get('action', 'know and remember the product')} "
             f"(confidence {g.get('confidence', 'low')}). The film exists to make that more likely.")
+    aim = (cl.get("strategy") or {}).get("aimed_at") or {}
+    if aim.get("label"):
+        text += (f"\nTHIS VERSION IS BUILT TO EARN ONE RESPONSE ABOVE THE OTHERS: {aim['label'].upper()}. "
+                 f"What earns it: {aim.get('driven_by') or ''} Where two choices compete, take the one that earns this.")
+    return text
 
 
 DEFAULT_MUST = [
@@ -2709,7 +2729,8 @@ Return JSON: {{"shots": [{{"shot": int, "ok": bool, "problem": str, "text_seen":
 
 def run_brief(path: Path, args) -> Path:
     brief = parse_brief(path)
-    slug = brief["slug"]
+    base_slug = brief["slug"]  # memory and the viral library are kept per brief, across all its versions
+    slug = f"{base_slug}--{args.aim}" if getattr(args, "aim", None) else base_slug
     out_root = ROOT / "outputs" / ".mock" if MOCK else ROOT / "outputs"
     memory = Memory(out_root / "memory" if MOCK else ROOT / "memory")
     slug_dir = out_root / slug
@@ -2719,7 +2740,7 @@ def run_brief(path: Path, args) -> Path:
     work.mkdir(parents=True, exist_ok=True)
     budget = Budget(args.budget)
 
-    mem = memory.load(slug)
+    mem = memory.load(base_slug)
     seed = args.seed if args.seed is not None else random.SystemRandom().randrange(1 << 30)
     used = {r.get("lens") for r in mem["past"]}
     fresh = [l for l in LENSES if l not in used]
@@ -2767,6 +2788,10 @@ def run_brief(path: Path, args) -> Path:
                   f"customer confidence {rich['customer']['confidence']}")
         log(slug, "checklist")
         cl = build_checklist(trace, brief, rich, args.aspect or FRAMEWORK["format"]["aspect"])
+        cl.setdefault("strategy", {})["aimed_at"] = aim_for(getattr(args, "aim", None), cl["strategy"].get("behavioural_goal") or {})
+        trace.data["aimed_at"] = cl["strategy"]["aimed_at"]
+        trace.save()
+        log(slug, f"this version is built for: {cl['strategy']['aimed_at']['label']} ({cl['strategy']['aimed_at']['why']})")
         if brief.get("person"):  # the subject is real and consenting; nobody else may be
             for it in cl["items"]:
                 if it["text"].startswith("Real recognisable people"):
@@ -2961,7 +2986,7 @@ def run_brief(path: Path, args) -> Path:
             write_post_kit(kit, best, brief, slug_dir / "post_kit.md")
         except Exception as e:
             log(slug, f"post kit not written: {type(e).__name__}: {str(e)[:120]}")
-        memory.record({"brief": slug, "run_id": run_id, "title": story.get("title"), "lens": story.get("lens"),
+        memory.record({"brief": base_slug, "run_id": run_id, "aimed_at": (trace.data.get("aimed_at") or {}).get("response"), "title": story.get("title"), "lens": story.get("lens"),
                        "logline": story.get("logline"), "look": style.get("look_line"),
                        "score": best["score"], "scores": best["scores"], "engine": best["engine"],
                        "predicted_response": {k: (x or {}).get("level") for k, x in (best.get("predicted_response") or {}).items()},
@@ -3346,6 +3371,8 @@ def main():
     ap.add_argument("--write-docs", action="store_true", help="regenerate docs/quality-framework.md and exit")
     ap.add_argument("--url", help="make a brief from a website address (use with --prompt)")
     ap.add_argument("--prompt", help="a sentence or two saying what to promote and what you want from the viewer")
+    ap.add_argument("--aim", choices=[r["key"] for r in FRAMEWORK.get("responses", [])],
+                    help="make a version built to earn this response; saved beside the first as outputs/<brief>--<aim>/")
     ap.add_argument("--plan-only", action="store_true",
                     help="stop after the shot list: research, story and prompts only, no images or video (cents, not dollars)")
     ap.add_argument("--voice", type=Path, help="an audio file of someone saying the brief; it is transcribed and run")
