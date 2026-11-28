@@ -12,7 +12,8 @@
   const MOCK_SPEECH = DEMO || params.has("mock"); // /api/transcribe?mock=1 costs nothing
   const BASE = new URL("../../", location.href);  // the repo root, two folders up from ui/studio/
   const MEMORY = DEMO ? ROOT + "/memory" : "memory";
-  const DEFAULT_MODE = "plan";                    // the cheapest; change to "draft" to make a video by default
+  const MODE = "draft";                           // the page has no mode choice: every run it starts is a draft
+  const DEFAULT_MODE = MODE;
   const POLL_MS = 1200;
   const SAY_HINT = "Your note goes in the notebook. Every later run reads it before it starts, and it outranks the judges.";
   const MODES = {
@@ -48,7 +49,7 @@
     view: "home", live: {}, liveOk: null, names: {}, briefs: [], apiDown: false, fw: null,
     mode: store.get("studio.mode", DEFAULT_MODE), stored: null, runInfo: {},
     slug: null, path: null, text: "", trace: null, stale: null, missing: false, pending: null, log: "",
-    briefText: {}, replay: null, rpTimer: null, sel: null, tab: "checks", cutPick: null, jump: true,
+    briefText: {}, replay: null, rpTimer: null, sel: null, tab: "log", cutPick: null, jump: true,
     open: new Set(), bad: new Set(), sent: {}, ticks: 0,
   };
   if (!MODES[S.mode]) S.mode = DEFAULT_MODE;
@@ -207,7 +208,8 @@
       if (!text) throw new Error("no words were heard");
       const f = $(Rec.field);
       f.value = (f.value.trim() ? f.value.trim() + " " : "") + text;
-      grow(f); f.focus(); f.dispatchEvent(new Event("input"));
+      if (f.id === "say-field") grow(f);
+      f.focus(); f.dispatchEvent(new Event("input"));
       Rec.state = "idle"; recPaint(MOCK_SPEECH ? "Mock transcript" : "");
     } catch (e) { Rec.state = "idle"; recPaint(`Could not transcribe: ${e.message}. Type instead, or try again.`); }
   }
@@ -221,7 +223,14 @@
   /* ---------------------------------------------------------------- top bar and notices */
   function renderBar(V) {
     const studio = S.view === "studio";
-    $("bar-run").hidden = !studio; $("new-btn").hidden = !studio;
+    const slugs0 = Object.keys(S.live);
+    $("bar-run").hidden = !(studio || (S.showRuns && slugs0.length)); $("new-btn").hidden = !studio;
+    $("runs-btn").hidden = studio || !slugs0.length;
+    if (!studio) {
+      const p = $("run-pick");
+      if (setHTML(p, `<option value=""></option>` + slugs0.map(x => `<option value="${esc(x)}">${esc(S.names[x] || x)}</option>`).join(""))) p.value = "";
+      setHTML($("run-state"), ""); setHTML($("run-meta"), "");
+    }
     $("replay-btn").hidden = !(studio && S.trace && S.trace.steps.length && !S.replay && !S.pending);
     if (!studio) return;
     const slugs = Object.keys(S.live);
@@ -234,7 +243,7 @@
     else if (V) {
       const st = V.state, t = V.t;
       state = `<span class="dot dot-${st.key}"></span>${esc(st.label)}` + "";
-      const bits = [`<span title="${esc(V.mode.why || "")}">${esc(V.mode.label)}</span>`];
+      const bits = [];
       if (S.trace.finished_at && S.trace.started_at) { if (!S.replay) bits.push(span((Date.parse(S.trace.finished_at) - Date.parse(S.trace.started_at)) / 1000)); }
       else if (t.started_at && st.key !== "blocked" && !S.replay) bits.push(`<span data-since="${esc(t.started_at)}"></span>`);
       if (t.final_score != null) bits.push(`<b title="Final score out of 5">${esc(t.final_score)}</b>`);
@@ -250,32 +259,64 @@
     n.hidden = !h; setHTML(n, h);
   }
 
-  /* ---------------------------------------------------------------- landing view */
+  /* ---------------------------------------------------------------- the ring */
+  // The 14 faces sit on one circle: the film crew clockwise from the top in pipeline order, then the four
+  // checkers as their own arc. Positions are in a 1000-unit square so the SVG lines and the faces agree.
+  const ANG = {};
+  CREW.forEach((c, i) => { ANG[c.id] = i < 10 ? -90 + 23 * i : 159 + 23 * (i - 10); });
+  const R_RING = 430, R_IN = 388, R_WIRE = 332;
+  const pt = (id, r) => { const a = ANG[id] * Math.PI / 180; return [500 + r * Math.cos(a), 500 + r * Math.sin(a)]; };
+  const xy = p => p[0].toFixed(1) + " " + p[1].toFixed(1);
+  function arcPath(a, b, r) { // from one agent to another along a circle, the short way round
+    const d = (((ANG[b] - ANG[a]) % 360) + 540) % 360 - 180;
+    return `M${xy(pt(a, r))}A${r} ${r} 0 0 ${d > 0 ? 1 : 0} ${xy(pt(b, r))}`;
+  }
+  const wirePath = (a, b) => `M${xy(pt(a, R_IN - 26))}L${xy(pt(a, R_WIRE))}${arcPath(a, b, R_WIRE).replace(/^M[^A]+/, "")}L${xy(pt(b, R_IN - 26))}`;
+  // Which agent's work a Jev step rules on.
+  const CHECKED = [[/^brief_verify/, "pip"], [/^checklist_tag/, "tally"], [/^(gate_story_|tiebreak_)/, "quill"], [/^(gate_shot_list|gate_facts)/, "slate"]];
+  const checkedBy = name => (CHECKED.find(x => x[0].test(name)) || [])[1] || null;
+  // The one probability that decided a Jev ruling: the question that failed, or the least sure pass.
+  function decisive(rows) {
+    const yn = arr(rows).filter(r => r.kind === "yesno");
+    if (yn.length) {
+      const f = yn.find(r => !r.pass);
+      return f ? pct(f.p) + " yes" : pct(Math.min(...yn.map(r => (r.avoid ? 1 - r.p : r.p))));
+    }
+    const ch = arr(rows).find(r => r.kind === "choice" && r.conf != null);
+    return ch ? pct(ch.conf) : "";
+  }
+  function buildRing(el) {
+    el.insertAdjacentHTML("afterbegin", `<svg class="ring-svg" viewBox="0 0 1000 1000" aria-hidden="true"></svg>` + CREW.map(c =>
+      `<button type="button" class="rf" data-agent="${c.id}" title="${esc(c.name === c.title ? c.name : `${c.name}, ${c.title}`)}: ${esc(c.does)}">${av(c.id)}<span class="rf-name">${esc(c.name)}</span><span class="rf-badge"></span></button>`).join(""));
+  }
+  // F: per agent { state, flash, badge, look:[dx,dy] }. fx: { hand:[from,to], wire:[from,to] }.
+  function paintRing(el, F, fx) {
+    let svg = `<circle class="ring-base" cx="500" cy="500" r="${R_RING}"/>`;
+    if (fx.hand) svg += `<path class="ring-hand" pathLength="100" d="${arcPath(fx.hand[0], fx.hand[1], R_RING)}"/>`;
+    if (fx.wire) svg += `<path class="ring-wire" pathLength="100" d="${wirePath(fx.wire[0], fx.wire[1])}"/><circle class="ring-end" r="7" cx="${pt(fx.wire[1], R_IN - 26)[0].toFixed(1)}" cy="${pt(fx.wire[1], R_IN - 26)[1].toFixed(1)}"/>`;
+    setHTML(el.querySelector(".ring-svg"), svg);
+    el.querySelectorAll(".rf").forEach(b => {
+      const id = b.dataset.agent, f = F[id] || {}, p = pt(id, f.state === "working" ? R_IN : R_RING);
+      b.className = `rf is-${f.state || "idle"}${f.flash ? " flash-" + f.flash : ""}${S.sel === id ? " is-sel" : ""}`;
+      b.style.left = p[0] / 10 + "%"; b.style.top = p[1] / 10 + "%";
+      const face = b.querySelector(".av");
+      face.className = `av c-${id}${BY_ID[id].group === "check" ? " sq" : ""} is-${f.state || "idle"}${f.look ? " is-speaking" : ""}`;
+      face.style.setProperty("--lx", f.look ? f.look[0].toFixed(1) + "px" : "0px");
+      face.style.setProperty("--ly", f.look ? f.look[1].toFixed(1) + "px" : "0px");
+      const badge = b.querySelector(".rf-badge");
+      if (badge.textContent !== (f.badge || "")) badge.textContent = f.badge || "";
+    });
+  }
+  const toward = (a, b) => { const p = pt(a, R_RING), q = pt(b, R_RING), d = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1; return [(q[0] - p[0]) / d * 3.4, (q[1] - p[1]) / d * 3.4]; };
+
   function renderHome() {
-    document.querySelectorAll("#modes [data-mode]").forEach(b => b.setAttribute("aria-checked", String(b.dataset.mode === S.mode)));
-    const field = $("brief-field"), typed = field.value.trim();
-    const sp = typed ? splitBrief(typed) : null;
-    $("start-btn").title = S.stored ? `Start: ${S.stored.name}` : sp && sp.url ? `Start. Website: ${sp.url}` : "Start";
-    // The crew on the landing view: a face is working only if a run on this machine has it in `running` now.
-    const busy = new Set(Object.values(S.runInfo).flatMap(i => (i.state && i.state.key === "working" ? arr(i.working) : [])));
-    setHTML($("faces"), CREW.map((c, i) => `${i === 10 ? '<span class="faces-gap"></span>' : ""}<span title="${esc(c.name === c.title ? c.name : `${c.name}, ${c.title}`)}: ${esc(c.does)}">${av(c.id, busy.has(c.id) ? "is-working" : "")}</span>`).join(""));
-    field.hidden = !!S.stored;
-    $("stored-chip").hidden = !S.stored;
-    if (S.stored) setHTML($("stored-chip"), `<b>${esc(S.stored.name)}</b><button type="button" class="link" data-unstore>Clear</button>`);
+    const typed = $("brief-field").value.trim(), sp = typed ? splitBrief(typed) : null;
+    $("start-btn").title = sp && sp.url ? `Send. Website: ${sp.url}` : "Send";
     $("start-btn").disabled = DEMO;
-    $("stored").hidden = DEMO || !S.briefs.length;
-    setHTML($("stored-list"), S.briefs.map(b => `<button type="button" class="pill" data-stored="${esc(b.slug)}">${esc(b.name)}</button>`).join(""));
-    const slugs = Object.keys(S.live);
-    $("runs").hidden = !slugs.length;
-    setHTML($("runs-list"), slugs.map(slug => {
-      const i = S.runInfo[slug] || {}, st = i.state || { key: "unknown", label: "" };
-      const detail = st.key === "working" && i.working ? [...new Set(i.working)].map(a => BY_ID[a].name).join(", ")
-        : i.score != null ? `score ${i.score}` : "";
-      return `<button type="button" class="run" data-run="${esc(slug)}">
-        <span class="run-name">${esc(S.names[slug] || slug)}</span>
-        <span class="run-state"><span class="dot dot-${esc(st.key)}"></span>${esc(st.label)}${detail ? ` <span class="run-detail">${esc(detail)}</span>` : ""}</span>
-        <span class="run-time">${i.started ? esc(clock(i.started)) : ""}</span></button>`;
-    }).join(""));
+    // Idle: only the blink. While you write or record the brief, the crew looks at it.
+    const F = {}, listening = document.activeElement === $("brief-field") || Rec.state === "recording";
+    if (listening) for (const c of CREW) { const p = pt(c.id, R_RING), d = Math.hypot(500 - p[0], 500 - p[1]); F[c.id] = { look: [(500 - p[0]) / d * 3.4, (500 - p[1]) / d * 3.4] }; }
+    paintRing($("ring-home"), F, {});
   }
 
   /* ---------------------------------------------------------------- roster */
@@ -287,168 +328,141 @@
     if (a.state === "done") return esc(V.sums[a.id] || Crew.describe(a.steps[a.steps.length - 1].name, a.steps[a.steps.length - 1]));
     return "";
   }
-  function renderRail(V) {
-    if (!V) { setHTML($("rail"), ""); return; }
-    const row = a => {
-      const c = BY_ID[a.id], since = a.state === "working" && a.running[0].started_at;
-      return `<button type="button" class="agent is-${a.state}${S.sel === a.id ? " is-sel" : ""}" data-agent="${a.id}" title="${esc(c.does)}">
-        ${av(a.id, "is-" + a.state)}
-        <span class="agent-txt"><span class="agent-name">${esc(c.name)}${c.name === c.title ? "" : ` <span class="agent-role">${esc(c.title)}</span>`}</span>
-        <span class="agent-status">${agentStatus(V, a)}</span></span>
-        ${since ? `<span class="agent-time" data-since="${esc(since)}"></span>` : ""}</button>`;
-    };
-    const all = CREW.map(c => V.agents[c.id]);
-    const working = all.filter(a => a.state === "working");
-    const rest = g => all.filter(a => a.state !== "working" && BY_ID[a.id].group === g);
-    const sect = list => (list.length ? `<div class="rail-g">${list.map(row).join("")}</div>` : "");
-    setHTML($("rail"), sect(working) + sect(rest("crew")) + sect(rest("check")));
-  }
 
-  /* ---------------------------------------------------------------- the stage: who is talking to whom, and who is working */
-  // Large faces above the conversation. The newest message's speaker looks at its listener and the listener
-  // looks back; agents in the trace's `running` list read. Nothing here moves once the run has finished.
-  function renderStage(V) {
-    if (!V) { setHTML($("stage"), ""); return; }
-    const t = V.t, live = !t.finished_at && V.state.key !== "blocked";
-    const msgs = arr(t.conversation), last = msgs[msgs.length - 1];
-    const speaker = last ? Crew.agentOfName(last.from) : null, listener = last ? Crew.agentOfName(last.to) : null;
-    const working = CREW.map(c => V.agents[c.id]).filter(a => a.state === "working");
-    const face = (id, cls, style, sub) => `<button type="button" class="stage-face" data-agent="${id}" title="${esc(BY_ID[id].title)}">${av(id, "av-xl " + cls, style)}
-      <span class="stage-name">${esc(BY_ID[id].name)}</span>${sub ? `<span class="stage-sub">${sub}</span>` : ""}</button>`;
-    const isW = id => V.agents[id].state === "working";
-    const st = id => (isW(id) ? "is-working" : "is-" + V.agents[id].state);
-    let h = "", shown = new Set();
-    if (speaker) {
-      h += face(speaker, isW(speaker) ? "is-working" : live ? "is-speaking" : st(speaker), "--lx:3.2px", isW(speaker) ? agentStatus(V, V.agents[speaker]) : "");
-      shown.add(speaker);
-      if (listener && listener !== speaker) {
-        h += `<span class="stage-to" aria-hidden="true"></span>` + face(listener, isW(listener) ? "is-working" : live ? "is-speaking" : st(listener), "--lx:-3.2px", isW(listener) ? agentStatus(V, V.agents[listener]) : "");
-        shown.add(listener);
-      } else if (String(last.to).toLowerCase() === "everyone") h += `<span class="stage-to" aria-hidden="true"></span><span class="stage-all">everyone</span>`;
-    }
-    const extra = working.filter(a => !shown.has(a.id)).slice(0, Math.max(0, 3 - shown.size) || (shown.size ? 1 : 3));
-    if (extra.length) h += (h ? `<span class="stage-gap"></span>` : "") + extra.map(a => face(a.id, "is-working", "", agentStatus(V, a))).join("");
-    setHTML($("stage"), h);
-  }
-
-  /* ---------------------------------------------------------------- conversation */
-  function briefCard(V) {
+  /* ---------------------------------------------------------------- the live loop */
+  function briefParts(V) {
     const t = V && V.t, path = t && t.brief;
     let text = (path && S.briefText[path]) || (S.pending && S.pending.typed) || "";
-    let name = S.names[S.slug] || S.slug, url = "";
+    let name = S.names[S.slug] || S.slug;
     const head = text.match(/^#\s+(.+)$/m);
     if (head) { name = head[1].trim(); text = text.replace(head[0], ""); }
-    const u = text.match(/^URL:\s*(\S+)\s*$/m);
-    if (u) { url = u[1]; text = text.replace(u[0], ""); }
-    text = text.trim();
-    const openB = S.open.has("brief");
-    return `<section class="briefcard"><h1>${esc(name)}${url ? ` <span class="brief-url">${esc(url.replace(/^https?:\/\/(www\.)?/, ""))}</span>` : ""}</h1>
-      ${text ? `<button type="button" class="brief-text${openB ? "" : " is-clamped"}" data-more="brief" title="The brief">${esc(text)}</button>` : ""}</section>`;
+    return { name, text: text.replace(/^URL:\s*/m, "").trim() };
   }
-  function messageText(th, m, old) {
-    const key = "m" + m.i, open = !old || S.open.has(key);
-    let body;
-    if (th.kind === "gate" && m.message.includes("; ")) body = `<ul class="msg-list">${m.message.split("; ").map(x => `<li>${esc(x)}</li>`).join("")}</ul>`;
-    else body = `<p>${esc(m.message)}</p>`;
-    const long = m.message.length > 220;
-    return `<div class="msg-text${open || !long ? "" : " is-clamped"}">${body}</div>` +
-      (old && long ? `<button type="button" class="link" data-more="${key}">${open ? "Show less" : "Show all"}</button>` : "");
-  }
-  function threadHTML(V, th, old) {
-    const first = th.messages[0];
-    const msgs = th.messages.map(m => {
-      const about = String(m.about || "").replace(/,?\s*shot None$/, "");
-      const showAbout = (th.kind === "shots" || th.kind === "other" || (th.kind === "cut" && /shot/.test(about)) || th.kind === "gate") && about;
-      const tag = m.tag && m.tag.tone === "fail" ? chip("fail", m.tag.label) : "";
-      return `<article class="msg">
-        <button type="button" class="av-btn" data-agent="${m.fromId || ""}" ${m.fromId ? "" : "disabled"} aria-label="Open ${who(m.fromId, m.from)}">${av(m.fromId)}</button>
-        <div class="msg-body">
-          <div class="msg-who"><b>${who(m.fromId, m.from)}</b> <span class="to">to</span> <b>${who(m.toId, m.to)}</b>${showAbout ? ` <span class="msg-about">${esc(about.replace(/ fails the checklist$/, "").replace(/^v\d+, /, ""))}</span>` : ""} ${tag}</div>
-          ${messageText(th, m, old)}
-        </div></article>`;
-    }).join("");
-    const outs = th.outcomes.map(o => {
-      const inner = `<span class="oc-arrow" aria-hidden="true">↳</span>${esc(o.text)}`;
-      return o.step ? `<button type="button" class="oc oc-${o.tone}" data-agent="${o.agent}" data-step="${esc(o.step)}">${inner}</button>` : `<span class="oc oc-${o.tone}">${inner}</span>`;
-    }).join("");
-    return `<section class="thread${old ? " is-old" : ""}">
-      <div class="thread-head"><span class="thread-time">${esc(clock(first.at))}</span><h2>${esc(th.title)}</h2></div>
-      ${msgs}${outs ? `<div class="outcomes">${outs}</div>` : ""}</section>`;
-  }
-  function renderStream(V) {
-    const el = $("stream");
-    const atBottom = el.scrollHeight - el.scrollTop - el.clientHeight < 120;
-    let h = "";
-    if (S.pending) {
-      h = briefCard(null) + `<section class="sysline"><div class="working"><span class="dots"><i></i><i></i><i></i></span><code>${esc(S.pending.command)}</code></div>
-${S.log ? `<pre class="log">${esc(S.log)}</pre>` : ""}</section>`;
-    } else if (!V) {
-      h = `<section class="sysline"><p>${S.missing ? `No trace for “${esc(S.slug)}”.` : ""}</p></section>`;
-    } else {
-      const t = V.t, mem = obj(t.memory_read), st = V.state;
-      h = briefCard(V);
-      const read = [[arr(mem.human).length, "from people", "from people"], [arr(mem.lessons).length, "lesson", "lessons"], [arr(mem.past).length, "earlier run", "earlier runs"]].filter(x => x[0]);
-      if (read.length) h += `<button type="button" class="noteline" data-tab="notebook" title="What the crew read from the notebook before starting">Notebook read: ${read.map(x => `${x[0]} ${x[0] === 1 ? x[1] : x[2]}`).join(" · ")}</button>`;
-      if (V.threads.length) h += V.threads.map((th, i) => threadHTML(V, th, i < V.threads.length - 1)).join("");
-      else if (t.conversation === undefined && t.steps.length && (t.finished_at || S.replay)) h += `<section class="sysline"><p class="dim">No conversation in this trace.</p></section>`;
-      const working = CREW.map(c => V.agents[c.id]).filter(a => a.state === "working");
-      if (working.length && false) h += `<section class="now">${working.map(a => `<button type="button" class="working c-${a.id}" data-agent="${a.id}">${av(a.id, "is-working")}
-        <span><b>${esc(BY_ID[a.id].name)}</b> ${agentStatus(V, a)}</span><span class="dots"><i></i><i></i><i></i></span>
-        ${a.running[0].started_at ? `<span class="dim" data-since="${esc(a.running[0].started_at)}"></span>` : ""}</button>`).join("")}</section>`;
-      if (st.key === "blocked") h += `<section class="sysline is-bad"><p><b>Stopped.</b> ${esc(st.why)}</p>${S.log ? `<pre class="log">${esc(S.log)}</pre>` : ""}</section>`;
-      const failed = t.steps.filter(s => s.error);
-      if (failed.length) h += `<section class="sysline">${failed.slice(-4).map(s => `<button type="button" class="oc oc-fail" data-agent="${Crew.agentOfStep(s.name, s.model) || ""}" data-step="${esc(s.id)}">${esc(Crew.describe(s.name, s))}: ${esc(clip(s.error, 140))}</button>`).join("")}</section>`;
-      if (st.key === "complete") {
-        const wrote = [...new Set(arr(t.lessons_written).map(l => obj(l).lesson).filter(Boolean))].length;
-        h += `<section class="sysline is-done"><p><b>${esc(st.label)}</b>${t.final_score != null ? ` · <span title="Final score out of 5${S.fw && S.fw.pass_score ? `. The bar is ${esc(S.fw.pass_score)}` : ""}">${esc(t.final_score)} / 5</span>` : ""}${t.chosen_version ? ` · cut ${esc(t.chosen_version)}` : ""}</p>
-          ${wrote ? `<button type="button" class="noteline" data-tab="notebook" title="Lessons this run wrote into the notebook for later runs">Notebook: ${wrote} new lesson${wrote === 1 ? "" : "s"}</button>` : ""}</section>`;
-      }
-      if (st.key === "plan") h += `<section class="sysline is-done"><p><b>Plan ready</b></p>
-        ${DEMO ? "" : `<button type="button" class="btn btn-quiet" data-act="draft">Make the draft video</button>`}</section>`;
-      for (const f of arr(S.sent[S.slug])) h += `<article class="msg msg-you"><span class="av c-none"></span><div class="msg-body">
-        <div class="msg-who"><b>You</b> <span class="to">to</span> <b>the notebook</b> ${chip(f.saved ? "pass" : "plain", f.saved ? "Saved" : "Sent")}</div><div class="msg-text"><p>${esc(f.text)}</p></div></div></article>`;
+  // What the ring shows, each piece from the trace: who is in `running`, the newest message as a line from
+  // sender to receiver, Jev's latest ruling as a pass or fail flash on the agent it checked, and the arc
+  // between the crew member who last finished and the one now working.
+  function loopState(V) {
+    const t = V.t, steps = t.steps, F = {}, fx = {}, live = !t.finished_at && V.state.key !== "blocked";
+    for (const c of CREW) F[c.id] = { state: V.agents[c.id].state };
+    let say = null;
+    if (!live) return { F, fx, say };
+    const lastStep = steps[steps.length - 1];
+    const msgs = arr(t.conversation), an = Trace.anchors(t), m = msgs[msgs.length - 1];
+    if (m && an[an.length - 1] >= steps.length - 2) {
+      const a = Crew.agentOfName(m.from), b = Crew.agentOfName(m.to);
+      if (a) say = { a, b: b && b !== a ? b : null, to: m.to, text: String(m.message || "") };
+      if (a && b && a !== b) { fx.wire = [a, b]; F[a].look = toward(a, b); F[b].look = toward(b, a); }
     }
-    const changed = setHTML(el, h);
-    if ((changed && atBottom) || S.jump) { el.scrollTop = el.scrollHeight; S.jump = false; }
+    if (lastStep && !lastStep.error && Crew.agentOfStep(lastStep.name, lastStep.model) === "jev") {
+      const who = checkedBy(lastStep.name), d = Trace.decisionOf(t, lastStep);
+      if (who) {
+        F[who].flash = d.tone === "fail" ? "fail" : d.tone === "pass" ? "pass" : "info";
+        F[who].badge = decisive(d.rows);
+        if (!fx.wire) { F.jev.look = toward("jev", who); F[who].look = toward(who, "jev"); }
+      }
+    }
+    const now = CREW.slice(0, 10).map(c => V.agents[c.id]).find(a => a.state === "working");
+    if (now) {
+      const prev = steps.slice().reverse().map(s => Crew.agentOfStep(s.name, s.model)).find(id => id && id !== now.id && BY_ID[id].group === "crew");
+      if (prev) fx.hand = [prev, now.id];
+    }
+    return { F, fx, say };
   }
-
-  /* ---------------------------------------------------------------- the film */
-  function renderOutput(V) {
-    const el = $("output");
-    if (!V) { setHTML(el, S.pending ? `<div class="empty"><b>No cut yet</b></div>` : ""); return; }
+  function filmOptions(V) {
     const t = V.t, cuts = V.cuts, opts = [];
     if (t.output_video) opts.push({ key: "final", label: `Final${t.chosen_version ? ` (${t.chosen_version})` : ""}`, file: t.output_video, cut: cuts.find(c => c.chosen) || null });
     for (const c of cuts) opts.push({ key: c.version, label: `Cut ${c.version}`, file: c.file, cut: c });
-    if (!opts.length) {
-      const lens = V.agents.lens, plan = obj(t.plan), shots = arr(plan.shots);
-      let h = `<div class="empty"><b>${V.state.key === "plan" ? "Plan only: no video" : "No cut yet"}</b>${lens.state === "working" ? `<span>${agentStatus(V, lens)}</span>` : ""}</div>`;
-      const total = shots.reduce((a, s) => a + (+s.sec || 0), 0);
-      if (V.state.key === "plan" && !S.planShown) { S.planShown = true; S.open.add("shots"); } // a plan's result is its shot list: show it once
-      if (shots.length) h += `<details data-k="shots"${S.open.has("shots") ? " open" : ""}><summary>Shot list: ${shots.length} shot${shots.length === 1 ? "" : "s"}, ${total}s</summary><ol class="shots">${shots.map(s => `<li><span class="shot-n">${esc(s.n != null ? s.n : "")}</span><span class="shot-sec">${esc(s.sec != null ? s.sec + "s" : "")}</span><span>${esc(s.visual || "")}</span></li>`).join("")}</ol></details>`;
-      if (t.video_prompt) h += `<details data-k="vp"${S.open.has("vp") ? " open" : ""}><summary>Video prompt</summary><pre>${esc(t.video_prompt)}</pre></details>`;
-      setHTML(el, h); return;
+    const pick = opts.find(o => o.key === S.cutPick) || (opts.length ? (opts[0].key === "final" ? opts[0] : opts[opts.length - 1]) : null);
+    return { opts, pick };
+  }
+  function renderLoop(V) {
+    const ring = $("ring-run"), centre = $("centre"), under = $("under");
+    if (!V) {
+      paintRing(ring, {}, {});
+      const b = briefParts(null);
+      setHTML(centre, S.pending ? `<div class="centre-brief"><b>${esc(b.name)}</b><p>${esc(b.text)}</p><span class="dots"><i></i><i></i><i></i></span></div>` : S.missing ? `<div class="centre-brief"><p>No trace for “${esc(S.slug)}”</p></div>` : "");
+      setHTML(under, S.pending ? `<div class="loop-say"><code>${esc(S.pending.command)}</code></div>${S.log ? `<pre class="log">${esc(S.log)}</pre>` : ""}` : "");
+      return;
     }
-    const pick = opts.find(o => o.key === S.cutPick) || (opts[0].key === "final" ? opts[0] : opts[opts.length - 1]);
-    const url = fileURL(pick.file), c = pick.cut;
-    let h = opts.length > 1 ? `<div class="seg">${opts.map(o => `<button type="button" data-cut="${esc(o.key)}" aria-pressed="${o === pick}">${esc(o.label)}</button>`).join("")}</div>` : "";
-    h += S.bad.has(url)
-      ? `<div class="empty"><b>File did not load</b><span><code>${esc(pick.file)}</code></span><button type="button" class="link" data-retry="${esc(url)}">Try again</button></div>`
-      : `<div class="screen"><video controls playsinline preload="metadata" src="${esc(url)}"></video></div>`;
-    h = `${h.replace(/^(<div class="seg">.*?<\/div>)?/, "$1<div class=\"film\">")}<div class="film-info"><div class="file-name"><code>${esc(baseName(pick.file))}</code><span class="dim" title="${esc(pick.file)}">${esc(pick.file.split("/").slice(0, -1).join("/"))}/</span></div>
-      <div class="file-acts"><a class="btn btn-go" href="${esc(url)}" target="_blank" rel="noopener">Open</a><a class="btn btn-quiet" href="${esc(url)}" download="${esc(S.slug + "-" + baseName(pick.file))}">Download</a></div>`;
-    if (c) {
-      const lines = [];
-      const tip = t => ` title="${esc(t)}"`;
-      if (c.judged && c.score != null) lines.push(`<span${tip(`Iris's score out of 5${c.engine ? `, shot on ${c.engine}` : ""}${c.below.length ? `. Below the floor on ${c.below.map(dimName).join(", ")}` : ""}`)}>${av("iris")}${chip(c.below.length || c.failed.length ? "fail" : "pass", `${c.score} / 5`)}</span>`);
-      else if (!c.judged) lines.push(`<span${tip("The checkers have not scored this cut yet")}>${chip("plain", "Not judged yet")}</span>`);
-      const sec = c.cold && c.cold.second_i_understood_the_product;
-      if (typeof sec === "number") lines.push(`<span${tip("The second at which The Stranger understood what is being sold. The limit is second 5.")}>${av("stranger")}${chip(sec <= 5 ? "pass" : "fail", `got it at ${sec}s`)}</span>`);
-      if (c.judged && !c.chosen && arr(c.defects).length && t.chosen_version) lines.push(`<span${tip(c.defects.map(d => obj(d).problem).filter(Boolean).join("; "))}>${chip("plain", `${c.defects.length} defect${c.defects.length === 1 ? "" : "s"}, remade`)}</span>`);
-      h += `<div class="verdicts">${lines.join("")}</div>`;
+    const { F, fx, say } = loopState(V), { opts, pick } = filmOptions(V), t = V.t;
+    paintRing(ring, F, fx);
+    // centre: the brief, then the film as soon as a cut exists
+    if (pick) {
+      const url = fileURL(pick.file);
+      centre.className = "centre is-film";
+      setHTML(centre, S.bad.has(url) ? `<div class="centre-brief"><b>File did not load</b><p><code>${esc(pick.file)}</code></p><button type="button" class="link" data-retry="${esc(url)}">Try again</button></div>`
+        : `<video controls playsinline preload="metadata" src="${esc(url)}"></video>`);
+    } else {
+      const b = briefParts(V), lens = V.agents.lens;
+      centre.className = "centre";
+      setHTML(centre, `<div class="centre-brief"><b>${esc(b.name)}</b><p>${esc(b.text)}</p>${lens.state === "working" ? `<span class="dim">${agentStatus(V, lens)}</span>` : ""}</div>`);
     }
-    setHTML(el, h + "</div></div>");
+    // under the ring: the newest message, then the film's real file
+    let h = "";
+    if (say) h += `<div class="loop-say" title="${esc(say.text)}">${av(say.a)}<span class="loop-to" aria-hidden="true">→</span>${say.b ? av(say.b) : `<span class="dim">${esc(say.to)}</span>`}<span class="loop-words">${esc(clip(say.text, 150))}</span></div>`;
+    else if (V.state.key === "blocked") h += `<div class="loop-say bad">Stopped. ${esc(V.state.why)}</div>${S.log ? `<pre class="log">${esc(S.log)}</pre>` : ""}`;
+    if (pick) {
+      const url = fileURL(pick.file), c = pick.cut, bits = [];
+      if (c && c.judged && c.score != null) bits.push(`<span title="Iris's score out of 5${c.below.length ? `. Below the floor on ${esc(c.below.map(dimName).join(", "))}` : ""}">${av("iris")}${chip(c.below.length || c.failed.length ? "fail" : "pass", `${c.score} / 5`)}</span>`);
+      const sec = c && c.cold && c.cold.second_i_understood_the_product;
+      if (typeof sec === "number") bits.push(`<span title="The second at which The Stranger understood what is being sold. The limit is second 5.">${av("stranger")}${chip(sec <= 5 ? "pass" : "fail", `got it at ${sec}s`)}</span>`);
+      h += `<div class="film-row">${opts.length > 1 ? `<div class="seg">${opts.map(o => `<button type="button" data-cut="${esc(o.key)}" aria-pressed="${o === pick}">${esc(o.label)}</button>`).join("")}</div>` : ""}
+        <code title="${esc(pick.file)}">${esc(baseName(pick.file))}</code>${bits.join("")}
+        <a class="btn btn-go" href="${esc(url)}" target="_blank" rel="noopener">Open</a><a class="btn btn-quiet" href="${esc(url)}" download="${esc(S.slug + "-" + baseName(pick.file))}">Download</a></div>`;
+    }
+    setHTML(under, h);
   }
   const dimName = k => { const d = S.fw && arr(S.fw.dimensions).find(x => x.key === k); return d ? d.name : String(k).replace(/_/g, " "); };
+
+  /* ---------------------------------------------------------------- every step, message and decision, in order */
+  // The short result of a step, read from its own outputs.
+  function resultOf(s) {
+    const o = obj(s.outputs), n = s.name;
+    if (s.error) return "failed: " + clip(s.error, 80);
+    if (n === "story_write") return `${arr(o.stories).length} stories`;
+    if (/^story_(write|expand|fix)_/.test(n) || n === "room_quill_reply") return obj(o.story).title || o.title || "";
+    if (/^room_/.test(n)) return o.verdict ? String(o.verdict) : "";
+    if (n === "style_bible") return o.look_line || "";
+    if (/^shot_list(_revise.*)?$/.test(n)) return arr(o.shots).length ? `${arr(o.shots).length} shots` : "";
+    if (n === "research_website") return o.title || "";
+    if (n === "brief_final") return o.claims ? `${arr(o.claims).length} claims, ${arr(o.claims_struck).length} struck` : "";
+    if (n === "checklist_merge") return arr(o.items).length ? `${arr(o.items).length} requirements` : "";
+    if (/^viral_(compare|library_read)$/.test(n)) return `${arr(o.do).length} to do, ${arr(o.avoid).length} to avoid`;
+    if (/^viral_watch_/.test(n)) return obj(s.inputs).title || "";
+    if (/^character_sheet_/.test(n) && !/review/.test(n)) return o.from_real_photo ? "from the real photo" : "";
+    if (/^narration_/.test(n)) return s.prompt ? `“${clip(s.prompt, 60)}”` : "";
+    if (/^assemble_/.test(n)) return o.file ? `${baseName(o.file)}${o.duration ? `, ${(+o.duration).toFixed(1)}s` : ""}` : "";
+    return "";
+  }
+  function logHTML(V) {
+    const t = V.t, msgs = arr(t.conversation), an = Trace.anchors(t), dec = new Map(V.decisions.map(d => [d.step.id, d]));
+    const rows = [];
+    const sayRows = k => msgs.forEach((m, i) => {
+      if (an[i] !== k) return;
+      const a = Crew.agentOfName(m.from), b = Crew.agentOfName(m.to), key = "m" + i, open = S.open.has(key), text = String(m.message || "");
+      rows.push(`<details class="row is-msg" data-k="${key}"${open ? " open" : ""}><summary>${av(a)}<span class="row-t"><b>${who(a, m.from)}</b> → <b>${who(b, m.to)}</b> <span class="row-q">${esc(clip(text, 120))}</span></span></summary>
+        ${open ? `<div class="row-body"><p>${esc(text)}</p></div>` : ""}</details>`);
+    });
+    sayRows(-1);
+    t.steps.forEach((s, k) => {
+      const by = Crew.agentOfStep(s.name, s.model), d = dec.get(s.id), key = "r-" + s.id, open = S.open.has(key);
+      const res = d ? "" : resultOf(s), revised = /^(story_fix_|shot_list_revise|room_quill_reply)/.test(s.name);
+      const mark = s.error ? chip("fail", "failed") : d ? chip(TONE_CHIP[d.tone] || "plain", clip(d.verdict, 34)) + (by === "jev" && decisive(d.rows) ? `<span class="row-p" title="Jev's probability">${decisive(d.rows)}</span>` : "")
+        : revised ? chip("change", "revision") : "";
+      rows.push(`<details class="row${d ? " is-dec" : ""}${s.error ? " is-bad" : ""}" data-k="${key}"${open ? " open" : ""}><summary title="${esc(s.name)}">${av(by)}<span class="row-t"><b>${by ? esc(BY_ID[by].name) : ""}</b> ${esc(d ? d.title : Crew.describe(s.name, s))}${res ? ` <span class="row-q">${esc(clip(res, 90))}</span>` : ""}</span>${mark}</summary>
+        ${open ? `<div class="row-body">${d ? decisionBody(V, d) : `${s.error ? `<p class="bad">${esc(s.error)}</p>` : ""}${res ? `<p>${esc(res)}</p>` : ""}<p class="dim mono">${esc(s.name)}${s.model ? " · " + esc(s.model) : ""} · ${dur(s.duration_ms)}</p><button type="button" class="link" data-agent="${by || ""}" data-step="${esc(s.id)}">Prompt and full output</button>`}</div>` : ""}</details>`);
+      sayRows(k);
+    });
+    for (const r of arr(t.running)) {
+      const by = Crew.agentOfStep(r.name, r.model);
+      if (V.state.key !== "blocked") rows.push(`<div class="row is-now">${av(by, "is-working")}<span class="row-t"><b>${by ? esc(BY_ID[by].name) : ""}</b> ${esc(Crew.describe(r.name, r))}</span><span class="dots"><i></i><i></i><i></i></span>${r.started_at ? `<span class="row-p" data-since="${esc(r.started_at)}"></span>` : ""}</div>`);
+    }
+    if (V.state.key === "complete") rows.push(`<div class="row is-end"><span class="row-t"><b class="ok">${esc(V.state.label)}</b>${t.final_score != null ? ` · ${esc(t.final_score)} / 5` : ""}${t.chosen_version ? ` · cut ${esc(t.chosen_version)}` : ""}</span></div>`);
+    if (V.state.key === "plan") rows.push(`<div class="row is-end"><span class="row-t"><b class="ok">Plan ready</b></span></div>`);
+    if (V.state.key === "blocked") rows.push(`<div class="row is-end"><span class="row-t"><b class="bad">Stopped</b></span></div>`);
+    for (const f of arr(S.sent[S.slug])) rows.push(`<div class="row is-msg">${av(null)}<span class="row-t"><b>You</b> → <b>notebook</b> <span class="row-q">${esc(f.text)}</span></span>${chip(f.saved ? "pass" : "plain", f.saved ? "saved" : "sent")}</div>`);
+    return rows.join("") || `<p class="dim pad">Nothing yet</p>`;
+  }
 
   /* ---------------------------------------------------------------- checks, prompt checker, notebook */
   function decisionBody(V, d) {
@@ -493,14 +507,6 @@ ${S.log ? `<pre class="log">${esc(S.log)}</pre>` : ""}</section>`;
     if (arr(d.mustFix).length) h += `<div class="label">Must fix</div><ul>${d.mustFix.map(x => `<li>${esc(x)}</li>`).join("")}</ul>`;
     return h + `<button type="button" class="link" data-agent="${d.by}" data-step="${esc(d.step.id)}">See this step's prompt and full answer</button>`;
   }
-  function checksHTML(V) {
-    if (!V.decisions.length) return `<p class="dim pad">No checks yet</p>`;
-    return V.decisions.slice().reverse().map(d => {
-      const k = "d-" + d.step.id, open = S.open.has(k);
-      return `<details class="dec" data-k="${k}"${open ? " open" : ""}><summary title="${esc(BY_ID[d.by].name)}: ${esc(d.title)}. ${esc(d.verdict)}">${av(d.by)}<span class="dec-txt">${esc(d.title)}</span>${chip(TONE_CHIP[d.tone] || "plain", clip(d.verdict, 30))}</summary>
-        ${open ? `<div class="dec-body">${decisionBody(V, d)}</div>` : ""}</details>`;
-    }).join("");
-  }
   function lintHTML(V) {
     const lint = V.t.prompt_lint;
     const intro = "";
@@ -525,9 +531,12 @@ ${S.log ? `<pre class="log">${esc(S.log)}</pre>` : ""}</section>`;
   }
   function renderTabs(V) {
     if (!V) { setHTML($("tabs"), ""); setHTML($("tabpane"), ""); return; }
-    const lint = V.t.prompt_lint, tabs = [["checks", "Checks", V.decisions.length || ""], ["lint", "Prompt checker", arr(lint).length || ""], ["notebook", "Notebook", arr(obj(V.t.memory_read).human).length + arr(obj(V.t.memory_read).lessons).length || ""]];
+    const lint = V.t.prompt_lint, tabs = [["log", "Every step", V.t.steps.length + arr(V.t.conversation).length || ""], ["lint", "Prompt checker", arr(lint).length || ""], ["notebook", "Notebook", arr(obj(V.t.memory_read).human).length + arr(obj(V.t.memory_read).lessons).length || ""]];
     setHTML($("tabs"), tabs.map(([k, label, n]) => `<button type="button" role="tab" data-tab="${k}" aria-selected="${S.tab === k}">${label}${n ? ` <span class="rail-n">${n}</span>` : ""}</button>`).join(""));
-    setHTML($("tabpane"), S.tab === "lint" ? lintHTML(V) : S.tab === "notebook" ? notebookHTML(V) : checksHTML(V));
+    const pane = $("tabpane"), atBottom = pane.scrollHeight - pane.scrollTop - pane.clientHeight < 140;
+    const changed = setHTML(pane, S.tab === "lint" ? lintHTML(V) : S.tab === "notebook" ? notebookHTML(V) : logHTML(V));
+    if (S.tab === "log" && ((changed && atBottom && !S.toggled) || S.jump)) pane.scrollTop = pane.scrollHeight; // the newest stays in view
+    S.jump = false; S.toggled = false;
   }
 
   /* ---------------------------------------------------------------- one agent, up close */
@@ -647,7 +656,8 @@ ${S.log ? `<pre class="log">${esc(S.log)}</pre>` : ""}</section>`;
       catch (e) { console.error(e); V = null; S.missing = true; }
     }
     document.body.classList.toggle("has-drawer", !!S.sel && !!V);
-    renderBar(V); renderRail(V); renderReplay(); renderStage(V); renderStream(V); renderOutput(V); renderTabs(V); renderDrawer(V);
+    document.body.classList.toggle("is-replay", !!S.replay);
+    renderBar(V); renderReplay(); renderLoop(V); renderTabs(V); renderDrawer(V);
     const say = $("say-field");
     say.disabled = DEMO; $("say-btn").disabled = DEMO;
     if (DEMO) say.placeholder = "Off on mock data";
@@ -657,7 +667,7 @@ ${S.log ? `<pre class="log">${esc(S.log)}</pre>` : ""}</section>`;
   // Links for the presenter: &agent=quill opens an agent, &tab=notebook picks a tab, &replay=play starts the
   // replay, &replay=40 opens it paused at step 40 and &open=d-step-27 opens that check.
   function deepLink(d) {
-    if (d.tab && /^(checks|lint|notebook)$/.test(d.tab)) S.tab = d.tab;
+    if (d.tab && /^(log|lint|notebook)$/.test(d.tab)) S.tab = d.tab;
     if (d.open) d.open.split(",").forEach(k => S.open.add(k));
     if (d.agent && BY_ID[d.agent]) S.sel = d.agent;
     if (d.replay != null && S.trace) {
@@ -709,17 +719,14 @@ ${S.log ? `<pre class="log">${esc(S.log)}</pre>` : ""}</section>`;
     const hit = sel => e.target.closest(sel);
     let b;
     if ((b = hit("[data-rec]"))) { recToggle(b.dataset.rec); return; }
-    if ((b = hit("[data-mode]"))) { S.mode = b.dataset.mode; store.set("studio.mode", S.mode); render(); return; }
-    if ((b = hit("[data-stored]"))) { S.stored = S.briefs.find(x => x.slug === b.dataset.stored) || null; $("stored").open = false; render(); return; }
-    if (hit("[data-unstore]")) { S.stored = null; render(); $("brief-field").focus(); return; }
+    if (hit("#runs-btn")) { S.showRuns = !S.showRuns; render(); if (S.showRuns) $("run-pick").focus(); return; }
     if ((b = hit("[data-run]"))) { openRun(b.dataset.run, true); return; }
     if ((b = hit("[data-rp]"))) { rp(b.dataset.rp); return; }
-    if ((b = hit("[data-act='draft']"))) { if (confirm("Make a draft video from this brief? This calls the paid video model.")) start({ brief: S.slug, mode: "draft" }); return; }
     if ((b = hit("[data-close]"))) { S.sel = null; render(); return; }
     if ((b = hit("[data-more]"))) { const k = b.dataset.more; S.open.has(k) ? S.open.delete(k) : S.open.add(k); render(); return; }
     if ((b = hit("[data-retry]"))) { S.bad.delete(b.dataset.retry); render(); return; }
     if ((b = hit("[data-cut]"))) { S.cutPick = b.dataset.cut; render(); return; }
-    if ((b = hit("[data-tab]"))) { S.tab = b.dataset.tab; render(); $("tabpane").scrollTop = 0; return; }
+    if ((b = hit("[data-tab]"))) { S.tab = b.dataset.tab; S.jump = S.tab === "log"; render(); if (S.tab !== "log") $("tabpane").scrollTop = 0; return; }
     if ((b = hit("[data-agent]"))) {
       if (!b.dataset.agent) return;
       S.sel = S.sel === b.dataset.agent && !b.dataset.step ? null : b.dataset.agent;
@@ -734,6 +741,7 @@ ${S.log ? `<pre class="log">${esc(S.log)}</pre>` : ""}</section>`;
     const d = e.target, k = d && d.dataset && d.dataset.k;
     if (!k || d.open === S.open.has(k)) return;
     d.open ? S.open.add(k) : S.open.delete(k);
+    S.toggled = true; // opening a row must not pull the list to the bottom
     render();
   }, true);
   document.addEventListener("error", e => { if (e.target && e.target.tagName === "VIDEO" && e.target.src) { S.bad.add(e.target.src); render(); } }, true);
@@ -748,23 +756,24 @@ ${S.log ? `<pre class="log">${esc(S.log)}</pre>` : ""}</section>`;
   $("composer").addEventListener("submit", e => {
     e.preventDefault();
     const typed = $("brief-field").value.trim();
-    if (S.stored) { start({ brief: S.stored.slug, mode: S.mode }); return; }
     if (!typed) { $("brief-field").focus(); return; }
-    start({ ...splitBrief(typed), mode: S.mode }, typed);
+    start({ ...splitBrief(typed), mode: MODE }, typed);
   });
-  $("brief-field").addEventListener("input", e => { grow(e.target); if (S.view === "home") renderHome(); });
+  $("brief-field").addEventListener("input", () => { if (S.view === "home") renderHome(); });
+  $("brief-field").addEventListener("focus", () => renderHome());
+  $("brief-field").addEventListener("blur", () => renderHome());
   $("brief-field").addEventListener("keydown", e => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); $("composer").requestSubmit(); } });
   $("say-field").addEventListener("input", e => grow(e.target));
   $("say-field").addEventListener("keydown", e => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); $("say").requestSubmit(); } });
   $("say").addEventListener("submit", e => { e.preventDefault(); sendFeedback(); });
-  $("run-pick").addEventListener("change", e => openRun(e.target.value, true));
+  $("run-pick").addEventListener("change", e => { if (e.target.value) { S.showRuns = false; openRun(e.target.value, true); } });
   $("replay-btn").addEventListener("click", () => rp("start"));
   $("new-btn").addEventListener("click", () => goHome(true));
   $("brand").addEventListener("click", e => { e.preventDefault(); goHome(true); });
   addEventListener("popstate", () => { const run = new URLSearchParams(location.search).get("run"); run ? openRun(run, false) : goHome(false); });
 
   /* ---------------------------------------------------------------- go */
-  replayInit();
+  replayInit(); buildRing($("ring-home")); buildRing($("ring-run"));
   api("/api/briefs").then(list => { S.briefs = arr(list); for (const b of S.briefs) S.names[b.slug] = b.name; render(); }).catch(() => { S.apiDown = true; render(); });
   getJSON("quality_framework.json").then(f => { S.fw = f; render(); }).catch(() => {});
   const first = params.get("run");

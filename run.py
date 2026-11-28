@@ -2888,6 +2888,11 @@ def mock_fal(endpoint: str, arguments: dict, step: str) -> dict:
         return {"answers": out, "model": GATE}
     if endpoint in (TEXT_EP, VISION_EP, VIDEO_EP):
         return {"output": "```json\n" + json.dumps(mock_llm(step)) + "\n```"}
+    if endpoint == CUTOUT_EP:
+        from PIL import Image
+        out = tmp / f"{stamp}.png"
+        Image.new("RGBA", (300, 500), (200, 120, 60, 255)).save(out)
+        return {"image": {"url": f"file://{out}"}}
     if endpoint in (IMAGE_EP, EDIT_EP):
         from PIL import Image
         out = tmp / f"{stamp}.png"

@@ -26,20 +26,20 @@
   // Which agent a trace step belongs to. First match wins, so the checkers' steps are listed before the
   // makers' steps that share a prefix (shot_list_review before shot_list, and so on).
   const STEP_RULES = [
-    [/^(brief_verify|checklist_tag|gate_story_|tiebreak_|gate_shot_list|gate_facts)/, "jev"],
+    [/^(brief_verify|checklist_tag|styles_fit|gate_story_|tiebreak_|gate_shot_list|gate_facts)/, "jev"],
     [/^fact_check/, "facts"],
     [/^(room_stranger|cold_viewer_)/, "stranger"],
     [/^(product_photo$|subject_photo_describe|checklist_gaps|judge_story_|shot_list_review|character_sheets_review|judge_video_|judge_frames_)/, "iris"],
     [/^(research_|brief_(web_research|enrich|final)|product_photo_prepare|subject_photo_prepare|room_pip)/, "pip"],
     [/^(trend_research|viral_|room_radar)/, "radar"],
     [/^checklist_(extract|merge)/, "tally"],
-    [/^(story_|room_quill_reply)/, "quill"],
+    [/^(story_|room_quill_reply|post_kit)/, "quill"],
     [/^style_bible/, "hue"],
     [/^shot_list/, "slate"],
     [/^character_sheet_/, "mimic"],
     [/^(generate_video_|stitch_)/, "lens"],
-    [/^(narration_|generate_music)/, "echo"],
-    [/^(assemble_|upload_|sample_frames_)/, "splice"],
+    [/^(narration_|generate_music|sync_narration_)/, "echo"],
+    [/^(assemble_|upload_|sample_frames_|end_card_cutout)/, "splice"],
   ];
   // Older traces ran some of today's Jev gates on the judge LLM instead. If a gate step names a model
   // that is not Jev, it is credited to Iris, the LLM judge, so Jev is never shown doing work it did not do.
@@ -58,6 +58,12 @@
   const round = r => (+r > 1 ? `, round ${r}` : "");
   const DESCRIBE = [
     [/^research_website$/, () => "Reading the website"],
+    [/^styles_fit$/, () => "Ruling out styles that would clash with this brand"],
+    [/^post_kit$/, () => "Writing the post kit: caption, other openings, a shot list to film it yourself"],
+    [/^sync_narration_(v\d+)$/, m => `Measuring the cuts in ${m[1]} and re-timing the narration to them`],
+    [/^end_card_cutout$/, () => "Cutting the product out of its photo for the end frame"],
+    [/^assemble_(v\d+)_no_text$/, m => `Re-cutting ${m[1]} without the on-screen text`],
+    [/^story_fix_(\w+)_r(\d+)$/, m => `Rewriting story ${m[1]} after it failed the gate again`],
     [/^brief_web_research$/, () => "Searching the web for independent facts"],
     [/^brief_enrich$/, () => "Rebuilding the brief from the evidence"],
     [/^brief_verify$/, () => "Checking each claim against its source"],
@@ -103,7 +109,7 @@
     [/^stitch_(v\d+)$/, m => `Stitching the shots of cut ${m[1]}`],
     [/^narration_(v\d+)_(\d+)$/, m => `Recording narration line ${m[2]} for cut ${m[1]}`],
     [/^generate_music$/, () => "Making the music"],
-    [/^assemble_(v\d+)$/, m => `Assembling cut ${m[1]}: captions, end card and mix`],
+    [/^assemble_(v\d+)$/, m => `Assembling cut ${m[1]}: end frame and sound mix`],
     [/^upload_(v\d+)$/, m => `Uploading cut ${m[1]} for review`],
     [/^sample_frames_(v\d+)$/, m => `Sampling frames from cut ${m[1]}`],
     [/^cold_viewer_(v\d+)$/, m => `Watching cut ${m[1]} with no context`],

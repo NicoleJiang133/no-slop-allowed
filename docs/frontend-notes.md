@@ -23,7 +23,7 @@ Links for the presentation (all can be combined with `root`):
 | `?run=03-minor-figures` | opens that run's studio |
 | `&replay=play` | starts the replay; `&replay=40` opens it paused at step 40 |
 | `&agent=quill` | opens an agent's detail panel |
-| `&tab=notebook` | picks the right-hand tab (`checks`, `lint`, `notebook`) |
+| `&tab=notebook` | picks the right-hand tab (`log`, `lint`, `notebook`) |
 
 In a replay: space plays and pauses, the arrow keys step, the slider scrubs, and there are three speeds.
 
@@ -31,7 +31,7 @@ In a replay: space plays and pauses, the arrow keys step, the slider scrubs, and
 
 | File | What it holds |
 |---|---|
-| `index.html` | The two views' skeleton: the landing composer and the studio (roster, conversation, film). No content |
+| `index.html` | The two views' skeleton: the ring with the composer, and the ring with the log beside it. No content |
 | `studio.css` | All styling. Colours are the variables at the top. Orange means working now, green passed, red failed |
 | `crew.js` | The 14 agents, the table that maps a step name to an agent, each step name in plain words, and the faces |
 | `trace.js` | Pure functions that turn one trace into what the page shows. No DOM, so it runs in Node |
@@ -62,24 +62,24 @@ To add a new pipeline step: add its name to `STEP_RULES` and `DESCRIBE` in `crew
 appears in the trace-driven counts but belongs to no agent. To check a trace without a browser:
 `node -e "const T=require('./ui/studio/trace.js');const t=require('./outputs/03-minor-figures/traces.json');console.log(T.threads(t).map(x=>x.title))"`.
 
-## Choices worth knowing
+## The layout now (third pass, after the lead's review)
 
-- **Default mode is Plan** (`DEFAULT_MODE` at the top of `app.js`) because credits are tight. Change it to
-  `"draft"` if judges should get a video from one click.
-- **The agents are faces drawn in `crew.js`** (`FACES`): a flat-colour form with two eyes, round for the film
-  crew and a rounded square for the checkers, each with its own eye shape, spacing and tilt. The Gawa folder
-  has no agent artwork to reuse. The eyes are driven by trace state through CSS classes in `studio.css`:
-  a slow blink when idle, reading plus an orange ring while the agent is in `running`, the newest message's
-  speaker and listener looking at each other (`is-speaking`), narrowed eyes when failed or stopped, dim when
-  not yet called. On the landing view the crew looks down at the composer while it has focus.
-- **The stage** above the conversation (`renderStage` in `app.js`) shows up to three large faces: who sent
-  the newest message and to whom, plus whoever is working.
-- **Almost no explanatory text.** The landing view is the crew and the composer. Mode meanings, the feedback
-  note and score explanations are in `title` tooltips. Mock data shows as a small "mock" tag by the name.
-- **The feedback box sits under the conversation**, like a chat composer, and what you send appears in the
-  thread once the API accepts it.
-- **Old traces.** A gate step whose `model` is not Jev (the first runs audited the brief with the judge LLM)
-  is credited to Iris. A trace with no `conversation` or `prompt_lint` says so instead of showing an empty list.
+- **One ring in both views.** The 14 faces sit on a circle (`ANG`, `buildRing`, `paintRing` in `app.js`): the
+  film crew clockwise from the top in pipeline order, the four checkers as their own arc. On the landing view
+  the centre is the round composer (brief, microphone, send). After send the same ring is the live loop and the
+  centre shows the brief, then the video as soon as a cut exists. The file name, Open and Download sit under it.
+- **What moves on the ring, and what drives it** (`loopState`): an agent in `running` steps toward the centre
+  with the orange ring; the newest `conversation` message draws a line from sender to receiver, both look at
+  each other, and its first words show under the ring; when the latest finished step is Jev's, the agent it
+  checked flashes green or red with the deciding probability; the arc between the crew member who last finished
+  and the one now working lights up. Finished agents carry a green dot, unreached ones are dim.
+- **Every step is one list** (`logHTML`, the "Every step" tab): each step, each message and each decision in
+  order, one line each with the agent's face, newest at the bottom. A row opens to show all of it; decisions
+  open to Jev's questions and probabilities. Prompt checker and Notebook are the other two tabs.
+- **No modes.** Every run the page starts is a draft (`MODE` in `app.js`). The landing view has no runs list:
+  the clock icon top right opens the run selector, and `?run=<slug>` still works.
+- **Faces** are drawn in `crew.js` (`FACES`). The Gawa folder had no agent artwork to reuse.
+- **Old traces.** A gate step whose `model` is not Jev is credited to Iris. Missing fields say so.
 
 ## What was checked, and how
 
