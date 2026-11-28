@@ -22,3 +22,6 @@ outputs/logs/
 
 # cartoon avatars made from photos of real people: kept on this machine only
 ui/studio/faces/
+
+# screen recordings of the interface (they show real faces)
+outputs/demo/
