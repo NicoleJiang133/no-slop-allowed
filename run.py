@@ -2085,52 +2085,136 @@ def make_music(trace: Trace, prompt: str, seconds: float, dest: Path) -> Path:
         return dest
 
 
-def end_card_image(card: dict, size: tuple[int, int], dest: Path):
-    from PIL import Image, ImageDraw, ImageFont
+END_CARD_SECONDS = 2.8
 
-    def colour(value, fallback):
-        return value if isinstance(value, str) and re.fullmatch(r"#[0-9a-fA-F]{6}", value) else fallback
 
-    def font(px):
-        for f in ("/System/Library/Fonts/HelveticaNeue.ttc", "/System/Library/Fonts/Helvetica.ttc",
-                  "/System/Library/Fonts/Supplemental/Arial.ttf",
-                  "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"):
-            try:
-                return ImageFont.truetype(f, px)
-            except OSError:
-                continue
-        return ImageFont.load_default(px)
+def end_card_frames(card: dict, size: tuple[int, int], folder: Path) -> int:
+    """The closing frame. One layout for every film, so they read as a set:
+    - a grid with a fixed margin; the product sits large in the upper half on a soft contact shadow;
+    - the text is one left-aligned block with a clear scale: the name large, a hairline rule, one
+      plain line saying what it is, then where to go next, small and letter-spaced;
+    - one background colour from the brand and one text colour, checked for contrast;
+    - motion with a purpose: the product settles, then each line arrives in reading order.
+    It is drawn here, not generated, so every word is exact. Returns the number of frames written."""
+    from PIL import Image, ImageDraw, ImageFilter
+
+    def rgb(value, fallback):
+        v = value if isinstance(value, str) and re.fullmatch(r"#[0-9a-fA-F]{6}", value) else fallback
+        return tuple(int(v[k:k + 2], 16) for k in (1, 3, 5))
+
+    def lum(c):
+        ch = [x / 255 for x in c]
+        ch = [x / 12.92 if x <= 0.03928 else ((x + 0.055) / 1.055) ** 2.4 for x in ch]
+        return 0.2126 * ch[0] + 0.7152 * ch[1] + 0.0722 * ch[2]
 
     w, h = size
-    bg, fg = colour(card.get("bg"), "#0b0b0b"), colour(card.get("fg"), "#f5f2ea")
-    img = Image.new("RGB", size, bg)
-    draw = ImageDraw.Draw(img)
-    unit = min(w, h)
-    rows = (0.46, 0.56)
+    unit, m = min(w, h), int(w * 0.085)
+    bg, fg = rgb(card.get("bg"), "#101010"), rgb(card.get("fg"), "#f4f1ea")
+    if (max(lum(bg), lum(fg)) + 0.05) / (min(lum(bg), lum(fg)) + 0.05) < 4.5:  # legibility comes first
+        fg = (244, 241, 234) if lum(bg) < 0.4 else (20, 20, 20)
+    soft = tuple(round(f * 0.62 + b * 0.38) for f, b in zip(fg, bg))
+    kind = (card.get("type") or {}).get("face")
+
+    # The product, if we have a true picture of it.
+    photo, top = None, int(h * 0.10)
     try:
         if card.get("image_path"):
             photo = Image.open(ROOT / card["image_path"]).convert("RGBA")
-            box = (int(w * 0.78), int(h * 0.50))
+            box = (w - 2 * m, int(h * 0.42))
             k = min(box[0] / photo.width, box[1] / photo.height)
             photo = photo.resize((max(1, round(photo.width * k)), max(1, round(photo.height * k))), Image.LANCZOS)
-            if photo.getextrema()[3][0] == 255:  # no transparency: soften the rectangle's corners
+            if photo.getextrema()[3][0] == 255:
                 mask = Image.new("L", photo.size, 0)
-                ImageDraw.Draw(mask).rounded_rectangle([0, 0, *photo.size], radius=int(unit * 0.03), fill=255)
+                ImageDraw.Draw(mask).rounded_rectangle([0, 0, *photo.size], radius=int(unit * 0.025), fill=255)
                 photo.putalpha(mask)
-            img.paste(photo, ((w - photo.width) // 2, int(h * 0.33) - photo.height // 2), photo)
-            rows = (0.70, 0.79)
     except Exception:
-        pass
-    font = lambda n: face((card.get("type") or {}).get("face"), n)  # noqa: E731  the film's own typeface
-    for text, y, px in ((str(card.get("line1") or ""), rows[0], int(unit * (0.13 if rows[0] < 0.5 else 0.09))),
-                        (str(card.get("line2") or ""), rows[1], int(unit * 0.05)),
-                        (str(card.get("line3") or ""), 0.91, int(unit * 0.04))):
-        f = font(px)
-        while px > 12 and draw.textlength(text, font=f) > w * 0.84:
-            px -= 4
-            f = font(px)
-        draw.text((w / 2, h * y), text, font=f, fill=fg, anchor="mm")
-    img.save(dest)
+        photo = None
+
+    probe = ImageDraw.Draw(Image.new("RGB", (8, 8)))
+
+    def fit(text, start, floor, width):
+        px = start
+        while px > floor and probe.textlength(text, font=face(kind, px)) > width:
+            px -= 3
+        return face(kind, px), px
+
+    def wrap(text, font, width):
+        lines, line = [], ""
+        for word in text.split():
+            trial = f"{line} {word}".strip()
+            if line and probe.textlength(trial, font=font) > width:
+                lines.append(line)
+                line = word
+            else:
+                line = trial
+        return (lines + [line])[:2]
+
+    name, what, where = (str(card.get(k) or "").strip() for k in ("line1", "line2", "line3"))
+    width = w - 2 * m
+    name_font, name_px = fit(name, int(unit * (0.118 if photo else 0.15)), int(unit * 0.06), width)
+    what_font, what_px = face(kind, int(unit * 0.043)), int(unit * 0.043)
+    where_font, where_px = face(kind, int(unit * 0.03)), int(unit * 0.03)
+    y = int(h * 0.625) if photo else int(h * 0.36)
+    blocks = []  # (start time, image layer, x, y)
+
+    def layer(draw_fn):
+        img = Image.new("RGBA", size, (0, 0, 0, 0))
+        draw_fn(ImageDraw.Draw(img))
+        return img
+
+    blocks.append((0.30, layer(lambda d: d.text((m, y), name, font=name_font, fill=fg + (255,), anchor="ls"))))
+    rule_y = y + int(name_px * 0.38)
+    y2 = rule_y + int(what_px * 1.55)
+    what_lines = wrap(what, what_font, width)
+    blocks.append((0.72, layer(lambda d: [d.text((m, y2 + n * int(what_px * 1.3)), ln, font=what_font, fill=soft + (255,), anchor="ls")
+                                          for n, ln in enumerate(what_lines)])))
+    if where:
+        y3 = y2 + len(what_lines) * int(what_px * 1.3) + int(where_px * 2.0)
+
+        def tracked(d):
+            x = m
+            for ch in where.upper():  # letter-spaced capitals; no arrow, since not every face has one
+                d.text((x, y3), ch, font=where_font, fill=fg + (255,), anchor="ls")
+                x += probe.textlength(ch, font=where_font) + where_px * 0.14
+        blocks.append((0.98, layer(tracked)))
+
+    shadow = None
+    if photo:
+        px, py = (w - photo.width) // 2, top + (int(h * 0.42) - photo.height) // 2
+        shadow = Image.new("RGBA", size, (0, 0, 0, 0))
+        ImageDraw.Draw(shadow).ellipse([px + photo.width * 0.12, py + photo.height - unit * 0.012,
+                                        px + photo.width * 0.88, py + photo.height + unit * 0.03], fill=(0, 0, 0, 70))
+        shadow = shadow.filter(ImageFilter.GaussianBlur(unit * 0.018))
+
+    ease = lambda t: 1 - (1 - max(0.0, min(1.0, t))) ** 3  # noqa: E731  settles, never bounces
+    folder.mkdir(parents=True, exist_ok=True)
+    frames = int(END_CARD_SECONDS * 24)
+    for n in range(frames):
+        t = n / 24
+        frame = Image.new("RGBA", size, bg + (255,))
+        if photo:
+            a = ease(t / 0.6)
+            scale = 0.94 + 0.06 * a
+            ph = photo.resize((max(1, round(photo.width * scale)), max(1, round(photo.height * scale))), Image.BILINEAR)
+            ph.putalpha(ph.getchannel("A").point(lambda v: int(v * a)))
+            sh = shadow.copy()
+            sh.putalpha(sh.getchannel("A").point(lambda v: int(v * a)))
+            frame.alpha_composite(sh)
+            frame.alpha_composite(ph, ((w - ph.width) // 2, py + (photo.height - ph.height) // 2))
+        for start, img in blocks:
+            a = ease((t - start) / 0.45)
+            if a <= 0:
+                continue
+            moved = Image.new("RGBA", size, (0, 0, 0, 0))
+            moved.paste(img, (0, int((1 - a) * unit * 0.018)))
+            moved.putalpha(moved.getchannel("A").point(lambda v: int(v * a)))
+            frame.alpha_composite(moved)
+        a = ease((t - 0.56) / 0.4)  # the rule draws itself from the left margin
+        if a > 0:
+            ImageDraw.Draw(frame).line([(m, rule_y), (m + int(width * 0.16 * a), rule_y)], fill=soft + (255,),
+                                       width=max(2, unit // 400))
+        frame.convert("RGB").save(folder / f"f{n:03d}.jpg", quality=94)
+    return frames
 
 
 # Typefaces the art director can choose from, so on-screen text is set in a face picked for the film
@@ -2204,11 +2288,10 @@ def assemble(trace: Trace, tag: str, video: Path, narration: list[tuple[float, P
         parts = [normalise(s, video, work / f"{tag}_body.mp4", size)]
         if card:
             try:
-                png, clip = work / "end_card.png", work / f"{tag}_end_card.mp4"
-                end_card_image(card, size, png)
-                ffmpeg(s, ["-loop", "1", "-t", "2.5", "-i", str(png), "-f", "lavfi", "-t", "2.5",
-                           "-i", "anullsrc=r=48000:cl=stereo", "-vf", "fps=24,fade=t=in:st=0:d=0.4",
-                           *ENC, str(clip)])
+                folder, clip = work / "end_card", work / f"{tag}_end_card.mp4"
+                end_card_frames(card, size, folder)
+                ffmpeg(s, ["-framerate", "24", "-i", str(folder / "f%03d.jpg"), "-f", "lavfi", "-t", str(END_CARD_SECONDS),
+                           "-i", "anullsrc=r=48000:cl=stereo", "-vf", "fps=24", "-shortest", *ENC, str(clip)])
                 parts.append(clip)
             except Exception as e:  # the film still ships without a card
                 s["end_card_error"] = f"{type(e).__name__}: {e}"
@@ -2574,6 +2657,7 @@ def run_brief(path: Path, args) -> Path:
         music_job = (pool.submit(make_music, trace, plan["music_prompt"], fmt["duration_s"] + 5, work / "music.wav")
                      if plan.get("music_prompt") and not args.no_music else None)
         size = size_for(fmt["aspect"], args.draft)
+        kit_job = pool.submit(make_post_kit, trace, brief, rich, cl, story, plan, trends)  # written while the video renders
         versions, lessons = [], []
         for attempt in (1, 2):
             tag = f"v{attempt}"
@@ -2651,6 +2735,12 @@ def run_brief(path: Path, args) -> Path:
         best = max(versions, key=lambda v: v["score"] if v["score"] is not None else -1)
         published = slug_dir / "final.mp4"
         shutil.copy(ROOT / best["file"], published)
+        try:
+            kit = kit_job.result(timeout=90)
+            trace.data["post_kit"] = kit
+            write_post_kit(kit, best, brief, slug_dir / "post_kit.md")
+        except Exception as e:
+            log(slug, f"post kit not written: {type(e).__name__}: {str(e)[:120]}")
         memory.record({"brief": slug, "run_id": run_id, "title": story.get("title"), "lens": story.get("lens"),
                        "logline": story.get("logline"), "look": style.get("look_line"),
                        "score": best["score"], "scores": best["scores"], "engine": best["engine"],
@@ -2724,6 +2814,10 @@ def mock_llm(step: str) -> dict:
                 "sound": "mock", "visual_style": "mock", "product_first_seen_at_s": 1, "ending": "mock",
                 "call_to_action": None, "mechanisms": ["curiosity_gap"],
                 "scores": {"attention": 4, "motivation": 3, "next_step": 2, "memory_brand": 3, "originality": 3}}
+    if step == "post_kit":
+        return {"caption": "Mock caption. Shop now.", "hashtags": ["#mock"], "alternative_hooks": [{"line": "Mock hook", "mechanism": "curiosity_gap"}],
+                "film_it_yourself": [{"shot": 1, "film": "Hold the product", "say_or_caption": "This is it."}],
+                "why_it_should_work": ["a", "b", "c"], "test_next": ["x", "y"]}
     if step == "viral_general":
         return {"do": [{"rule": "mock general rule", "aspect": "hook", "categories": 2}], "avoid": []}
     if step == "viral_compare":
@@ -2884,6 +2978,54 @@ def scout_forever(briefs: list[Path], every: float, once: bool):
         if once:
             return
         time.sleep(every * 60)
+
+
+def make_post_kit(trace: Trace, brief: dict, rich: dict, cl: dict, story: dict, plan: dict, trends: dict) -> dict:
+    """A video file alone is not something a company can use. This is the rest: what to post it with,
+    other openings to test, how to shoot the same idea themselves, and why it should work."""
+    return ask(trace, "post_kit", f"""A short promotional film has been made for this client. Write the kit that goes with it.
+
+BRIEF:
+{brief['raw']}
+AUDITED FACTS (use nothing beyond these): {json.dumps({k: rich.get(k) for k in ('entity', 'product', 'customer', 'goal', 'claims')}, indent=1)}
+THE STORY: {json.dumps({k: story.get(k) for k in ('one_line', 'hook', 'beats', 'mechanisms', 'closing_line')}, indent=1)}
+THE WORDS IN THE FILM: {json.dumps({k: plan.get(k) for k in ('hook_text', 'narration', 'end_card')})}
+
+{trends_block(trends)}Write:
+- caption: the post caption, at most 150 characters, in the brand's voice, ending with the one next step.
+- hashtags: five to eight, specific to this product and customer, no generic filler.
+- alternative_hooks: three other opening lines of six words or fewer, each using a different one of the
+  framework's behavioural mechanisms, so the client can test which opening holds people. Name the mechanism.
+- film_it_yourself: the same story as three to five shots a founder could film on a phone in ten
+  minutes, with the real product and a real person. The most-liked launch videos are real people with
+  the real product, so this is the version to post alongside or instead. For each shot: what to film,
+  and what to say or caption.
+- why_it_should_work: three plain sentences, each tied to a named mechanism or to what the scout saw.
+- test_next: two specific things to change and measure after posting.
+State no price, number, award or benefit that is not in the audited facts.
+
+Return JSON:
+{{"caption": str, "hashtags": [str, ...],
+ "alternative_hooks": [{{"line": str, "mechanism": str}}, ...],
+ "film_it_yourself": [{{"shot": int, "film": str, "say_or_caption": str}}, ...],
+ "why_it_should_work": [str, str, str], "test_next": [str, str]}}""", {"story": story.get("title")})
+
+
+def write_post_kit(kit: dict, verdict: dict | None, brief: dict, dest: Path):
+    out = [f"# Post kit: {brief['name']}", "", "## Caption", "", kit.get("caption", ""), "", " ".join(kit.get("hashtags") or []), "",
+           "## Other openings to test", ""]
+    out += [f"- \"{h.get('line')}\" ({h.get('mechanism')})" for h in kit.get("alternative_hooks") or []]
+    out += ["", "## Film it yourself", "", "The same idea, shot on a phone with the real product and a real person.", "",
+            "| Shot | Film | Say or caption |", "|---|---|---|"]
+    out += [f"| {x.get('shot')} | {x.get('film')} | {x.get('say_or_caption')} |" for x in kit.get("film_it_yourself") or []]
+    out += ["", "## Why it should work", ""] + [f"- {x}" for x in kit.get("why_it_should_work") or []]
+    resp = (verdict or {}).get("predicted_response") or {}
+    if resp:
+        out += ["", "## Predicted response", "", "A prediction from published patterns, not a measurement.", "",
+                "| Response | Level | Why |", "|---|---|---|"]
+        out += [f"| {k.replace('_', ' ')} | {(v or {}).get('level')} | {(v or {}).get('why')} |" for k, v in resp.items()]
+    out += ["", "## Test next", ""] + [f"- {x}" for x in kit.get("test_next") or []]
+    dest.write_text("\n".join(out) + "\n")
 
 
 def scout_summary(folder: Path):
