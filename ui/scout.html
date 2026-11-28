@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Radar: what the viral scout watched</title>
+<style>
+  body { margin: 0; background: #14110f; color: #f3ebe2; font: 15px/1.5 ui-rounded, system-ui, sans-serif; padding: 22px; }
+  h1 { font-size: 22px; margin: 0 0 4px; } h2 { font-size: 17px; margin: 28px 0 8px; }
+  .dim { color: #a3978b; } a { color: #ffc857; }
+  select { background: #272220; color: inherit; border: 1px solid #3a322d; border-radius: 8px; padding: 6px 10px; font: inherit; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 14px; }
+  .card { background: #1d1916; border: 1px solid #3a322d; border-radius: 14px; overflow: hidden; }
+  .card img { width: 100%; aspect-ratio: 16/9; object-fit: cover; display: block; }
+  .card .in { padding: 12px; } .views { font-size: 22px; font-weight: 700; }
+  .top { border-color: #7fd1a0; } .low { border-color: #ff7a6b; }
+  .tag { font-size: 11px; padding: 1px 8px; border-radius: 8px; border: 1px solid; margin-right: 6px; }
+  .top .tag { color: #7fd1a0; } .low .tag { color: #ff7a6b; }
+  .k { color: #a3978b; font-size: 12px; text-transform: uppercase; letter-spacing: .06em; margin-top: 8px; }
+  ul { padding-left: 18px; margin: 6px 0; } li { margin-bottom: 6px; }
+  .rules { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; } @media (max-width: 800px) { .rules { grid-template-columns: 1fr; } }
+  .panel { background: #1d1916; border: 1px solid #3a322d; border-radius: 14px; padding: 14px; }
+</style>
+</head>
+<body>
+<h1>Radar: what the viral scout watched</h1>
+<div class="dim">Real short videos, ranked by their public view counts. The judge model watched each one with sound and broke it down. Click any video to check it yourself.</div>
+<p><select id="brief"></select> <span id="meta" class="dim"></span></p>
+<div class="rules">
+  <div class="panel"><h2 style="margin-top:0">The most-viewed do this</h2><ul id="do"></ul></div>
+  <div class="panel"><h2 style="margin-top:0">The least-viewed do this</h2><ul id="avoid"></ul></div>
+</div>
+<p class="dim" id="caveats"></p>
+<h2>Videos watched</h2>
+<div class="grid" id="videos"></div>
+<script>
+// Read-only: shows memory/viral_library.json exactly as the scout wrote it.
+const root = new URLSearchParams(location.search).get("root") || "memory";
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+let lib = {};
+function show(key) {
+  const e = lib[key]; if (!e) return;
+  const views = Object.fromEntries((e.videos || []).map(v => [v.id, v.views]));
+  const seen = r => (r.seen_in || []).filter(i => i in views).map(i => views[i].toLocaleString() + " views").join(", ");
+  document.getElementById("meta").textContent = `Category: ${e.category}. Updated ${e.updated_at}. Searches: ${(e.queries || []).join(" | ")}`;
+  document.getElementById("do").innerHTML = (e.do || []).map(r => `<li><b>${esc(r.aspect)}</b>: ${esc(r.rule)} <span class="dim">${esc(r.mechanism || "")}${seen(r) ? " · seen in videos with " + seen(r) : ""}</span></li>`).join("") || "<li class='dim'>Nothing clear enough to claim.</li>";
+  document.getElementById("avoid").innerHTML = (e.avoid || []).map(r => `<li><b>${esc(r.aspect)}</b>: ${esc(r.rule)} <span class="dim">${seen(r) ? "seen in videos with " + seen(r) : ""}</span></li>`).join("") || "<li class='dim'>Nothing clear enough to claim.</li>";
+  document.getElementById("caveats").textContent = e.caveats ? "The scout's own caveat: " + e.caveats : "";
+  document.getElementById("videos").innerHTML = [...(e.videos || [])].sort((a, b) => b.views - a.views).map(v => {
+    const b = v.breakdown || {}, top = v.tier === "most_viewed";
+    return `<div class="card ${top ? "top" : "low"}"><a href="${esc(v.url)}" target="_blank" rel="noopener"><img src="https://i.ytimg.com/vi/${esc(v.id)}/hqdefault.jpg" alt=""></a>
+      <div class="in"><span class="tag">${top ? "most viewed" : "least viewed"}</span><span class="views">${v.views.toLocaleString()}</span> <span class="dim">views · ${v.seconds}s</span>
+      <div><a href="${esc(v.url)}" target="_blank" rel="noopener">${esc(v.title)}</a> <span class="dim">${esc(v.channel)}</span></div>
+      <div class="k">First 3 seconds</div>${esc(b.hook_0_3s)}
+      <div class="k">Sound</div>${esc(b.sound)}
+      <div class="k">Cuts · product first seen · call to action</div>${esc(b.cuts)} cuts · ${b.product_first_seen_at_s == null ? "never" : esc(b.product_first_seen_at_s) + "s"} · ${esc(b.call_to_action || "none")}
+      <div class="k">Mechanisms at work</div>${esc((b.mechanisms || []).join(", ") || "none")}
+      <div class="k">Scored on our framework</div>${Object.entries(b.scores || {}).map(([k, x]) => `${esc(k)} ${esc(x)}`).join(" · ")}
+      </div></div>`;
+  }).join("");
+}
+fetch(`../${root}/viral_library.json?t=${Date.now()}`, { cache: "no-store" }).then(r => r.json()).then(j => {
+  lib = j; const sel = document.getElementById("brief");
+  sel.innerHTML = Object.keys(j).map(k => `<option>${esc(k)}</option>`).join("");
+  sel.onchange = () => show(sel.value); show(sel.value);
+}).catch(() => { document.getElementById("meta").textContent = "No library yet. Run: python run.py --scout --once"; });
+</script>
+</body>
+</html>
