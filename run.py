@@ -52,7 +52,8 @@ DECIDE_EP = "openrouter/router/decisions"
 GATE = os.getenv("GATE_MODEL", "typesafe/jev-1.13")
 TEXT_EP, VISION_EP, VIDEO_EP = "openrouter/router", "openrouter/router/vision", "openrouter/router/video"
 IMAGE_EP, EDIT_EP = "fal-ai/nano-banana-pro", "fal-ai/nano-banana-pro/edit"
-TTS_EP, MUSIC_EP = "fal-ai/elevenlabs/tts/multilingual-v2", "fal-ai/ace-step/prompt-to-audio"
+TTS_EP, MUSIC_EP = "fal-ai/elevenlabs/tts/eleven-v3", "fal-ai/ace-step/prompt-to-audio"
+TTS_FALLBACK = "fal-ai/elevenlabs/tts/multilingual-v2"
 KLING4_REF, KLING4_T2V = "kling/v4/reference-to-video", "kling/v4/text-to-video"
 KLING3_T2V, VEO_FAST = "fal-ai/kling-video/v3/pro/text-to-video", "fal-ai/veo3.1/fast"
 SHOT_PROMPT_LIMIT = 512   # Kling 4 multi_prompt item limit
@@ -812,12 +813,13 @@ BRIEF:
 If the brief promotes a physical product, pick the one image that shows that product most clearly and
 completely from its main face. A clean packshot beats a lifestyle photo. A shipping box, the back or
 underside, a banner, a logo, a collage, or a shot where the product is small does not count.
-Answer 0 if the brief promotes software, a service or a brand with no single product, or if no image
-is good enough.
+If the brief promotes software or an app, pick the clearest real screenshot of the product's own
+interface, if there is one, and set kind to "screen".
+Answer 0 if it is a service or a brand with nothing to show, or if no image is good enough.
 For the image you pick, write its appearance: exactly what is visible (shape, proportions, colours,
 materials, markings) in at most 250 characters. Describe only what you can see.
 
-Return JSON: {{"what_each_shows": [str, ...], "best": int, "appearance": str}}""",
+Return JSON: {{"what_each_shows": [str, ...], "best": int, "kind": "product" or "screen", "appearance": str}}""",
                {"images": candidates}, judge=True, fast=True, images=candidates)
     best = int(seen.get("best") or 0)
     if not 1 <= best <= len(candidates):
@@ -849,7 +851,8 @@ Return JSON: {{"what_each_shows": [str, ...], "best": int, "appearance": str}}""
         backing.alpha_composite(im)
         backing.convert("RGB").save(flat)
         s["outputs"] = {"source_url": candidates[best - 1], "pixels": pixels, "url": upload(s, flat),
-                        "file": rel(flat), "cutout": rel(cutout), "appearance": seen.get("appearance")}
+                        "file": rel(flat), "cutout": rel(cutout), "appearance": seen.get("appearance"),
+                        "subject": "screen" if seen.get("kind") == "screen" else "product"}
         return s["outputs"]
 
 
@@ -1472,6 +1475,10 @@ def write_style_bible(trace: Trace, brief: dict, cl: dict, story: dict, mem: dic
                 f"They are in the cast with kind \"person\", named by their first name, and their description is "
                 "that text word for word. Their face and look come from the photo and are never restyled. "
                 "No other real person appears.\n")
+    elif photo and photo.get("subject") == "screen":
+        real = ("THE PRODUCT IS SOFTWARE. Its real interface is shown, exactly, on the closing frame. In the film itself "
+                "show what using it is like for the person and what changes for them, with any screen turned away "
+                "from the camera or out of focus. Do not put the product in the cast.\n")
     elif photo and photo.get("appearance"):
         real = (f"REAL PRODUCT APPEARANCE (described from the product's own photo): {photo['appearance']}\n"
                 "If the product is in the cast, its description is this text word for word. Do not restyle the "
@@ -1710,6 +1717,7 @@ def write_shot_list(trace: Trace, brief: dict, cl: dict, story: dict, style: dic
  "tagline": "the brand's own real line if the evidence contains one, otherwise null",
  "end_card": {"line1": "brand or product name",
    "line2": "a plain description of what it is, eight words or fewer, true to the brief; not a pun or a punchline",
+   "cta": "the next step in three words or fewer, matching the behavioural goal, e.g. Shop now, Download free, Book a visit",
    "bg": hex, "fg": hex}}"""
     task = f"""BRIEF:
 {brief['raw']}
@@ -1864,8 +1872,8 @@ def make_sheets(trace: Trace, style: dict, photo: dict | None, work: Path, budge
     def one(i: int, c: dict, note: str = "") -> dict | None:
         slug = re.sub(r"[^a-z0-9]+", "_", c["name"].lower()).strip("_") or f"cast{i}"
         kind = c.get("kind")
-        real = photo if kind == (photo or {}).get("subject", "product") or \
-            (kind == "product" and (photo or {}).get("subject") is None) else None
+        real = photo if (photo or {}).get("subject") != "screen" and (
+            kind == (photo or {}).get("subject", "product") or (kind == "product" and (photo or {}).get("subject") is None)) else None
         pose = ("Standing in a neutral pose facing the camera, arms relaxed at the sides, face fully visible, "
                 "whole body in frame" if kind == "character"
                 else "The whole object with its main face toward the camera")
@@ -2086,8 +2094,8 @@ def make_narration(trace: Trace, plan: dict, work: Path, tag: str) -> list[tuple
             with trace.step(f"narration_{tag}_{i + 1}", model=TTS_EP, inputs=line, prompt=line["text"]) as s:
                 try:
                     res = fal_call(s, TTS_EP, {"text": line["text"], "voice": plan.get("voice") or "George"})
-                except Exception:  # unknown voice name: fall back to the endpoint default
-                    res = fal_call(s, TTS_EP, {"text": line["text"]})
+                except Exception:  # newer voice model unavailable or unknown voice: the older model's default
+                    res = fal_call(s, TTS_FALLBACK, {"text": line["text"]})
                 dest = download(res["audio"]["url"], work / f"narration_{tag}_{i + 1}.mp3")
                 s["outputs"] = {"audio_url": res["audio"]["url"], "file": rel(dest)}
                 out.append((line["at"], dest))
@@ -2169,9 +2177,16 @@ def end_card_frames(card: dict, size: tuple[int, int], folder: Path) -> int:
 
     photo = None
     try:
-        if card.get("image_path"):
+        if card.get("image_path") and card.get("image_kind") == "screen":  # a real screenshot: shown whole, as a window
+            photo = Image.open(ROOT / card["image_path"]).convert("RGBA")
+            k = min(R * 2.5 / photo.width, R * 1.9 / photo.height)
+            photo = photo.resize((max(1, round(photo.width * k)), max(1, round(photo.height * k))), Image.LANCZOS)
+            mask = Image.new("L", photo.size, 0)
+            ImageDraw.Draw(mask).rounded_rectangle([0, 0, *photo.size], radius=int(unit * 0.022), fill=255)
+            photo.putalpha(mask)
+        elif card.get("image_path"):
             photo = cut_out(Image.open(ROOT / card["image_path"]))
-            box = (int(R * 1.75), int(R * 2.5))
+            box = (int(R * 1.75), int(R * 2.5)) if card.get("image_real") else (int(R * 1.3), int(R * 1.7))
             k = min(box[0] / photo.width, box[1] / photo.height)
             photo = photo.resize((max(1, round(photo.width * k)), max(1, round(photo.height * k))), Image.LANCZOS)
     except Exception:
@@ -2221,7 +2236,7 @@ def end_card_frames(card: dict, size: tuple[int, int], folder: Path) -> int:
         return img
 
     def pill(d):
-        label = where.upper()
+        label = "  \u00b7  ".join(x for x in (str(card.get("cta") or "").strip().upper(), where.upper()) if x)
         tw = sum(probe.textlength(ch, font=where_font) + where_px * 0.12 for ch in label)
         pad = where_px * 1.1
         x0, x1 = cx - tw / 2 - pad, cx + tw / 2 + pad
@@ -2244,7 +2259,7 @@ def end_card_frames(card: dict, size: tuple[int, int], folder: Path) -> int:
         layers = [(0.95, words(lambda d: d.text((cx, y_name), name, font=name_font, fill=fg + (255,), anchor="ms")))]
     if what:
         layers.append((1.15, words(lambda d: d.text((cx, y_what), what, font=what_font, fill=soft + (255,), anchor="ms"))))
-    if where:
+    if where or card.get("cta"):
         layers.append((1.35, words(pill)))
 
     shadow = None
@@ -2729,7 +2744,10 @@ def run_brief(path: Path, args) -> Path:
         poster_job = None
         if isinstance(plan.get("end_card"), dict):
             plan["end_card"]["palette"] = style.get("palette")
-            source = (photo or {}).get("url") if photo and min(photo["pixels"]) >= 300 else None
+            if (photo or {}).get("subject") == "screen":
+                plan["end_card"]["image_kind"] = "screen"
+            source = (photo or {}).get("url") if photo and min(photo["pixels"]) >= 300 and photo.get("subject") != "screen" else None
+            plan["end_card"]["image_real"] = bool(source)
             source = source or next((e["frontal_image_url"] for e in elements if e.get("kind") == "product"), None)
 
             def poster(url=source):

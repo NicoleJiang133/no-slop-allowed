@@ -130,5 +130,23 @@
   "brief": "06-aesop",
   "run_id": "run-20261128-142142",
   "lesson": "For a brand defined by typographic rigor and authentic materials, synthetic voices and default system fonts break the illusion immediately."
+ },
+ {
+  "scope": "craft",
+  "brief": "granola",
+  "run_id": "run-20261128-143214",
+  "lesson": "Avoid prompting complex bodily movements like leaning far back, as current AI video models struggle with human anatomy in transition."
+ },
+ {
+  "scope": "brief",
+  "brief": "granola",
+  "run_id": "run-20261128-143214",
+  "lesson": "When selling software, the actual user interface must be shown on screen to make the product tangible and prove the claims."
+ },
+ {
+  "scope": "craft",
+  "brief": "granola",
+  "run_id": "run-20261128-143214",
+  "lesson": "Synthetic, lecture-style voiceovers actively harm engagement and should be avoided in favor of natural human speech."
  }
 ]
