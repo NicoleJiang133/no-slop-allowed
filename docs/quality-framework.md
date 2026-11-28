@@ -14,6 +14,27 @@ A 15-second vertical (9:16) short-form film.
 | 3-11s development | One idea escalates and makes the viewer want what the product gives. Something changes every 2 to 4 seconds. |
 | 11-15s payoff | The idea peaks on the product, and the viewer leaves knowing its name and the one thing to do next. |
 
+## Published evidence
+
+Almost every number here is correlational and comes from a platform or a platform-commissioned study; the independent ones are marked. Where they agree, the judge is on firmest ground: product or brand recognisable within 2 to 5 seconds, the product actually shown, sound designed in, 9:16 with the bottom 35% clear, legible on-screen text, a call to action seen and heard, and an emotional payoff.
+
+| Finding | Number | Publisher | Independent |
+|---|---|---|---|
+| [Most of TikTok's highest click-through ads show the key message or product within the first 3 seconds.](https://ads.tiktok.com/business/library/Auction_Ads_Creative_Tips.pdf) | over 63% | TikTok for Business | no |
+| [Most of an ad's recall impact is delivered in the first 6 seconds.](https://ads.tiktok.com/business/en/blog/creative-best-practices-top-performing-ads/) | 90% | TikTok for Business (2020) | no |
+| [An immediate brand cue raises brand attention, and watch time is a poor proxy for effectiveness.](https://www.ipsos.com/en-ca/node/870041) | +13% brand attention; 38% of well-viewed ads had low effectiveness | Ipsos (2022) | yes |
+| [Ads recognised as the brand's within 2 seconds produce far larger brand lifts, but a logo slate as the opener makes people swipe.](https://system1group.com/blog/how-to-make-entertaining-short-form-ads-for-tiktok-social) | +88% memory lift; 887 ads | System1 with TikTok (2025) | no |
+| [Brand plus core message in the first 5 seconds makes a Reels-style ad more likely to be a top purchase-intent ad; an end-frame logo alone underperforms.](https://tolunacorporate.com/what-makes-short-form-video-ads-work-meta-toluna-study/) | 1.7x | Toluna with Meta (2026) | no |
+| [A 15-second cut matched a 30-second cut on brand lift when brand cues landed in the first 2 seconds and the product carried the first 10.](https://www.kantar.com/north-america/company-news/kantar-super-bowl-ad-study-15-second-ads-match-30-second-spots) |  | Kantar (2026) | yes |
+| [Showing the product on screen lifts brand affinity and recall.](https://ads.tiktok.com/business/en/blog/creative-best-practices-top-performing-ads/) | +65% affinity, +25% recall | TikTok Marketing Science with Lumen (2021) | no |
+| [Entertaining, emotionally positive short-form ads drive larger brand effects; ads that leave viewers feeling nothing convert worse.](https://system1group.com/blog/how-to-make-entertaining-short-form-ads-for-tiktok-social) | neutral ads 27% less effective at conversion | System1 with TikTok (2025) | no |
+| [Most Reels views are sound-on, and Shorts ads with music or voice-over convert more.](https://developers.facebook.com/blog/post/2024/11/07/unlock-the-power-of-reel-ads/) | over 75% sound-on (Meta); over 20% more conversions (Google) | Meta for Developers (2024); Google Ads Help | no |
+| [On-screen text and a text call to action are associated with higher conversion, but captions plus logos together can reduce ad memory.](https://ads.tiktok.com/business/en/blog/creative-that-drives-conversions) | +80% conversion (TikTok, e-commerce); -12% ad memory when cluttered (Verizon Media and Publicis, 2019) | TikTok for Business (2021) | no |
+| [Keep the bottom 35% of a 9:16 frame free of text and key elements, because the app interface covers it.](https://developers.facebook.com/docs/marketing-api/creative/reels-ads) | 35% | Meta for Developers, Reels ads documentation | no |
+| [More than two shots in the first five seconds, and a variety of scenes, go with better results.](https://services.google.com/fh/files/misc/youtube_google_abcd_reference_guide_en.pdf) | 5,000+ ads (Google ABCD); +38% conversion (TikTok) | Google / YouTube ABCD guide (2019) | no |
+| [One specific call to action, both seen and heard, improves recall.](https://ads.tiktok.com/business/en/blog/creative-best-practices-top-performing-ads/) | +45% recall with CTA cards | TikTok Marketing Science (2020) | no |
+| [Very little creator content delivers both strong engagement and brand-building, so likes and views alone are not the score.](https://www.kantar.com/north-america/company-news/fewer-than-1-in-15-pieces-of-creator-content-delivers-both-audience-engagement-and-roi) | 6% of 15,000+ assets | Kantar, Creator Game Plan (2026) | yes |
+
 ## The behavioural goal
 
 Every run starts by working out the one action the client wants from a viewer: buy, book a call, sign up, download. It is taken from the brief, or from the calls to action on the brand's own site, and audited. If there is no evidence, the goal is awareness and is marked low confidence. Writers build toward the goal and judges score against it.
@@ -22,16 +43,18 @@ Every run starts by working out the one action the client wants from a viewer: b
 
 | Mechanism | Idea | Source |
 |---|---|---|
-| Curiosity gap | Open a question the viewer needs answered; people keep watching to close a gap in what they know. | Loewenstein, 1994 |
-| Distinctiveness | The thing that differs from its surroundings is the thing that gets noticed and remembered. | von Restorff, 1933 |
-| Processing fluency | What is easy to take in is liked and believed more. | Reber, Schwarz and Winkielman, 2004 |
-| High-arousal emotion | Amusement, awe and surprise make people act and share; calm or sad content does not. | Berger and Milkman, 2012 |
-| Narrative transportation | A viewer absorbed in a story argues with it less and is persuaded more. | Green and Brock, 2000 |
-| Social proof | People do what they see people like them doing. | Cialdini, 1984 |
-| Loss aversion | A loss avoided weighs more than the same gain. | Kahneman and Tversky, 1979 |
-| Peak-end rule | An experience is remembered by its most intense moment and by how it ends. | Kahneman, Fredrickson, Schreiber and Redelmeier, 1993 |
-| Motivation, ability, prompt | People act when wanting to, being able to and being asked arrive together, so the next step must be obvious and easy at the moment they want it. | Fogg, 2009 |
-| Brand linkage | A brand is chosen when it comes to mind, so the memorable moment has to be tied to the brand's own name and distinctive assets. | Sharp, 2010 |
+| Curiosity gap | Open a question the viewer needs answered; people keep watching to close a gap in what they know. Limit: ads that withhold what they promote are judged badly on brief exposure (Elsen, Pieters and Wedel, 2016). The gap must be about the product, not instead of it. | [Loewenstein (1994), Psychological Bulletin 116(1)](https://www.cmu.edu/dietrich/sds/docs/loewenstein/PsychofCuriosity.pdf) |
+| Distinctiveness | The thing that differs from its surroundings is remembered better than they are. A memory effect. Originality helps advertising only when it is also appropriate to the product (Rosengren et al., 2020). | [von Restorff (1933), Psychologische Forschung 18](https://en.wikipedia.org/wiki/Von_Restorff_effect) |
+| Processing fluency | What is easy to take in is liked more. Short-form evidence: slow motion raised likes, views and choice by making videos easier to process (Stuppy, Landwehr and McGraw, 2024). | [Reber, Schwarz and Winkielman (2004), Personality and Social Psychology Review 8(4)](https://pages.ucsd.edu/~pwinkielman/reber-schwarz-winkielman-beauty-PSPR-2004.pdf) |
+| High-arousal emotion | Content that stirs high-arousal emotion (awe, amusement, also anger or anxiety) is shared more; low-arousal emotion such as sadness is shared less. The paper measured sharing of news articles. For YouTube ads, amusement, excitement, inspiration and warmth increased sharing and information-heavy content reduced it (Tellis et al., 2019). | [Berger and Milkman (2012), Journal of Marketing Research 49(2)](https://faculty.wharton.upenn.edu/wp-content/uploads/2011/11/Virality.pdf) |
+| Narrative transportation | A viewer absorbed in a story argues with it less and is persuaded more. Shown with written stories. | [Green and Brock (2000), Journal of Personality and Social Psychology 79(5)](https://gwern.net/docs/www/pdfs.semanticscholar.org/39691cee32e52fbfc33f1a0316aa0d008cb699a4.pdf) |
+| Social proof | People do what they see people like them doing. Use people like the customer shown using the product. Displayed view counts alone did not persuade in one video experiment (Cho et al., 2021). | [Cialdini (1984), Influence](https://en.wikipedia.org/wiki/Social_proof) |
+| Loss aversion | A loss avoided weighs more than the same gain. Weak for advertising: loss-framed messages were only trivially more persuasive than gain-framed ones across 53 studies (O'Keefe and Jensen, 2009). Do not lean on it. | [Kahneman and Tversky (1979), Econometrica 47(2)](https://www.econometricsociety.org/publications/econometrica/1979/03/01/prospect-theory-analysis-decision-under-risk) |
+| Peak-end rule | An experience is remembered by its most intense moment and by how it ends. Confirmed for adverts: judgments were dominated by the peak emotional moment and the final moment (Baumgartner, Sujan and Padgett, 1997). | [Kahneman, Fredrickson, Schreiber and Redelmeier (1993), Psychological Science 4(6)](https://ius.uzh.ch/dam/jcr:5ae9adc9-61ec-4174-b37c-4b752f36c23b/Kahnemann%20et%20al.%20-%20When%20More%20Pain%20is%20Preferred%20to%20Less%20(1993).pdf) |
+| Motivation, ability, prompt | People act when wanting to, being able to and being asked arrive together, so the next step must be obvious and easy at the moment they want it. A design model, not an experimental finding. | [Fogg (2009), Persuasive '09](https://behaviordesign.stanford.edu/resources/fogg-behavior-model) |
+| Brand linkage | A brand is chosen when it comes to mind, so the memorable moment has to be tied to the brand's own name and distinctive assets. Trade-off: a large central logo increases skipping; brief, repeated brand moments do not (Teixeira, Wedel and Pieters, 2010). Link through the product and its assets, not a logo slate. | [Sharp (2010), How Brands Grow](https://en.wikipedia.org/wiki/Byron_Sharp) |
+| Upfront clarity | On a very short exposure, an advert that instantly shows what it is for is judged well; one that hides or disguises it is not. This is why a clever idea the viewer must decode fails in a feed. | [Elsen, Pieters and Wedel (2016), Journal of Marketing Research 53(4)](https://research.tilburguniversity.edu/en/publications/thin-slice-impressions-how-advertising-evaluation-depends-on-expo/) |
+| Limited processing capacity | Viewers have a fixed amount of attention; a film that packs in more than they can process is remembered less. Fifteen seconds carries one idea. | [Lang (2000), Journal of Communication 50(1)](https://academic.oup.com/joc/article-abstract/50/1/46/4110103) |
 
 ## Baseline: no slop
 
@@ -41,7 +64,7 @@ Score each dimension 1 to 5 using its anchors. Most competent work is a 3. A 5 i
 
 Does every frame look made on purpose, with no AI artefacts? Must score at least 3.
 
-Look for: no warped faces, hands or objects, no flicker, no garbled text; composed for a vertical frame with the subject in the central safe area; one consistent look across all shots.
+Look for: no warped faces, hands or objects, no flicker, no garbled text; full-screen 9:16 with the subject central and the bottom 35% free of text; one consistent look across all shots.
 
 | Score | What it looks like |
 |---|---|
@@ -65,7 +88,7 @@ Look for: shape, colours and markings match the real product; the product is lar
 
 After one viewing, can a viewer say in one sentence what happened and what it was for? Must score at least 3.
 
-Look for: a single idea, not a montage of unrelated shots; cause and effect between shots; nothing that needs explaining. Mechanisms: Processing fluency.
+Look for: a stranger with no context can say what is being sold by second 5; a single idea with cause and effect between shots; nothing the viewer has to decode. Mechanisms: Upfront clarity, Processing fluency, Limited processing capacity.
 
 | Score | What it looks like |
 |---|---|
@@ -77,7 +100,7 @@ Look for: a single idea, not a montage of unrelated shots; cause and effect betw
 
 Is the sound clean, and does it carry the film as much as the picture?
 
-Look for: narration clear, well timed and in one voice; music continuous with no dropouts or clashes; sound effects matched to what is on screen.
+Look for: music or voice from the first second, never silence or filler; narration clear, well timed and in one voice; sound effects matched to what is on screen.
 
 | Score | What it looks like |
 |---|---|
@@ -106,7 +129,7 @@ Score each dimension 1 to 5 using its anchors. Most competent work is a 3. A 5 i
 
 Would a stranger scrolling past stop within three seconds and stay to the end? Must score at least 3.
 
-Look for: something already happening in the first frame; a question, tension or surprise that needs resolving; no dead second: something changes every 2 to 4 seconds. Mechanisms: Curiosity gap, Distinctiveness.
+Look for: the product or the exact problem it solves is visible by second 3; something already happening in the first frame; no logo slate and no establishing shot; at least two shots in the first five seconds and about five across the film; sound that grabs from the first second. Mechanisms: Upfront clarity, Curiosity gap, Distinctiveness.
 
 | Score | What it looks like |
 |---|---|
@@ -118,7 +141,7 @@ Look for: something already happening in the first frame; a question, tension or
 
 Does the film make this customer want what the product gives them?
 
-Look for: the benefit is shown or felt, not stated; it connects to what this customer wants, as evidenced in the enriched brief; it produces a feeling strong enough to act on. Mechanisms: High-arousal emotion, Narrative transportation, Social proof, Loss aversion.
+Look for: the benefit is shown or felt, with the product doing its job on screen; it connects to what this customer wants, as evidenced in the enriched brief; the viewer feels something: amused, surprised, delighted. Mechanisms: High-arousal emotion, Narrative transportation, Social proof.
 
 | Score | What it looks like |
 |---|---|
@@ -130,7 +153,7 @@ Look for: the benefit is shown or felt, not stated; it connects to what this cus
 
 By the end, does the viewer know what it is, what it is called and the one thing to do next, and is that the behavioural goal?
 
-Look for: the product and its name are unmistakable; one next step, matching the goal, that takes little effort; the ask arrives when the wanting is highest, not after it has faded. Mechanisms: Motivation, ability, prompt.
+Look for: the product and its name are unmistakable; one next step, matching the goal, both seen as text and heard; the ask arrives at the film's peak and sits clear of the bottom 35% of the frame. Mechanisms: Motivation, ability, prompt.
 
 | Score | What it looks like |
 |---|---|
@@ -142,7 +165,7 @@ Look for: the product and its name are unmistakable; one next step, matching the
 
 Will the viewer remember the best moment, and remember which brand it was for?
 
-Look for: one clear peak moment; the peak is about the product, not beside it; the ending is a turn, punchline or reveal fused with the brand's name and assets. Mechanisms: Peak-end rule, Brand linkage.
+Look for: one clear peak moment, and it is about the product; the brand is recognisable early through the product and its own assets, then again at the end; the ending is a turn, punchline or reveal, not a fade-out. Mechanisms: Peak-end rule, Brand linkage.
 
 | Score | What it looks like |
 |---|---|

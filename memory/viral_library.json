@@ -239,6 +239,193 @@
    }
   ],
   "caveats": "View counts here are heavily skewed by channel size and ad spend (MIGHTY and OATLY are clearly paid or established brand channels, while the bottom two are literal nobodies). Do not confuse a high view count with high creative quality; most of this work is a 3 at best. The 'winning' traits are just basic commercial competence.",
-  "updated_at": "2026-11-28T12:53:02Z"
+  "updated_at": "2026-11-28T12:53:02Z",
+  "social": {
+   "collected_at": "2026-11-28T13:05:00Z",
+   "method": "Browsed in a logged-in Chrome session, read-only. Counts and captions were read from the pages and cover frames were looked at; the videos were not played, so nothing here is about sound.",
+   "sources": [
+    {
+     "platform": "tiktok",
+     "what": "The brand's own account, 33 videos, view counts",
+     "url": "https://www.tiktok.com/@minorfigures",
+     "median": 1997,
+     "top": [
+      {
+       "count": 179700,
+       "what": "A known creator filmed in the street (collab with @francis.bourgeois)"
+      },
+      {
+       "count": 17200,
+       "what": "'Someone put something in our coffee': a person in the office with cartons"
+      },
+      {
+       "count": 11300,
+       "what": "A person at a doorway with text over the picture"
+      },
+      {
+       "count": 8766,
+       "what": "'Rate our campaign': the carton alone on a plain background"
+      },
+      {
+       "count": 7928,
+       "what": "'Frothy': the carton beside a glass as oat milk is poured"
+      }
+     ],
+     "bottom": [
+      {
+       "count": 860,
+       "what": "Teaser: 'something huge is coming', an empty white room, no product"
+      },
+      {
+       "count": 1195,
+       "what": "Teaser: 'SOMETHING NEW' and a date, no product"
+      },
+      {
+       "count": 1199,
+       "what": "Festival recap"
+      },
+      {
+       "count": 1414,
+       "what": "'roger gets it': office in-joke"
+      },
+      {
+       "count": 1470,
+       "what": "Behind the scenes in a studio"
+      }
+     ]
+    },
+    {
+     "platform": "tiktok",
+     "what": "Search 'barista oat milk', 24 videos, like counts",
+     "url": "https://www.tiktok.com/search/video?q=barista%20oat%20milk",
+     "median": 3978,
+     "top": [
+      {
+       "count": 410200,
+       "what": "'We ask the barista what's her most hated drink and order it': a real barista, humour"
+      },
+      {
+       "count": 105400,
+       "what": "'You guys get it right': a barista to camera, relatable"
+      },
+      {
+       "count": 75600,
+       "what": "'those alt milks will scare you when steaming': barista humour about steaming oat milk"
+      },
+      {
+       "count": 47800,
+       "what": "Salted caramel shaken espresso recipe, the drink being made"
+      },
+      {
+       "count": 21000,
+       "what": "Steaming tips with latte art on the cover"
+      }
+     ],
+     "bottom": [
+      {
+       "count": 49,
+       "what": "'The Science Behind Oat Milk': explainer"
+      },
+      {
+       "count": 56,
+       "what": "'Struggling with steaming your oat milk?': academy tutorial"
+      },
+      {
+       "count": 80,
+       "what": "'Barista Tips: How to Froth Oat Milk': academy tutorial"
+      },
+      {
+       "count": 87,
+       "what": "'What's actually in your Barista milk?': brand explainer"
+      },
+      {
+       "count": 103,
+       "what": "'UGC example for an oat milk brand'"
+      }
+     ]
+    },
+    {
+     "platform": "instagram",
+     "what": "The brand's own Reels, 15 loaded, view counts",
+     "url": "https://www.instagram.com/minorfigures/reels/",
+     "median": 18100,
+     "top": [
+      {
+       "count": 133000,
+       "what": "DJ and people dancing at a party, music-led, no product in the cover frame"
+      },
+      {
+       "count": 121000,
+       "what": "Same party, same DJ"
+      },
+      {
+       "count": 104000,
+       "what": "Same party, crowd reacting"
+      },
+      {
+       "count": 25900,
+       "what": "An older woman handling a pink Oat Latte carton, comic"
+      },
+      {
+       "count": 23500,
+       "what": "Event ticket held up, with a caption"
+      }
+     ],
+     "bottom": [
+      {
+       "count": 9287,
+       "what": "Cartons floating on black: graphics only, no person"
+      },
+      {
+       "count": 9643,
+       "what": "Still life of a carton and a strawberry drink"
+      },
+      {
+       "count": 11900,
+       "what": "Close-up of an event ticket"
+      },
+      {
+       "count": 15000,
+       "what": "'NOW IN TESCO' animated graphic"
+      }
+     ]
+    }
+   ],
+   "do": [
+    {
+     "rule": "Put a real person on screen from the first frame, doing something with the drink or the carton.",
+     "aspect": "hook",
+     "evidence": "Every top video on all three pages is led by a person; the brand's person-led TikToks run 5 to 90 times its median."
+    },
+    {
+     "rule": "Show the carton in use: beside the cup, being poured.",
+     "aspect": "product",
+     "evidence": "The brand's carton-and-pour TikToks (8,766, 7,928, 6,048 views) are 3 to 4 times its median of 1,997."
+    },
+    {
+     "rule": "Build on a moment coffee people recognise and can laugh at.",
+     "aspect": "story",
+     "evidence": "The three most-liked search results (410K, 105K, 76K likes) are barista humour, far above tutorials."
+    }
+   ],
+   "avoid": [
+    {
+     "rule": "Abstract teasers and brand-world clips with no product and no person.",
+     "aspect": "hook",
+     "evidence": "The brand's date teasers are its least-viewed TikToks (860 and 1,195 views)."
+    },
+    {
+     "rule": "Graphics-only product animation.",
+     "aspect": "visuals",
+     "evidence": "Floating cartons on black and the 'NOW IN TESCO' graphic are among the brand's least-viewed Reels."
+    },
+    {
+     "rule": "An explainer or lecture voice ('the science of', 'what's actually in').",
+     "aspect": "story",
+     "evidence": "These are the least-liked search results, at 49 to 87 likes."
+    }
+   ],
+   "caveats": "Counts are reach or likes, not sales. The brand's three most-viewed Reels are party clips with no product in frame: they got attention but may not have sold oat milk, which matches published findings that attention and brand effect often part ways. One recent Reel (935 views) was left out as too new to compare."
+  }
  }
 }

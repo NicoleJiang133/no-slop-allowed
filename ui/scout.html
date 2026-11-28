@@ -31,7 +31,15 @@
   <div class="panel"><h2 style="margin-top:0">The least-viewed do this</h2><ul id="avoid"></ul></div>
 </div>
 <p class="dim" id="caveats"></p>
-<h2>Videos watched</h2>
+<h2>TikTok and Instagram</h2>
+<div class="dim" id="socialmeta"></div>
+<div class="grid" id="social"></div>
+<div class="rules" style="margin-top:14px">
+  <div class="panel"><b>Most-viewed and most-liked do this</b><ul id="sdo"></ul></div>
+  <div class="panel"><b>Least-viewed do this</b><ul id="savoid"></ul></div>
+</div>
+<p class="dim" id="scav"></p>
+<h2>YouTube Shorts watched with sound</h2>
 <div class="grid" id="videos"></div>
 <script>
 // Read-only: shows memory/viral_library.json exactly as the scout wrote it.
@@ -46,6 +54,16 @@ function show(key) {
   document.getElementById("do").innerHTML = (e.do || []).map(r => `<li><b>${esc(r.aspect)}</b>: ${esc(r.rule)} <span class="dim">${esc(r.mechanism || "")}${seen(r) ? " · seen in videos with " + seen(r) : ""}</span></li>`).join("") || "<li class='dim'>Nothing clear enough to claim.</li>";
   document.getElementById("avoid").innerHTML = (e.avoid || []).map(r => `<li><b>${esc(r.aspect)}</b>: ${esc(r.rule)} <span class="dim">${seen(r) ? "seen in videos with " + seen(r) : ""}</span></li>`).join("") || "<li class='dim'>Nothing clear enough to claim.</li>";
   document.getElementById("caveats").textContent = e.caveats ? "The scout's own caveat: " + e.caveats : "";
+  const so = e.social || {};
+  document.getElementById("socialmeta").textContent = so.method || "Not collected for this brief yet.";
+  document.getElementById("social").innerHTML = (so.sources || []).map(x => `<div class="card"><div class="in">
+      <span class="tag" style="color:#ffc857">${esc(x.platform)}</span><a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.what)}</a>
+      <div class="dim">median ${Number(x.median).toLocaleString()}</div>
+      <div class="k">Top</div><ul>${x.top.map(t => `<li><b>${t.count.toLocaleString()}</b> ${esc(t.what)}</li>`).join("")}</ul>
+      <div class="k">Bottom</div><ul>${x.bottom.map(t => `<li><b>${t.count.toLocaleString()}</b> ${esc(t.what)}</li>`).join("")}</ul></div></div>`).join("");
+  document.getElementById("sdo").innerHTML = (so.do || []).map(r => `<li><b>${esc(r.aspect)}</b>: ${esc(r.rule)} <span class="dim">${esc(r.evidence)}</span></li>`).join("");
+  document.getElementById("savoid").innerHTML = (so.avoid || []).map(r => `<li><b>${esc(r.aspect)}</b>: ${esc(r.rule)} <span class="dim">${esc(r.evidence)}</span></li>`).join("");
+  document.getElementById("scav").textContent = so.caveats ? "Caveat: " + so.caveats : "";
   document.getElementById("videos").innerHTML = [...(e.videos || [])].sort((a, b) => b.views - a.views).map(v => {
     const b = v.breakdown || {}, top = v.tier === "most_viewed";
     return `<div class="card ${top ? "top" : "low"}"><a href="${esc(v.url)}" target="_blank" rel="noopener"><img src="https://i.ytimg.com/vi/${esc(v.id)}/hqdefault.jpg" alt=""></a>
