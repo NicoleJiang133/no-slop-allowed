@@ -13,6 +13,8 @@ the terminal. It listens on this machine only.
                        -> {"slug", "command"}
     POST /api/feedback {"brief": slug, "text"}     -> {"ok": true}
     GET  /api/log?slug=...                -> last lines of that run's log, as text
+    POST /api/transcribe  (body: the recorded audio; Content-Type audio/webm, audio/mp4 or audio/wav)
+                       -> {"text": "what was said"}   (add ?mock=1 to test without credits)
 Progress is read from the files the pipeline writes: outputs/live.json and each run's traces.json.
 """
 from __future__ import annotations
@@ -79,8 +81,25 @@ class Handler(SimpleHTTPRequestHandler):
         return super().do_GET()
 
     def do_POST(self):
+        raw = self.rfile.read(int(self.headers.get("Content-Length") or 0))
+        if urlparse(self.path).path == "/api/transcribe":
+            # The record button posts the recording itself (audio/webm, audio/mp4 or audio/wav).
+            if len(raw) < 1000:
+                return self.reply(400, {"error": "no audio received"})
+            LOGS.mkdir(parents=True, exist_ok=True)
+            kind = (self.headers.get("Content-Type") or "audio/webm").split(";")[0].split("/")[-1]
+            ext = {"webm": "webm", "mp4": "m4a", "x-m4a": "m4a", "wav": "wav", "mpeg": "mp3", "ogg": "ogg"}.get(kind, "webm")
+            audio = LOGS / f"spoken-{len(list(LOGS.glob('spoken-*')))+1}.{ext}"
+            audio.write_bytes(raw)
+            mock = ["--mock"] if parse_qs(urlparse(self.path).query).get("mock") else []
+            out = subprocess.run([sys.executable, str(ROOT / "run.py"), "--transcribe", str(audio), *mock],
+                                 cwd=ROOT, capture_output=True, text=True, timeout=120)
+            try:
+                return self.reply(200, json.loads(out.stdout.strip().splitlines()[-1]))
+            except (ValueError, IndexError):
+                return self.reply(502, {"error": "could not transcribe", "detail": out.stderr[-300:]})
         try:
-            body = json.loads(self.rfile.read(int(self.headers.get("Content-Length") or 0)) or b"{}")
+            body = json.loads(raw or b"{}")
         except ValueError:
             return self.reply(400, {"error": "send JSON"})
         path = urlparse(self.path).path
