@@ -29,6 +29,7 @@ Every line a character "says" must come from that step's real output in the trac
 | Character | Agent | Trace step names | What it produces |
 |---|---|---|---|
 | Pip, the scout | Research and brief enrichment | `research_website`, `brief_web_research`, `brief_enrich`, `brief_final` | Site pages and web findings, then an enriched brief where every claim has a source, with a customer profile and a confidence level (also at top-level `enriched_brief`) |
+| Radar, the trend scout | Attention research | `trend_research` | 4 to 6 patterns holding attention in this category now, each with a mechanic, an example, a source and how worn out it is (also at top-level `attention_patterns`) |
 | Tally, the checklist keeper | Checklist | `checklist_extract`, `checklist_merge` | Strategy (audience, insight, tone), format, and items tagged must / nice_to_have / must_avoid, each marked stated or inferred |
 | Quill, the writer | Stories | `story_loglines`, `story_expand_A/B/C`, `story_fix_*` | Three obvious ideas it rejected, then three stories, each through a different creative lens |
 | Hue, the art director | Style bible | `style_bible`, `style_bible_checks` | Look, a one-line look, three palette colours, a cast of up to three with fixed descriptions |

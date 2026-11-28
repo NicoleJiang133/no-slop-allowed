@@ -109,6 +109,7 @@ const cut = (s, n = 110) => { s = String(s ?? ""); return s.length > n ? s.slice
 // The crew. `match` decides which trace steps belong to a desk; judges visit the desk they review.
 const CREW = [
   { id: "scout", name: "Pip", role: "Scout: researches the brand and rebuilds the brief from evidence", colour: "#ffb59e", tool: "🔍", match: /^(research_|brief_(web_research|enrich|final))/ },
+  { id: "radar", name: "Radar", role: "Trend scout: what is holding attention right now", colour: "#c5f27a", tool: "📡", match: /^trend_research/ },
   { id: "tally", name: "Tally", role: "Checklist keeper: what the film must and must not do", colour: "#ffd97a", tool: "📋", match: /^checklist_(extract|merge)/ },
   { id: "quill", name: "Quill", role: "Writer: three stories through three lenses", colour: "#b6e3a8", tool: "✍️", match: /^story_/ },
   { id: "hue", name: "Hue", role: "Art director: the style bible", colour: "#f6a6c9", tool: "🎨", match: /^style_bible/ },
@@ -138,6 +139,11 @@ const SAY = {
     const o = last(t.steps, /^research_/)?.outputs || {}, b = last(t.steps, /^brief_final/)?.outputs;
     const read = o.title ? `Read “${esc(cut(o.title, 50))}” and ${(o.pages || []).length} more pages.` : esc(o.note || "");
     return read + (b ? ` ${b.claims.length} sourced claims; Jev struck ${b.claims_struck.length}. Customer confidence: <b>${esc(b.customer.confidence)}</b>.` : "");
+  },
+  radar: t => {
+    const o = last(t.steps, /^trend_research/)?.outputs; if (!o) return "";
+    const ps = o.patterns || [];
+    return ps.length ? `${ps.length} patterns: ${ps.slice(0, 3).map(x => esc(cut(x.name, 28))).join(", ")}.` : "Found nothing reliable, so said nothing.";
   },
   tally: t => {
     const items = last(t.steps, /^checklist_merge/)?.outputs?.items; if (!items) return "";
