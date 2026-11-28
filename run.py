@@ -1283,8 +1283,12 @@ MUST AVOID: {json.dumps([i['text'] for i in cl['items'] if i['tag'] == 'must_avo
 {memory_block(mem)}Rules:
 - The look comes from this story's lens and this brand. Do not default to glossy 3D animation or
   generic cinematic realism unless the story needs it.
-- look: medium, camera and lens, lighting, colour grade, texture, in two sentences.
+- look: medium, camera and lens, lighting, colour grade, texture, in two sentences. Concrete, never
+  praise: write "side light from a window on the left, soft shadows, fine grain", not "premium" or
+  "cinematic".
 - look_line: the same look in at most 140 characters. It is appended to every shot prompt.
+- location: the one place the whole film happens, in two concrete sentences: what is there and
+  where each thing sits, so every shot can share it.
 - medium: the rendering medium alone in at most 60 characters, with no setting or location
   (for example "live-action 35mm film photograph" or "hand-cut paper collage").
 - palette: three hex colours taken from the brand where it has them.
@@ -1296,7 +1300,7 @@ MUST AVOID: {json.dumps([i['text'] for i in cl['items'] if i['tag'] == 'must_avo
   looks, including its real packaging and printing. It is never made blank or generic. If the product is software or a service, do not put a screen in the cast.
 
 Return JSON:
-{{"look": str, "look_line": str, "medium": str, "palette": [hex, hex, hex],
+{{"look": str, "look_line": str, "location": str, "medium": str, "palette": [hex, hex, hex],
  "cast": [{{"name": str, "kind": str, "description": str}}, ...], "avoid": [str, ...]}}""",
                 {"story": story.get("title"), "lens": story.get("lens")})
     with trace.step("style_bible_checks", inputs={"style": style}) as s:  # code checks
@@ -1336,7 +1340,7 @@ def shot_text(shot: dict, style: dict, elements: list[dict], limit: int | None) 
             if re.search(rf"\b{re.escape(c['name'])}\b", visual, flags=re.I):
                 described += f" {c['name']}: {c['description']}."
     audio = str(shot.get("audio") or "natural ambient sound").strip().rstrip(".")
-    tail = f" {style.get('look_line', '')} Sound: {audio}. No music. No on-screen text."
+    tail = f" {style.get('look_line', '')} Sound: {audio}, with no background music. No subtitles."
     if limit and len(visual) + len(tail) > limit:
         visual = visual[:max(limit - len(tail), 40)].rsplit(" ", 1)[0]
     return f"{visual}{described}{tail}"
@@ -1350,6 +1354,8 @@ SLOP_PATTERNS = [
     (r"\b(then|before|after which|and then|as soon as|while)\b", "it chains more than one action; a shot of a few seconds can render one action cleanly"),
     (r"\b(fingers?|grips?|grabs?|holds?|holding|clutch\w*|pinch\w*|typing|taps? (?:the|a) (?:pad|key|button))\b",
      "it puts hands on an object; hands holding or pressing things came out malformed"),
+    (r"\b(premium|cinematic|stunning|beautiful|epic|gorgeous|aesthetic|high[- ]quality|luxur\w+|sleek)\b",
+     "it praises instead of describing; the model cannot draw 'premium'. Name the light, texture and framing"),
     (r"\b(push-?in|zoom\w*|orbit\w*|dolly|pan\w*|whip|tracking|pull\w* back|handheld)\b", None),  # judged with the product below
     (r"\b(grin\w*|eyes widen|jaw drops?|gasp\w*|scream\w*|danc\w*|jig|jump\w*|flops?|slump\w*|bows?|waves?|nods?|"
      r"sips?|drinks?|laughs?|smiles?|stares?|shrugs?|walks?|strides?|sits? down|stands? up|react\w*)\b",
@@ -1368,7 +1374,7 @@ def prompt_lint(plan: dict, style: dict) -> list[str]:
         visual = str(sh.get("visual", ""))
         low = visual.lower()
         for pattern, why in SLOP_PATTERNS:
-            hit = re.search("(?i)" + pattern, visual)
+            hit = re.search("(?i)" + pattern, visual if why else visual + " " + str(sh.get("camera", "")))
             if not hit:
                 continue
             if why is None:  # camera movement only matters when printed packaging is in the shot
@@ -1387,6 +1393,55 @@ def prompt_lint(plan: dict, style: dict) -> list[str]:
         if len(visual) > 200:
             out.append(f"Shot {sh.get('n')}'s visual is {len(visual)} characters; say one thing plainly in under 200.")
     return out
+
+
+def tag_names(text: str, style: dict, elements: list[dict]) -> str:
+    """Cast names with a reference image become @ElementN; longest names first so nothing nests."""
+    names = {c["name"] for c in style.get("cast", [])} | {e["name"] for e in elements}
+    tags = {e["name"]: f"@Element{i + 1}" for i, e in enumerate(elements)}
+    hold = {}
+    for n, name in enumerate(sorted(names, key=len, reverse=True)):
+        text = re.sub(rf"\b{re.escape(name)}\b", f"\x00{n}\x00", text, flags=re.I)
+        hold[f"\x00{n}\x00"] = tags.get(name, name)
+    for k, v in hold.items():
+        text = text.replace(k, v)
+    return text
+
+
+def film_prompt(plan: dict, style: dict, elements: list[dict], fmt: dict) -> str:
+    """The whole film as one prompt, in the block structure Kling's own guide uses for multi-shot work:
+    asset roles, overall settings, a timed sequence, physics, quality, audio. The multi_prompt field
+    allows 512 characters a shot; this field allows 26,000, so shots can be described concretely."""
+    kinds = {c["name"]: c.get("kind") for c in style.get("cast", [])}
+    roles = []
+    for i, e in enumerate(elements, 1):
+        if kinds.get(e["name"]) == "product" or e.get("kind") == "product":
+            roles.append(f"@Element{i} is {e['name']}, the real product. Keep its shape, proportions, colours, label "
+                         "and printing exactly as in the reference in every shot, with the label facing the lens.")
+        else:
+            roles.append(f"@Element{i} is {e['name']}. Keep the face, hair, build and clothing exactly as in the reference.")
+    shots, t, lines = plan["shots"], 0, []
+    for sh in shots:
+        end = t + int(sh["sec"])
+        cam = str(sh.get("camera") or "locked-off").strip().rstrip(".")
+        lines.append(f"Shot {sh['n']}, {t}-{end}s: {tag_names(str(sh.get('visual', '')).strip().rstrip('.'), style, elements)}. "
+                     f"Camera: {cam}. Sound: {str(sh.get('audio') or 'room tone').strip().rstrip('.')}.")
+        t = end
+    product = next((f"@Element{i}" for i, e in enumerate(elements, 1) if kinds.get(e["name"]) == "product"), None)
+    blocks = [
+        "ASSET ROLES\n" + "\n".join(roles) if roles else "",
+        f"OVERALL\nA {t}-second vertical {fmt['aspect']} film in {len(shots)} shots joined by clean hard cuts. "
+        f"Every shot starts mid-action. Location, the same in every shot: {style.get('location') or 'one simple, uncluttered setting'}. "
+        f"Look: {style.get('look', '')}",
+        "SEQUENCE\n" + "\n".join(lines),
+        "PHYSICS\nObjects sit firmly on surfaces with soft contact shadows. Liquids pour, swirl and settle the way real "
+        "liquids do. Everything has weight and moves at natural speed.",
+        "QUALITY\nSharp, natural footage with fine organic grain. One clear subject per shot. Faces, hands and fingers "
+        "stay anatomically correct and unhurried." + (f" Exactly one {product} is on screen, and the camera is "
+                                                      f"still whenever its printing is visible." if product else ""),
+        "AUDIO\nSound effects only, as listed per shot, with no background music. No subtitles.",
+    ]
+    return "\n\n".join(b for b in blocks if b)
 
 
 def plan_problems(plan: dict, style: dict, duration: int) -> list[str]:
@@ -1442,7 +1497,7 @@ def force_fit(plan: dict, duration: int):
 def write_shot_list(trace: Trace, brief: dict, cl: dict, story: dict, style: dict, mem: dict,
                     trends: dict) -> dict:
     duration, aspect = cl["format"]["duration_s"], cl["format"]["aspect"]
-    schema = """{"shots": [{"n": 1, "beat": str, "sec": int, "visual": str, "audio": str}, ...],
+    schema = """{"shots": [{"n": 1, "beat": str, "sec": int, "visual": str, "camera": str, "audio": str}, ...],
  "narration": [{"at": seconds_from_start, "text": str}, ...],
  "hook_text": "six words or fewer, on screen for the first three seconds, saying what this is about",
  "voice": "one of: George, Brian, Charlie, Rachel, Lily, Alice",
@@ -1477,8 +1532,10 @@ CHECKLIST: {json.dumps(gates(cl), indent=1)}
   camera sees: one subject, one action, where, and the framing. Never write what is absent ("no jug",
   "without text"), never use editing words (cut, plate, composite, card), and never chain actions
   with "then".
-- visual: at most 220 characters. One clear action. Say who or what, doing what, where, and the camera.
-  Refer to cast members by their exact names from the style bible; never re-describe them.
+- visual: at most 220 characters. One clear action: who or what, doing what, and where in the
+  location. Concrete things the camera can see, never abstract praise. Refer to cast members by their
+  exact names from the style bible and never re-describe them; say only what they are doing.
+- camera: the starting framing and distance, then either "locked off" or one single move. Never both.
 - audio: at most 60 characters of sound effects for that shot. No music and no speech in the shots.
 - narration: an off-screen narrator recorded separately. Each line has a start time. Leave the list
   empty if the film is stronger without words. Any line the checklist requires goes here, not on screen.
@@ -1582,8 +1639,8 @@ def make_sheets(trace: Trace, style: dict, photo: dict | None, work: Path, budge
         pose = ("Standing in a neutral pose facing the camera, arms relaxed at the sides, face fully visible, "
                 "whole body in frame" if kind == "character"
                 else "The whole object with its main face toward the camera")
-        clean = ("centred on a plain seamless light grey background with soft even light. Only the subject: "
-                 "no room, furniture, other props, borders, film frames, clapperboards, captions or any text.")
+        clean = ("Centred on a flat neutral grey seamless background in even, shadowless studio light. "
+                 "The subject alone fills the frame.")
         base = (f"A single clean studio photograph of one subject. {c['description']} {pose}, {clean} "
                 f"Rendered as: {style.get('medium') or style.get('look_line', '')}. {note}").strip()
         with trace.step(f"character_sheet_{slug}", model=EDIT_EP if real else IMAGE_EP,
@@ -1598,13 +1655,14 @@ def make_sheets(trace: Trace, style: dict, photo: dict | None, work: Path, budge
                                             "image_urls": [real["url"]], "aspect_ratio": "1:1"})
                 front = res["images"][0]["url"]
             else:
-                front = fal_call(s, IMAGE_EP, {"prompt": base, "aspect_ratio": "1:1"})["images"][0]["url"]
+                front = fal_call(s, IMAGE_EP, {"prompt": base, "aspect_ratio": "1:1", "resolution": "2K"})["images"][0]["url"]
             side = front
             if kind in ("character", "product", "person"):  # props need no second angle, and skipping it saves a call
-                res = fal_call(s, EDIT_EP, {"prompt": "The same subject exactly, identical design, colours, "
-                                                      "markings and proportions, seen from a three-quarter side "
-                                                      "angle. " + clean,
-                                            "image_urls": [front], "aspect_ratio": "1:1"})
+                res = fal_call(s, EDIT_EP, {"prompt": "Lock: the subject is identical to image 1 in every detail: "
+                                                      "shape, proportions, colours, markings and any text, which stays "
+                                                      "sharp and correctly spelled. Change: the viewing angle only, to a "
+                                                      "45-degree three-quarter view at the subject's own height. " + clean,
+                                            "image_urls": [front], "aspect_ratio": "1:1", "resolution": "2K"})
                 side = res["images"][0]["url"]
             download(front, work / f"sheet_{slug}_front.png")
             download(side, work / f"sheet_{slug}_side.png")
@@ -1657,19 +1715,29 @@ def make_video(trace: Trace, tag: str, plan: dict, style: dict, elements: list[d
     dest = work / f"video_{tag}.mp4"
 
     def kling4():
-        body = {"multi_prompt": [{"prompt": shot_text(s, style, elements, SHOT_PROMPT_LIMIT), "duration": s["sec"]}
-                                 for s in shots],
-                "duration": total, "aspect_ratio": aspect, "resolution": "720p" if args.draft else "1080p"}
+        common = {"duration": total, "aspect_ratio": aspect, "resolution": "720p" if args.draft else "1080p"}
         endpoint = KLING4_T2V
         if elements:
             endpoint = KLING4_REF
-            body["elements"] = [{"frontal_image_url": e["frontal_image_url"],
-                                 "reference_image_urls": e["reference_image_urls"]} for e in elements]
-        with trace.step(f"generate_video_{tag}_kling4", model=endpoint, inputs={"shots": len(shots)},
-                        prompt=json.dumps(body["multi_prompt"])) as s:
-            res = fal_call(s, endpoint, body)
-            download(res["video"]["url"], dest)
-            s["outputs"] = {"video_url": res["video"]["url"], "file": rel(dest)}
+            common["elements"] = [{"frontal_image_url": e["frontal_image_url"],
+                                   "reference_image_urls": e["reference_image_urls"]} for e in elements]
+        whole = film_prompt(plan, style, elements, fmt)
+        per_shot = [{"prompt": shot_text(s, style, elements, SHOT_PROMPT_LIMIT), "duration": s["sec"]} for s in shots]
+        forms = [("blocks", {"prompt": whole}, whole), ("shots", {"multi_prompt": per_shot}, json.dumps(per_shot))]
+        if args.kling_form == "shots":
+            forms.reverse()
+        err = None
+        for form, fields, text in forms:
+            try:
+                with trace.step(f"generate_video_{tag}_kling4_{form}", model=endpoint,
+                                inputs={"shots": len(shots), "form": form}, prompt=text) as s:
+                    res = fal_call(s, endpoint, {**fields, **common})
+                    download(res["video"]["url"], dest)
+                    s["outputs"] = {"video_url": res["video"]["url"], "file": rel(dest)}
+                    return
+            except Exception as e:
+                err = e
+        raise err
 
     def kling3():
         body = {"multi_prompt": [{"prompt": shot_text(s, style, [], None), "duration": str(s["sec"])} for s in shots],
@@ -2181,13 +2249,17 @@ def run_brief(path: Path, args) -> Path:
         trace.data["prompt_lint"] = prompt_lint(plan, style)
         if args.plan_only:
             names = [{"name": c["name"]} for c in style.get("cast") or [] if c.get("kind") in ("product", "person", "character")][:2]
+            for c in style.get("cast") or []:
+                for n in names:
+                    if n["name"] == c["name"]:
+                        n["kind"] = c.get("kind")
+            trace.data["video_prompt"] = film_prompt(plan, style, names, fmt)
             trace.data["video_prompts"] = [shot_text(sh, style, names, SHOT_PROMPT_LIMIT) for sh in plan["shots"]]
             trace.data["finished_at"] = now()
             trace.save()
             shutil.copy(trace.path, slug_dir / "plan.json")
             log(slug, f"plan only -> {rel(slug_dir / 'plan.json')}")
-            for i, pr in enumerate(trace.data["video_prompts"], 1):
-                log(slug, f"shot {i} ({plan['shots'][i - 1]['sec']}s): {pr}")
+            print("\n" + trace.data["video_prompt"] + "\n", flush=True)
             for w in trace.data["prompt_lint"]:
                 log(slug, f"lint: {w}")
             return slug_dir / "plan.json"
@@ -2583,6 +2655,9 @@ def main():
     ap.add_argument("--once", action="store_true", help="with --scout: one round, then exit")
     ap.add_argument("--video", choices=["auto", "kling4", "kling3", "veo"], default=os.getenv("VIDEO_ENGINE", "auto"),
                     help="auto tries Kling 4 (multi-shot with reference sheets), then Kling 3, then stitched Veo shots")
+    ap.add_argument("--kling-form", choices=["blocks", "shots"], default="blocks",
+                    help="blocks: the whole film as one structured prompt (Kling's published layout). "
+                         "shots: one 512-character prompt per shot")
     ap.add_argument("--aspect", choices=["16:9", "9:16"], default=None,
                     help="override the format; the default is the framework's (vertical 9:16)")
     ap.add_argument("--duration", type=int, default=None, help="override the checklist's choice (8-15 seconds)")
