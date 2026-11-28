@@ -1,0 +1,276 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ANZ Studio</title>
+<style>
+  :root {
+    --bg: #14110f; --floor: #1d1916; --desk: #272220; --line: #3a322d; --ink: #f3ebe2; --dim: #a3978b;
+    --ok: #7fd1a0; --bad: #ff7a6b; --work: #ffc857; --judge: #c9a7ff; --eye: #7fc8ff;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink);
+         font: 14px/1.45 ui-rounded, "SF Pro Rounded", system-ui, sans-serif; }
+  header { display: flex; align-items: center; gap: 14px; padding: 14px 22px; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+  h1 { font-size: 18px; margin: 0; letter-spacing: .02em; }
+  h1 span { color: var(--dim); font-weight: 400; }
+  select, button { background: var(--desk); color: var(--ink); border: 1px solid var(--line); border-radius: 8px;
+                   padding: 6px 12px; font: inherit; cursor: pointer; }
+  button:hover { border-color: var(--work); }
+  #status { margin-left: auto; color: var(--dim); }
+  #status b { color: var(--ink); }
+  main { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 18px; padding: 18px 22px; }
+  @media (max-width: 1100px) { main { grid-template-columns: 1fr; } }
+
+  #floor { position: relative; background: var(--floor); border: 1px solid var(--line); border-radius: 16px; padding: 18px; }
+  #desks { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+  @media (max-width: 760px) { #desks { grid-template-columns: 1fr; } }
+  .desk { position: relative; background: var(--desk); border: 1px solid var(--line); border-radius: 14px;
+          padding: 12px 12px 12px 76px; min-height: 118px; transition: border-color .3s, opacity .3s; }
+  .desk.idle { opacity: .45; }
+  .desk.working { border-color: var(--work); }
+  .desk.failed { border-color: var(--bad); }
+  .desk h2 { font-size: 15px; margin: 0; }
+  .desk .role { color: var(--dim); font-size: 12px; }
+  .desk .say { margin-top: 6px; font-size: 13px; overflow-wrap: anywhere; }
+  .desk .state { position: absolute; top: 10px; right: 12px; font-size: 12px; color: var(--dim); }
+  .desk.working .state { color: var(--work); } .desk.done .state { color: var(--ok); } .desk.failed .state { color: var(--bad); }
+  .who { position: absolute; left: 12px; top: 14px; width: 52px; height: 58px; }
+  .blob { width: 52px; height: 52px; border-radius: 46% 54% 50% 50% / 58% 58% 42% 42%; position: relative;
+          box-shadow: inset 0 -6px 0 rgba(0,0,0,.18); }
+  .blob::before, .blob::after { content: ""; position: absolute; top: 19px; width: 8px; height: 10px; border-radius: 50%; background: #14110f; }
+  .blob::before { left: 13px; } .blob::after { right: 13px; }
+  .tool { position: absolute; right: -8px; bottom: -4px; font-size: 20px; }
+  .working .blob { animation: bob .7s ease-in-out infinite alternate; }
+  @keyframes bob { to { transform: translateY(-5px) rotate(-3deg); } }
+  .swatch { display: inline-block; width: 14px; height: 14px; border-radius: 4px; margin-right: 4px; vertical-align: -2px; border: 1px solid rgba(255,255,255,.2); }
+  .sheets img { height: 54px; border-radius: 8px; margin: 4px 4px 0 0; border: 1px solid var(--line); }
+
+  .judge { position: absolute; z-index: 5; width: 46px; transition: left .8s cubic-bezier(.5,1.4,.5,1), top .8s cubic-bezier(.5,1.4,.5,1); pointer-events: none; }
+  .judge .blob { width: 44px; height: 44px; } .judge .blob::before, .judge .blob::after { top: 15px; }
+  .judge .blob::before { left: 10px; } .judge .blob::after { right: 10px; }
+  .judge .tag { position: absolute; left: 50%; top: 100%; transform: translateX(-50%); white-space: nowrap; font-size: 11px;
+                background: #000a; padding: 1px 7px; border-radius: 8px; margin-top: 2px; }
+  .judge.busy .blob { animation: peer .5s ease-in-out infinite alternate; }
+  @keyframes peer { to { transform: rotate(8deg) scale(1.06); } }
+  #bench { margin-top: 14px; height: 74px; border: 1px dashed var(--line); border-radius: 12px; padding: 8px 12px; color: var(--dim); font-size: 12px; }
+
+  aside section, .panel { background: var(--floor); border: 1px solid var(--line); border-radius: 16px; padding: 14px; margin-bottom: 14px; }
+  .panel { margin-top: 14px; }
+  aside h3, .panel h3 { margin: 0 0 8px; font-size: 13px; text-transform: uppercase; letter-spacing: .08em; color: var(--dim); }
+  video { width: 100%; border-radius: 10px; background: #000; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  td, th { text-align: left; padding: 3px 6px 3px 0; vertical-align: top; }
+  th { color: var(--dim); font-weight: 500; }
+  .win { color: var(--ok); } .lose { color: var(--dim); }
+  .big { font-size: 30px; font-weight: 700; }
+  ul { margin: 0; padding-left: 18px; } li { margin-bottom: 3px; }
+  .pill { display: inline-block; font-size: 11px; padding: 0 7px; border-radius: 8px; border: 1px solid var(--line); color: var(--dim); margin-right: 4px; }
+  .pill.must { color: var(--ok); border-color: var(--ok); } .pill.must_avoid { color: var(--bad); border-color: var(--bad); }
+  #log { font: 12px/1.5 ui-monospace, Menlo, monospace; color: var(--dim); max-height: 190px; overflow: auto; }
+  #log .err { color: var(--bad); }
+  #empty { padding: 60px; text-align: center; color: var(--dim); }
+</style>
+</head>
+<body>
+<header>
+  <h1>ANZ Studio <span>brief in, film out</span></h1>
+  <select id="brief" aria-label="Brief"></select>
+  <button id="replay">Replay this run</button>
+  <div id="status"></div>
+</header>
+<main>
+  <div>
+  <div id="floor">
+    <div id="desks"></div>
+    <div id="bench">Judges' bench: Jev reads every script and plan. Iris watches every image and every cut.</div>
+    <div class="judge" id="jev"><div class="blob" style="background:var(--judge)"></div><span class="tool">⚖️</span><div class="tag">Jev</div></div>
+    <div class="judge" id="iris"><div class="blob" style="background:var(--eye)"></div><span class="tool">👁️</span><div class="tag">Iris</div></div>
+    <div id="empty" hidden>No run found yet. Start one with <code>python run.py briefs/01-ep-133.md</code>.</div>
+  </div>
+  <section class="panel"><h3>Log</h3><div id="log"></div></section>
+  </div>
+  <aside>
+    <section><h3>Screening room</h3><div id="screen"></div></section>
+    <section><h3>Story scores</h3><div id="scores"></div></section>
+    <section><h3>Checklist</h3><div id="checklist"></div></section>
+    <section><h3>Notebook: what the studio has learned</h3><div id="notebook"></div></section>
+  </aside>
+</main>
+<script>
+// Read-only viewer. It only fetches traces.json files the pipeline writes; it never calls the pipeline.
+const params = new URLSearchParams(location.search);
+const ROOT = "../" + (params.get("root") || "outputs");
+const el = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const cut = (s, n = 110) => { s = String(s ?? ""); return s.length > n ? s.slice(0, n - 1) + "…" : s; };
+
+// The crew. `match` decides which trace steps belong to a desk; judges visit the desk they review.
+const CREW = [
+  { id: "scout", name: "Pip", role: "Scout: reads the brief and the website", colour: "#ffb59e", tool: "🔍", match: /^research_/ },
+  { id: "tally", name: "Tally", role: "Checklist keeper: what the film must and must not do", colour: "#ffd97a", tool: "📋", match: /^checklist_(extract|merge)/ },
+  { id: "quill", name: "Quill", role: "Writer: three stories through three lenses", colour: "#b6e3a8", tool: "✍️", match: /^story_/ },
+  { id: "hue", name: "Hue", role: "Art director: the style bible", colour: "#f6a6c9", tool: "🎨", match: /^style_bible/ },
+  { id: "slate", name: "Slate", role: "Director: the shot list", colour: "#9fd8d0", tool: "🎬", match: /^shot_list(_revise.*)?$/ },
+  { id: "mimic", name: "Mimic", role: "Casting: reference sheets for every character", colour: "#d8c3a5", tool: "🎭", match: /^character_sheet_/ },
+  { id: "lens", name: "Lens", role: "Camera: shoots the film", colour: "#a9b8ff", tool: "🎥", match: /^(generate_video_|stitch_)/ },
+  { id: "echo", name: "Echo", role: "Sound: narrator and music", colour: "#ffc2e2", tool: "🎧", match: /^(narration_|generate_music)/ },
+  { id: "splice", name: "Splice", role: "Editor: cuts, end card, final mix", colour: "#f4e285", tool: "✂️", match: /^(assemble_|upload_|sample_frames_)/ },
+];
+const JUDGES = [
+  { id: "jev", visits: [[/^checklist_gaps/, "tally"], [/^(judge_story_|tiebreak_)/, "quill"], [/^shot_list_review/, "slate"]] },
+  { id: "iris", visits: [[/^(product_image_check|character_sheets_review)/, "mimic"], [/^(judge_video_|judge_frames_)/, "splice"]] },
+];
+
+el("desks").innerHTML = CREW.map(c => `
+  <div class="desk idle" id="desk-${c.id}">
+    <div class="who"><div class="blob" style="background:${c.colour}"></div><span class="tool">${c.tool}</span></div>
+    <span class="state"></span><h2>${c.name}</h2><div class="role">${c.role}</div><div class="say"></div>
+  </div>`).join("");
+
+const last = (steps, re) => [...steps].reverse().find(s => re.test(s.name));
+const all = (steps, re) => steps.filter(s => re.test(s.name));
+
+// What each character says, built only from that step's real output in the trace.
+const SAY = {
+  scout: t => { const o = last(t.steps, /^research_/)?.outputs || {}; return o.title ? `Read “${esc(cut(o.title, 70))}”.` : esc(o.note || ""); },
+  tally: t => {
+    const items = last(t.steps, /^checklist_merge/)?.outputs?.items; if (!items) return "";
+    const n = k => items.filter(i => i.tag === k).length;
+    const g = last(t.steps, /^checklist_gaps/)?.outputs;
+    return `${n("must")} musts, ${n("must_avoid")} must-avoids, ${n("nice_to_have")} nice-to-haves.` +
+      (g ? ` Jev added ${(g.add || []).length}, retagged ${(g.retag || []).length}, dropped ${(g.drop || []).length}.` : "");
+  },
+  quill: t => {
+    const titles = all(t.steps, /^story_expand_/).map(s => s.outputs?.title).filter(Boolean);
+    const fixes = all(t.steps, /^story_fix_/).length;
+    const picked = t.chosen_story && last(t.steps, /^style_bible$/) ? ` Jev picked <b>${esc(t.chosen_story.title)}</b>.` : "";
+    return titles.length ? `${titles.map(x => "“" + esc(cut(x, 40)) + "”").join(", ")}.${fixes ? ` ${fixes} sent back for a fix.` : ""}${picked}` : "";
+  },
+  hue: t => {
+    const s = last(t.steps, /^style_bible$/)?.outputs; if (!s) return "";
+    return (s.palette || []).map(c => `<span class="swatch" style="background:${esc(c)}"></span>`).join("") + esc(cut(s.look_line || s.look, 120));
+  },
+  slate: t => {
+    const p = last(t.steps, /^shot_list(_revise.*)?$/)?.outputs; if (!p?.shots) return "";
+    const r = last(t.steps, /^shot_list_review/)?.outputs;
+    return `${p.shots.length} shots, ${p.shots.reduce((a, s) => a + (+s.sec || 0), 0)}s.` +
+      (r ? ` Jev scored the hook ${esc(r.hook)}/5 and raised ${(r.issues || []).length} issue${(r.issues || []).length === 1 ? "" : "s"}.` : "");
+  },
+  mimic: t => {
+    const sheets = all(t.steps, /^character_sheet_/).filter(s => s.outputs?.frontal_image_url);
+    const byName = Object.values(Object.fromEntries(sheets.map(s => [s.outputs.name, s.outputs])));
+    const redo = sheets.length - byName.length;
+    return byName.length ? `<div class="sheets">${byName.map(o => `<img src="${esc(o.frontal_image_url)}" alt="${esc(o.name)}" title="${esc(o.name)}">`).join("")}</div>` +
+      (redo ? `Iris sent ${redo} back to be redrawn.` : "") : "";
+  },
+  lens: t => {
+    const tries = all(t.steps, /^generate_video_/); if (!tries.length) return "";
+    const ok = tries.filter(s => !s.error).pop(), failed = tries.filter(s => s.error).length;
+    return (ok ? `Shot on ${esc(ok.model)}.` : "") + (failed ? ` ${failed} engine attempt${failed === 1 ? "" : "s"} failed; fell back.` : "");
+  },
+  echo: t => {
+    const lines = all(t.steps, /^narration_v1_/).map(s => s.prompt).filter(Boolean);
+    const m = last(t.steps, /^generate_music/);
+    return (lines.length ? `“${esc(cut(lines.join(" "), 90))}”` : "") + (m ? ` Music: ${esc(cut(m.prompt, 60))}.` : "");
+  },
+  splice: t => {
+    const cuts = all(t.steps, /^assemble_/).filter(s => s.outputs?.file);
+    return cuts.length ? `${cuts.length} cut${cuts.length === 1 ? "" : "s"} delivered, ${(+cuts.at(-1).outputs.duration).toFixed(1)}s.` : "";
+  },
+};
+
+function render(t) {
+  const running = (t.running || []).map(r => r.name);
+  for (const c of CREW) {
+    const mine = all(t.steps, c.match), d = el("desk-" + c.id);
+    const state = running.some(n => c.match.test(n)) ? "working" : !mine.length ? "idle" : mine.at(-1).error ? "failed" : "done";
+    d.className = "desk " + state;
+    d.querySelector(".state").textContent = { working: "working…", idle: "", failed: "failed", done: "done ✓" }[state];
+    d.querySelector(".say").innerHTML = SAY[c.id](t) || "";
+  }
+  for (const j of JUDGES) {
+    const hit = name => j.visits.find(([re]) => re.test(name));
+    const live = running.find(hit), recent = [...t.steps].reverse().find(s => hit(s.name));
+    const target = live ? hit(live)[1] : recent && !t.finished_at ? hit(recent.name)[1] : null;
+    requestAnimationFrame(() => place(j.id, target, !!live));
+  }
+  // Screening room: every cut that has been judged, best first once the run ends.
+  const judged = (t.versions || []).filter(v => t.steps.some(s => s.name === "assemble_" + v.version));
+  const show = judged.find(v => v.version === t.chosen_version) || judged.at(-1);
+  el("screen").innerHTML = show
+    ? `<video controls src="../${esc(show.file)}"></video>
+       <div><span class="big">${show.score ?? "–"}</span> / 5 &nbsp; ${judged.map(v => `<span class="pill ${v === show ? "must" : ""}">${esc(v.version)}: ${v.score ?? "unscored"} on ${esc(v.engine)}</span>`).join("")}</div>
+       ${show.defects?.length ? `<ul>${show.defects.slice(0, 4).map(d => `<li>${esc(cut(d.problem, 120))}</li>`).join("")}</ul>` : ""}`
+    : `<div style="color:var(--dim)">Nothing to screen yet.</div>`;
+  const judgedStories = t.story_scores && t.steps.some(s => /^style_bible$/.test(s.name));
+  el("scores").innerHTML = judgedStories
+    ? `<table><tr><th>Story</th><th>Score</th><th>Rounds</th></tr>${t.story_scores.map(s =>
+        `<tr class="${s.title === t.chosen_story?.title ? "win" : "lose"}"><td>${esc(s.title)}</td><td>${s.total}</td><td>${s.rounds}</td></tr>`).join("")}</table>`
+    : `<div style="color:var(--dim)">Waiting for Jev.</div>`;
+  const items = last(t.steps, /^checklist_merge/)?.outputs?.items || [];
+  el("checklist").innerHTML = items.length
+    ? `<ul>${items.map(i => `<li><span class="pill ${esc(i.tag)}">${esc(i.tag.replace(/_/g, " "))}</span>${esc(cut(i.text, 90))}</li>`).join("")}</ul>`
+    : `<div style="color:var(--dim)">Tally is still writing it.</div>`;
+  const before = t.memory_read?.lessons || [], after = t.finished_at ? [...new Set((t.lessons_written || []).map(l => l.lesson))] : [];
+  el("notebook").innerHTML = (before.length || after.length)
+    ? `<ul>${before.map(l => `<li>${esc(cut(l, 140))}</li>`).join("")}${after.map(l => `<li class="win">New: ${esc(cut(l, 140))}</li>`).join("")}</ul>
+       ${(t.memory_read?.past || []).length ? `<div style="color:var(--dim)">Earlier runs of this brief: ${t.memory_read.past.map(r => `${esc(cut(r.title, 30))} (${r.score ?? "–"})`).join(", ")}</div>` : ""}`
+    : `<div style="color:var(--dim)">First run: nothing learned yet.</div>`;
+  el("log").innerHTML = t.steps.slice(-14).map(s =>
+    `<div class="${s.error ? "err" : ""}">${esc(s.id)} ${esc(s.name)} ${(s.duration_ms / 1000).toFixed(1)}s${s.error ? " ✗" : ""}</div>`).join("") +
+    running.map(n => `<div style="color:var(--work)">… ${esc(n)}</div>`).join("");
+  el("status").innerHTML = t.finished_at ? `Finished. Final score <b>${t.final_score ?? "–"}</b>`
+    : `<b>${replaying ? "Replay" : "Live"}</b>${running.length ? `: ${running.length} at work` : ""}`;
+  el("log").scrollTop = el("log").scrollHeight;
+}
+
+function place(id, deskId, busy) {
+  const j = el(id), floor = el("floor").getBoundingClientRect();
+  const box = (deskId ? el("desk-" + deskId) : el("bench")).getBoundingClientRect();
+  const slot = id === "jev" ? 0 : 1;
+  j.style.left = (deskId ? box.right - floor.left - 58 - slot * 40 : box.right - floor.left - 70 - slot * 60) + "px";
+  j.style.top = (deskId ? box.bottom - floor.top - 54 : box.top - floor.top + 6) + "px";
+  j.classList.toggle("busy", busy);
+}
+
+let current = null, replaying = false, timer = null;
+async function getJSON(path) {
+  const r = await fetch(`${path}?t=${Date.now()}`, { cache: "no-store" });
+  if (!r.ok) throw new Error(r.status);
+  return r.json();
+}
+async function loadBriefs() {
+  let runs = {};
+  try { runs = await getJSON(`${ROOT}/live.json`); } catch {}
+  const sel = el("brief"), keep = sel.value;
+  sel.innerHTML = Object.keys(runs).map(k => `<option value="${esc(runs[k])}">${esc(k)}</option>`).join("");
+  if (keep && [...sel.options].some(o => o.value === keep)) sel.value = keep;
+  el("empty").hidden = sel.options.length > 0;
+  el("desks").hidden = !sel.options.length;
+}
+async function tick() {
+  if (replaying) return;
+  await loadBriefs();
+  if (!el("brief").value) return;
+  try { current = await getJSON("../" + el("brief").value); render(current); } catch {}
+}
+el("replay").onclick = async () => {
+  if (!current) return;
+  replaying = true;
+  const full = current;
+  for (let k = 0; k <= full.steps.length; k++) {
+    const next = full.steps[k];
+    render({ ...full, steps: full.steps.slice(0, k), running: next ? [{ name: next.name }] : [],
+             finished_at: k === full.steps.length ? full.finished_at : null });
+    await new Promise(r => setTimeout(r, 650));
+  }
+  replaying = false;
+};
+el("brief").onchange = tick;
+addEventListener("resize", () => current && render(current));
+tick(); timer = setInterval(tick, 1200);
+</script>
+</body>
+</html>

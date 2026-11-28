@@ -1,0 +1,126 @@
+# Context for the studio UI
+
+For Nicole. This is everything needed to design and build the interface for our hackathon entry. Paste it into your coding agent as the starting prompt, then add what you want it to do first.
+
+## The situation
+
+We are team ANZ (Ahmed, Nicole, Zafer) at "No Slop Allowed", a one-day hackathon run by 36 Labs and fal on Saturday 28 November.
+
+- **The task:** build a system that takes a short brief and produces one finished promotional video worth watching, end to end, with no questions asked and no manual editing.
+- **The input:** each brief is a name, a URL and two sentences. No creative direction. Starter briefs are in `briefs/`: a Teenage Engineering sampler, Nike, Minor Figures oat milk, Granola, and one we added for 36 Labs itself.
+- **The output per brief:** `outputs/<brief>/final.mp4` and `outputs/<brief>/traces.json`, a log of every step.
+- **How we are judged:** video quality first, then diversity (different briefs and repeat runs must look different, or get better), then novelty.
+- **The clock:** hidden briefs unlock at 15:40. Code freeze and submission are at 16:00. Judges visit each table from 16:05. Eight finalists then give a two-minute presentation.
+
+Video quality is the priority and the pipeline already exists. The UI's job is the novelty and the demo: in the 20 seconds a judge stands at our table, it should show how the system thinks and that it improves itself.
+
+## The one hard rule
+
+**The UI is a read-only viewer.** It reads the JSON and video files the pipeline writes. It never calls the pipeline, never changes a prompt, and never sits in the path of a run. If the UI is broken or closed, the videos must come out identical. This is what lets us gamify without risking quality.
+
+## The concept
+
+A film studio where every agent is a character at a desk, and two judges walk the floor inspecting everyone's work.
+
+Every line a character "says" must come from that step's real output in the trace. No invented chatter, no fake progress. If the trace has nothing, the character says nothing.
+
+### The crew
+
+| Character | Agent | Trace step names | What it produces |
+|---|---|---|---|
+| Pip, the scout | Research | `research_website` | Page title, description, share image, headings, text from the brief's URL |
+| Tally, the checklist keeper | Checklist | `checklist_extract`, `checklist_merge` | Strategy (audience, insight, tone), format, and items tagged must / nice_to_have / must_avoid, each marked stated or inferred |
+| Quill, the writer | Stories | `story_loglines`, `story_expand_A/B/C`, `story_fix_*` | Three obvious ideas it rejected, then three stories, each through a different creative lens |
+| Hue, the art director | Style bible | `style_bible`, `style_bible_checks` | Look, a one-line look, three palette colours, a cast of up to three with fixed descriptions |
+| Slate, the director | Shot list | `shot_list`, `shot_list_revise`, `shot_list_revise_after_judge` | 3 to 6 shots with seconds, visual and sound; narration lines; music prompt; end card |
+| Mimic, casting | Character sheets | `character_sheet_<name>` | A front and a three-quarter reference image for each cast member (image URLs are in the step's outputs) |
+| Lens, the camera | Video | `generate_video_v1_kling4`, `..._kling3`, `..._veo_shot_N`, `stitch_v1` | One multi-shot video. Failed engines appear as steps with an `error` |
+| Echo, sound | Narration and music | `narration_v1_N`, `generate_music` | Narrator audio and one music track |
+| Splice, the editor | Assembly | `assemble_v1`, `upload_v1`, `sample_frames_v1` | The finished cut with end card and mix |
+
+### The judges
+
+There are many judge calls in the pipeline. In the UI they are two characters, which matches reality: one judge model reads text, and the same model looks at images and video.
+
+| Judge | What it really is | Step names | Visits |
+|---|---|---|---|
+| Jev | Every text review by the judge model | `checklist_gaps`, `judge_story_A_r1` (and `_r2` after a fix), `tiebreak_1`, `tiebreak_2`, `shot_list_review` | Tally, Quill, Slate |
+| Iris | Every image and video review | `product_image_check`, `character_sheets_review`, `judge_video_v1`, `judge_frames_v1` | Mimic, Splice |
+
+Writers use one model family and judges another, on purpose. The model used is in each step's `model` field.
+
+### The notebook
+
+The self-improvement loop. After every run the final judge writes up to three lessons, and the run's score and defects are saved. Every later run reads them. This is the story the judges most want to see, so it deserves real screen space.
+
+## The data contract
+
+Everything is plain files served over HTTP from the repo root.
+
+| File | What it is |
+|---|---|
+| `outputs/live.json` | Map of brief name to the path of its current run's trace. Updated when a run starts |
+| `outputs/<brief>/run-<timestamp>/traces.json` | The live trace. Rewritten after every step |
+| `outputs/<brief>/traces.json` and `final.mp4` | Copies of the finished run. These are what we submit |
+| `outputs/<brief>/run-<timestamp>/final_v1.mp4`, `final_v2.mp4` | Each judged cut |
+| `memory/runs.jsonl` | One line per finished run: brief, run_id, title, lens, logline, look, score, engine, defects |
+| `memory/lessons.json` | List of lessons: scope (`craft` or `brief`), brief, run_id, lesson |
+
+Top-level fields in a trace:
+
+- `brief`, `run_id`, `seed`, `started_at`, `finished_at` (null while running), `config`
+- `running`: steps in progress right now, each with `name`, `model`, `started_at`
+- `steps`: finished steps, in order
+- `memory_read`: the lessons and earlier runs this run was given
+- `checklist`: `strategy`, `format`, `items`
+- `story_scores`: each story's `id`, `title`, `total`, `failed`, `rounds`
+- `chosen_story`, `style_bible`
+- `versions`: each cut's `version`, `file`, `engine`, `score`, `failed`, `defects`
+- `chosen_version`, `final_score`, `lessons_written`, `output_video`
+
+Each step has `id`, `name`, `model`, `inputs`, `prompt`, `system_prompt` (LLM steps), `tool_calls`, `outputs`, `duration_ms`, and `error` if it failed. Judge steps put a `reasoning` and a `score` for each criterion in `outputs.criteria`, and a pass or fail with a reason for each checklist item in `outputs.checklist`.
+
+Please treat these field names as fixed. If you need a new field, ask Ahmed or Zafer rather than changing `run.py`, so the trace we submit stays valid.
+
+## What exists now
+
+`ui/index.html` is a working prototype: one file, plain JavaScript, no build step. It polls the trace every 1.2 seconds, lights up each desk as its step runs, moves Jev and Iris to the desk they are reviewing, shows the final video with its score, the story scores, the checklist, the notebook and a step log. A "Replay this run" button plays a finished run back step by step.
+
+It is functional, not designed. The blob characters, emoji tools and dark dashboard layout are placeholders, and they are exactly the kind of thing that reads as AI slop. Replacing the look is the main job.
+
+### Running it
+
+```bash
+python -m venv .venv && .venv/bin/pip install -r requirements.txt
+.venv/bin/python run.py briefs/04-granola.md --mock     # fake run, no credits, about 15 seconds
+.venv/bin/python -m http.server 8036 --bind 127.0.0.1   # from the repo root
+# open http://127.0.0.1:8036/ui/?root=outputs/.mock      (mock data)
+# open http://127.0.0.1:8036/ui/                         (real runs)
+```
+
+Mock mode exercises every path, including a story sent back for a fix, a tie-break, a redrawn character sheet and a failed first cut that is regenerated. Use it to design against. Real traces have much richer text.
+
+## What to build, most valuable first
+
+1. **A look that is ours.** Original characters with some personality, and a studio floor that reads at arm's length on a laptop. No characters or art from existing games.
+2. **Run-over-run improvement.** From `memory/runs.jsonl` and `memory/lessons.json`: for one brief, each run's title, lens, look and score in order, with the lessons learned between them. This is the self-improvement proof.
+3. **Click a character to see its real work.** The actual prompt it was given and what it returned. Judges like seeing that nothing is faked.
+4. **Judge scorecards.** Jev's and Iris's reasoning and scores per criterion, and the checklist with pass or fail against the finished film.
+5. **Version one against version two.** Both cuts side by side with the defects that triggered the regeneration.
+6. **Several briefs at once.** At 15:40 we run two or more hidden briefs in parallel, and the UI should show them all.
+7. **A demo mode for the two-minute presentation.** Replay a finished run at a controlled pace, ending on the video.
+
+## Constraints
+
+- Keep it without a build step if you can, so it runs from the repo with one command on any of our laptops.
+- It must work both live during a run and as a replay of a finished one.
+- Legible from a metre away. Table judging is a few people looking over a shoulder.
+- Commit small and often. Public commits during the day are part of how we are judged.
+- An MVP within the hour, then we iterate.
+
+## Open design questions for you
+
+- One screen, or a floor view plus a detail view?
+- How much do the judges move? Constant motion is charming for ten seconds and tiring after thirty.
+- What does a judge rejecting something look like? It happens in most runs and is the most interesting moment.
+- Sound or no sound in the UI, given the video itself has audio?

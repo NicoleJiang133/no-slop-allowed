@@ -11,3 +11,9 @@ dist/
 build/
 *.log
 *.tmp
+
+# pipeline working files
+outputs/.mock/
+outputs/*/run-*/
+!.env.example
+outputs/live.json
